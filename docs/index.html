@@ -259,11 +259,14 @@ const mix = (a, b, t) => { const A = hexRGB(a), B = hexRGB(b); return '#' + A.ma
 // ---- custom characters: the person's own pixel art (folder served by /api/characters) replaces the drawn figure, scene and desk stay ----
 let CHARS = { lead: null, you: null, pool: [], dir: '', n: 0 };
 const CHAR_CHOICES = ['none', 'folder', 'cats', 'halloween', 'grove'];   // what ⚙ → Characters offers: the drawn characters, one's own folder, the built-in packs and the packs of the shop. The two-ink print is the drawn characters ('none') with prefs.castStyle = 'riso', so that an older page sharing these settings keeps a choice it knows instead of resetting it
+const NEW_PACKS = ['grove'];   /* packs older versions do not know: kept in prefs.castPack, with charPack at 'none', so that an older page sharing these settings (the Claude Code plugin or a desktop app not updated yet) shows the drawn cast instead of resetting the choice */
+const chosenPack = () => (NEW_PACKS.includes(prefs.castPack) ? prefs.castPack : prefs.charPack);
+const setPack = (v) => { if (NEW_PACKS.includes(v)) { prefs.charPack = 'none'; prefs.castPack = v; } else { prefs.charPack = v; delete prefs.castPack; } };
 const risoLoad = () => (window.RISO ? Promise.resolve() : new Promise((res) => { const s = document.createElement('script'); s.src = '/riso.js'; s.onload = s.onerror = res; document.head.appendChild(s); }));   /* public/riso.js, fetched from the app's own server only once the two-ink print is picked (or shown in ⚙ → Characters) */
 let SHOP = {};   // the packs of the shop, by name, as the server knows them: how many characters are here (none until it is bought), its price, the code of the purchase
 const toData = (url) => fetch(url).then((r) => r.blob()).then((b) => new Promise((res) => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); }));
 const imgSize = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res([i.naturalWidth, i.naturalHeight]); i.onerror = () => res([0, 0]); i.src = src; }), isDrawing = (wh) => Math.max(wh[0], wh[1]) > 128;   // a large image is a drawing, shown smooth; pixel art (32 or 64 px) keeps its hard pixels
-const youMode = () => prefs.charYou || (prefs.charPack === 'none' && new Date().getMonth() === 9 ? 'vampire' : 'cast');   // who you are: the cast's own human, or the vampire of the Halloween pack, everyone's and free (the default with the drawn characters in October only, so that everyone meets the pack; the rest of the year a choice in ⚙ → Characters, kept once picked)
+const youMode = () => prefs.charYou || (chosenPack() === 'none' && new Date().getMonth() === 9 ? 'vampire' : 'cast');   // who you are: the cast's own human, or the vampire of the Halloween pack, everyone's and free (the default with the drawn characters in October only, so that everyone meets the pack; the rest of the year a choice in ⚙ → Characters, kept once picked)
 let VAMP = null;   // the free vampire (examples/vampire), loaded once
 async function charEntry(base, c) {   // one character of a folder or a pack, ready to draw: its pictures as data, their sizes, what it may wear
   const e = { name: c.stem, idle: await toData(base + encodeURIComponent(c.file)), talk: c.talk ? await toData(base + encodeURIComponent(c.talk)) : null, bg: c.bg ? await toData(base + encodeURIComponent(c.bg)) : null, desks: await Promise.all((c.desks || []).map((f) => toData(base + encodeURIComponent(f)))), hands: c.hands ? await toData(base + encodeURIComponent(c.hands)) : null, head: c.head ? await toData(base + encodeURIComponent(c.head)) : null };
@@ -277,7 +280,7 @@ async function loadChars() {
   if (!CHAR_CHOICES.includes(prefs.charPack)) {   // drawn characters by default; someone who already had images in their folder keeps them (this is also where a choice of the starter pack, no longer shipped, ends up)
     let n = 0; try { n = ((await (await fetch('/api/characters')).json()).chars || []).length; } catch {} prefs.charPack = n ? 'folder' : 'none'; savePrefs();
   }
-  const pack = prefs.charPack, riso = pack === 'none' && prefs.castStyle === 'riso', next = { lead: null, you: null, pool: [], dir: '', n: 0, pack: riso ? 'riso' : pack, youFrom: '', castYou: null };   // castYou: the cast's own human, for the window
+  const pack = chosenPack(), riso = pack === 'none' && prefs.castStyle === 'riso', next = { lead: null, you: null, pool: [], dir: '', n: 0, pack: riso ? 'riso' : pack, youFrom: '', castYou: null };   // castYou: the cast's own human, for the window
   window.RISO_ON = riso || /[?&]cast=2(&|$)/.test(location.search); if (window.RISO_ON) await risoLoad();   // the two-ink print: the drawn cast, drawn otherwise (avatarSVG hands it every character that is not a picture)
   try { SHOP = Object.fromEntries((await (await fetch('/api/packs')).json()).filter((p) => p.shop).map((p) => [p.name, p])); } catch {}
   try {
@@ -305,7 +308,7 @@ const shopSay = (t) => { const m = $('#shopMsg'); if (m) m.textContent = t; };
 const shopWhy = (e) => ({ code: L('Ce code n’est pas valide.', 'This code is not valid.'), refunded: L('Cet achat a été remboursé.', 'This purchase was refunded.'), unpaid: L('Ce paiement n’est pas encore terminé.', 'This payment is not complete yet.'), closed: L('La boutique n’est pas encore ouverte.', 'The shop is not open yet.') }[e] || L('La boutique est injoignable. Vérifiez votre connexion et réessayez.', 'The shop cannot be reached. Check your connection and try again.'));
 const shopAsk = async (what, body) => { try { return await (await fetch('/api/packs/' + what, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json(); } catch { return { error: 'offline' }; } };
 let shopPoll = 0;
-const shopDone = (name) => { prefs.charPack = name; savePrefs(); reloadChars(); };   // a pack just bought is the cast at once
+const shopDone = (name) => { setPack(name); delete prefs.castStyle; savePrefs(); reloadChars(); };   // a pack just bought is the cast at once
 function shopWait(name) {   // after the payment page was opened: every few seconds for a quarter of an hour, or until it is there
   clearInterval(shopPoll); const until = Date.now() + 15 * 60e3;
   shopPoll = setInterval(async () => { if (Date.now() > until) return clearInterval(shopPoll); const r = await shopAsk('claim', { pack: name }); if (r.ok) { clearInterval(shopPoll); shopDone(name); } }, 4000);
@@ -329,7 +332,7 @@ function renderShop(el, name, shop) {
 }
 const packLabel = (name) => ({ none: L('Personnages dessinés', 'Drawn characters'), riso: L('Impression deux encres', 'Two-ink print'), folder: L('Mon dossier', 'My folder'), cats: L('Pack de chats', 'Cat pack'), halloween: L('Pack Halloween', 'Halloween pack'), grove: L('Pack Grove', 'Grove pack') }[name] || String(name).replace(/^./, (c) => c.toUpperCase()));
 function renderCharInfo() {   // the line of ⚙ → Characters, and the window when it is open
-  if (!$('#recap.on #chdlg')) renderMenuShop(); const el = $('#charNow'); if (el) el.textContent = packLabel(CHARS.pack || prefs.charPack || 'none') + ' · ' + (youMode() === 'vampire' ? L('Vous : le vampire', 'You: the vampire') : L('Vous : comme l’équipe', 'You: like the cast'));
+  if (!$('#recap.on #chdlg')) renderMenuShop(); const el = $('#charNow'); if (el) el.textContent = packLabel(CHARS.pack || chosenPack() || 'none') + ' · ' + (youMode() === 'vampire' ? L('Vous : le vampire', 'You: the vampire') : L('Vous : comme l’équipe', 'You: like the cast'));
   return $('#recap.on #chdlg') ? openChars() : Promise.resolve();
 }
 const CHPICK = { more: '' };   // what the window shows under the cast: the folder, a pack, or the shop of a pack not bought yet (by default, the cast chosen)
@@ -338,7 +341,7 @@ async function openChars() {   // ⚙ → Characters: the whole cast (drawn, a p
   if (!VAMP) { try { VAMP = await vampEntry(); } catch {} }
   await risoLoad();   // the two-ink print's card shows its own lead
   const files = {}; for (const p of packs.filter((x) => !x.shop && x.name !== 'vampire')) { try { files[p.name] = ((await (await fetch('/api/characters?pack=' + p.name)).json()).chars || []).map((c) => c.file); } catch { files[p.name] = []; } }
-  const cast = CHARS.pack || prefs.charPack, more = CHPICK.more || cast, ym = youMode(); let k = 0;
+  const cast = CHARS.pack || chosenPack(), more = CHPICK.more || cast, ym = youMode(); let k = 0;
   const tile = (id, custom) => avatarSVG({ ...persona0({ id, role: '' }), custom: custom || null }, undefined, 'cp' + k++ + '_');   // the very drawing of a tile
   const pics = (base, list, px) => `<span class="pics">${list.slice(0, 3).map((f) => `<img src="${base + encodeURIComponent(f)}" alt=""${px ? ' style="image-rendering:pixelated"' : ''}>`).join('')}</span>`;
   const many = (n) => `${n} ${n === 1 ? L('personnage', 'character') : L('personnages', 'characters')}`;
@@ -356,7 +359,7 @@ async function openChars() {   // ⚙ → Characters: the whole cast (drawn, a p
     <h3>${esc(L('L’équipe', 'The cast'))}</h3><div class="cgrid">${castCards.join('')}</div><div id="castMore" class="cmore"></div>
     <h3>${esc(L('Vous', 'You'))}</h3><div class="cgrid">${youCards.join('')}</div>
     <p style="text-align:right;margin:18px 0 0"><button class="btn" id="recapx">${esc(L('Fermer', 'Close'))}</button></p></div>`;
-  box.querySelectorAll('[data-cast]').forEach((b) => (b.onclick = async () => { const v = b.dataset.cast, sp = SHOP[v]; CHPICK.more = v; if (sp && !sp.n) return openChars(); prefs.charPack = v === 'riso' ? 'none' : v; if (v === 'riso') prefs.castStyle = 'riso'; else delete prefs.castStyle; savePrefs(); await reloadChars(); }));   // a pack not bought yet: its shop, and the cast stays as it is. The two-ink print: the drawn characters, drawn otherwise (CHAR_CHOICES)
+  box.querySelectorAll('[data-cast]').forEach((b) => (b.onclick = async () => { const v = b.dataset.cast, sp = SHOP[v]; CHPICK.more = v; if (sp && !sp.n) return openChars(); setPack(v === 'riso' ? 'none' : v); if (v === 'riso') prefs.castStyle = 'riso'; else delete prefs.castStyle; savePrefs(); await reloadChars(); }));   // a pack not bought yet: its shop, and the cast stays as it is. The two-ink print: the drawn characters, drawn otherwise (CHAR_CHOICES)
   box.querySelectorAll('[data-you]').forEach((b) => (b.onclick = async () => { prefs.charYou = b.dataset.you; savePrefs(); await reloadChars(); }));
   $('#recapx').onclick = () => $('#recap').classList.remove('on');
   const el = $('#castMore'), sp = SHOP[more];
@@ -388,7 +391,7 @@ function renderFolder(el, mine) {   // one's own pictures: where they are, a but
   el.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => { inp.multiple = b.dataset.add === 'agent'; inp.dataset.role = b.dataset.add; inp.value = ''; inp.click(); }));
   inp.onchange = async () => {
     let bad = 0; for (const f of [...inp.files].slice(0, 20)) { const data = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => res(''); r.readAsDataURL(f); }); if (!(await post('/api/characters/add', { role: inp.dataset.role, name: f.name, data })).file) bad++; }
-    prefs.charPack = 'folder'; if (/^you/.test(inp.dataset.role)) prefs.charYou = 'cast'; savePrefs(); CHPICK.more = 'folder'; await reloadChars();   // a picture added is meant to be seen: the folder becomes the cast, and a picture of you is you
+    setPack('folder'); if (/^you/.test(inp.dataset.role)) prefs.charYou = 'cast'; savePrefs(); CHPICK.more = 'folder'; await reloadChars();   // a picture added is meant to be seen: the folder becomes the cast, and a picture of you is you
     if (bad) shopSay(L('Image refusée : PNG, GIF, WebP ou JPEG, 300 Ko au plus.', 'This picture could not be added: PNG, GIF, WebP or JPEG, up to 300 KB.'));
   };
   el.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = async () => { await post('/api/characters/remove', { file: b.dataset.rm }); await reloadChars(); }));
