@@ -25,7 +25,12 @@ const OUTS = {
   go: '=== RUN   TestAdd\n--- PASS: TestAdd (0.00s)\n=== RUN   TestTotal\n--- FAIL: TestTotal (0.00s)\n    cart_test.go:12: got 3 want 4\nFAIL\nFAIL\texample.com/cart\t0.012s\nok  \texample.com/util\t(cached)\n',
   goQuiet: 'ok  \texample.com/cart\t0.012s\nok  \texample.com/util\t(cached)\n?   \texample.com/cmd\t[no test files]\n',
   cargo: 'running 3 tests\ntest tests::adds ... ok\ntest tests::totals ... FAILED\ntest tests::slow ... ignored\n\nfailures:\n\nfailures:\n    tests::totals\n\ntest result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s\n',
+  unittest: '.ExsFF\n======================================================================\nERROR: test_boom (tests.test_cart.CartTest.test_boom)\n----------------------------------------------------------------------\nTraceback (most recent call last):\nRuntimeError: x\n\n======================================================================\nFAIL: test_sub (tests.test_cart.CartTest.test_sub) (i=1)\n----------------------------------------------------------------------\nAssertionError: 1 != 0\n\n======================================================================\nFAIL: test_total (tests.test_cart.CartTest.test_total)\n----------------------------------------------------------------------\nAssertionError: 3 != 4\n\n----------------------------------------------------------------------\nRan 6 tests in 0.001s\n\nFAILED (failures=2, errors=1, skipped=1, expected failures=1)\n',
+  unittestOld: 'F.\n======================================================================\nFAIL: test_total (tests.test_cart.CartTest)\n----------------------------------------------------------------------\nAssertionError: 3 != 4\n\n----------------------------------------------------------------------\nRan 2 tests in 0.001s\n\nFAILED (failures=1)\n',
+  unittestOk: 'Creating test database...\n...s\n----------------------------------------------------------------------\nRan 4 tests in 0.020s\n\nOK (skipped=1)\nDestroying test database...\n',
+  dotnet: '  Cart -> /x/Cart/bin/Debug/net8.0/Cart.dll\nTest run for /x/Cart.Tests/bin/Debug/net8.0/Cart.Tests.dll (.NETCoreApp,Version=v8.0)\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n  Failed Cart.Tests.CartTest.Totals [12 ms]\n  Error Message:\n   Assert.Equal() Failure\n  Stack Trace:\n     at Cart.Tests.CartTest.Totals() in /x/CartTest.cs:line 12\n\nFailed!  - Failed:     1, Passed:     9, Skipped:     1, Total:    11, Duration: 25 ms - Cart.Tests.dll (net8.0)\nPassed!  - Failed:     0, Passed:     4, Skipped:     0, Total:     4, Duration: 8 ms - Util.Tests.dll (net8.0)\n',
   plain: 'src/a.js:3: // 3 passed, 1 failed\nBuild ok\nok  everything fine\nTests run by CI only\n  Tests: none here\n## Tests: 3 suites\n42 files passing lint? no\n=== notes ===\n',
+  plainRan: 'Ran 3 tests in 2s\nall good\nPassed! - all of it\nFailed!  - Failed: none\n',
 };
 const PLANF = path.join(tmp, '.claude', 'plans', 'tour.md'); fs.mkdirSync(path.dirname(PLANF), { recursive: true }); fs.writeFileSync(PLANF, '# From its file\n\nStep one.\n');
 const hunk = (o, lines) => ({ oldStart: o, oldLines: 1, newStart: o, newLines: 1, lines });
@@ -148,7 +153,11 @@ test('Claude Code: task lists, plans, Claude Preview, Cowork tools, diffs, test 
     assert.deepEqual(t('go'), { runner: 'go', pass: 1, fail: 1, skip: 0, total: 2, failed: ['TestTotal'] });
     assert.deepEqual(t('goQuiet'), { runner: 'go', pass: 2, fail: 0, skip: 0, total: 2, failed: [] });
     assert.deepEqual(t('cargo'), { runner: 'cargo', pass: 1, fail: 1, skip: 1, total: 3, failed: ['tests::totals'] });
-    assert.equal(t('plain'), undefined, 'numbers in any other output are not a test run');
+    assert.deepEqual(t('unittest'), { runner: 'unittest', pass: 1, fail: 3, skip: 2, total: 6, failed: ['tests.test_cart.CartTest.test_boom', 'tests.test_cart.CartTest.test_sub (i=1)', 'tests.test_cart.CartTest.test_total'] });
+    assert.deepEqual(t('unittestOld'), { runner: 'unittest', pass: 1, fail: 1, skip: 0, total: 2, failed: ['tests.test_cart.CartTest.test_total'] }, 'Python 3.10 and older name only the class');
+    assert.deepEqual(t('unittestOk'), { runner: 'unittest', pass: 3, fail: 0, skip: 1, total: 4, failed: [] });
+    assert.deepEqual(t('dotnet'), { runner: 'dotnet', pass: 13, fail: 1, skip: 1, total: 15, failed: ['Cart.Tests.CartTest.Totals'] });
+    assert.equal(t('plain'), undefined, 'numbers in any other output are not a test run'); assert.equal(t('plainRan'), undefined);
     assert.ok(!res.toolu_t_vitest.out.includes('\x1b'), 'outputs come without the codes of a terminal'); assert.equal(res.toolu_an1.out, 'dir  filelink');
     assert.equal(res.toolu_t_nodeSpec.out.includes('ℹ tests 3'), true);
 

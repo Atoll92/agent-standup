@@ -256,12 +256,12 @@ const ANSI = /\x1b\[[0-?]*[ -\/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-
 const noAnsi = (s) => (s.includes('\x1b') ? s.replace(ANSI, '') : s);
 const clipOut = (x, n = 700) => { const s = String(x == null ? '' : x); return noAnsi(s.length > n + 400 ? s.slice(0, n + 400) : s).slice(0, n); };
 // A test run, summed up for the shared screen: its runner, how many passed, failed and were skipped, and the names of the first that failed. Only when the output has the summary line of one of
-// these runners: node:test (its spec and TAP reporters), vitest, jest, pytest, mocha, go test, cargo test. Any other output, numbers and all, is not a test run.
-const TESTS_SEEN = /^[ \t]*(?:ℹ (?:tests|pass|fail) \d|# (?:tests|pass|fail) \d|Tests:? +\d|=+ [^\n]{0,300}?\b(?:passed|failed|errors?|skipped|no tests ran)\b[^\n]{0,300}? in [\d.]+s\b|\d+ (?:passing|failing)\b|test result: |(?:ok|FAIL)[ \t]+\S+[ \t]+(?:[\d.]+s|\(cached\))|--- FAIL: )/m;
+// these runners: node:test (its spec and TAP reporters), vitest, jest, pytest, mocha, go test, cargo test, unittest (and Django's), dotnet test (VSTest's line per project). Any other output, numbers and all, is not a test run.
+const TESTS_SEEN = /^[ \t]*(?:ℹ (?:tests|pass|fail) \d|# (?:tests|pass|fail) \d|Tests:? +\d|=+ [^\n]{0,300}?\b(?:passed|failed|errors?|skipped|no tests ran)\b[^\n]{0,300}? in [\d.]+s\b|\d+ (?:passing|failing)\b|test result: |(?:ok|FAIL)[ \t]+\S+[ \t]+(?:[\d.]+s|\(cached\))|--- FAIL: |Ran \d+ tests? in |(?:Passed|Failed)! +- Failed: )/m;
 function testsOf(text0) {   // the patterns are bounded per line (300 characters): a long line of output must not hold the server
   let text = String(text0 || ''); if (text.length > 400000) text = text.slice(-400000);   // a summary is at the end
   text = noAnsi(text); if (!TESTS_SEEN.test(text)) return null;
-  const all = (re, s = text) => [...s.matchAll(re)], counts = (s) => { const o = {}; for (const x of s.matchAll(/(\d+) ([a-z]+)/g)) o[x[2]] = (o[x[2]] || 0) + +x[1]; return o; }, failed = [];
+  const unittestCounts = steps.unittestCounts, all = (re, s = text) => [...s.matchAll(re)], counts = (s) => { const o = {}; for (const x of s.matchAll(/(\d+) ([a-z]+)/g)) o[x[2]] = (o[x[2]] || 0) + +x[1]; return o; }, failed = [];
   const name = (s) => { s = String(s || '').trim().slice(0, 120); if (s && failed.length < 6 && !failed.includes(s)) failed.push(s); };
   const out = (runner, pass, fail, skip, total) => ({ runner, pass, fail, skip, total: total || pass + fail + skip, failed });
   let m = all(/^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored/gm);   // cargo: one line per test binary
@@ -282,6 +282,10 @@ function testsOf(text0) {   // the patterns are bounded per line (300 characters
   }
   m = all(/^(?:ℹ|#) (tests|pass|fail|cancelled|skipped|skip|todo) (\d+)[ \t]*$/gm);   // node:test, spec reporter (ℹ) or TAP (#); a command that runs it twice prints two summaries
   if (m.some((x) => x[1] === 'tests')) { const c = {}; for (const x of m) c[x[1]] = (c[x[1]] || 0) + +x[2]; for (const x of all(/^[ \t]*not ok \d+ - (.+?)(?:[ \t]+#.*)?[ \t]*$/gm)) name(x[1]); for (const x of all(/^[ \t]*✖ (.+?)(?: \([\d.]+m?s\))?[ \t]*$/gm)) if (x[1] !== 'failing tests:') name(x[1]); return out('node', c.pass || 0, (c.fail || 0) + (c.cancelled || 0), (c.skipped || 0) + (c.skip || 0), c.tests); }
+  m = all(/^Ran (\d+) tests? in [\d.]+s[ \t]*\r?\n(?:[ \t]*\r?\n)?(?:OK|FAILED|NO TESTS RAN)(?: \(([^()\n]{0,300})\))?[ \t]*\r?$/gm).pop();   // unittest: "Ran 6 tests in 0.1s", a blank line, then "OK (skipped=1)" or "FAILED (failures=2, errors=1)"; a failing sub-test is one failure more, so the total is what the counts add up to
+  if (m) { const c = unittestCounts(m[2]); for (const x of all(/^(?:FAIL|ERROR): (\S+) \(([^()\s]+)\)(?: (\([^\n]{0,80}\)))?[ \t]*$/gm)) name((x[2].endsWith('.' + x[1]) ? x[2] : x[2] + '.' + x[1]) + (x[3] ? ' ' + x[3] : '')); return out('unittest', Math.max(0, +m[1] - c.fail - c.skip), c.fail, c.skip); }
+  m = all(/^[ \t]*(?:Passed|Failed)! +- Failed: +(\d+), Passed: +(\d+), Skipped: +(\d+), Total: +(\d+)/gm);   // dotnet test (VSTest): "Failed!  - Failed: 1, Passed: 9, Skipped: 0, Total: 10, Duration: 25 ms - Cart.Tests.dll (net8.0)", a line per test project
+  if (m.length) { for (const x of all(/^[ \t]*Failed (\S[^\n]{0,200}?) \[[^\]\n]{1,30}\][ \t]*$/gm)) name(x[1]); const sum = (i) => m.reduce((s, x) => s + +x[i], 0); return out('dotnet', sum(2), sum(1), sum(3), sum(4)); }
   return null;
 }
 // A change shown as a diff, from what Claude Code noted of an Edit or a Write (structuredPatch), or of a command that changed files (bashEditDiff, 2.1.283 on). At most 3 files, 4 parts of each, 40 lines a part. more: the files left out.

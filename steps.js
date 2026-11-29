@@ -224,7 +224,14 @@ function looseTests(text0) {
   if (f || p) { const pass = p ? +p[1] : 0, fail = f ? +f[1] : 0; return { runner: 'node', pass, fail, skip: 0, total: pass + fail, failed }; }
   const ok = (s.match(/^ok \d+\b/gm) || []).length, no = (s.match(/^not ok \d+\b/gm) || []).length;
   if ((ok || no) && /^1\.\.\d+[ \t]*$/m.test(s)) return { runner: 'tap', pass: ok, fail: no, skip: 0, total: ok + no, failed };
+  const u = last(/^FAILED \(([^()\n]{1,300})\)[ \t]*$/gm), c = u && unittestCounts(u[1]);   // unittest's last line alone (`| tail -1`): "FAILED (failures=2, errors=1)"
+  if (c && c.fail) return { runner: 'unittest', pass: 0, fail: c.fail, skip: c.skip, total: c.fail + c.skip, failed: [] };
   return null;
+}
+/** The counts in unittest's last line, "failures=2, errors=1, skipped=1, expected failures=1, unexpected successes=1": { fail, skip }. */
+function unittestCounts(list) {
+  const c = {}; for (const x of String(list || '').matchAll(/([a-z ]+)=(\d+)/g)) c[x[1].trim()] = +x[2];
+  return { fail: (c.failures || 0) + (c.errors || 0) + (c['unexpected successes'] || 0), skip: (c.skipped || 0) + (c['expected failures'] || 0) };
 }
 /** An exit code a command printed on a line of its own (`exit=0`, `exit 1`, `EXIT CODE: 2`), the last one; null when there is none. */
 function printedExit(text0) {
@@ -261,4 +268,4 @@ function testOutcome(call, res) {
   return tr >= 1 ? { st: 'pass' } : { st: 'ran' };
 }
 
-module.exports = { shellStep, toolStep, testOutcome, runnerExit, looseTests, printedExit };
+module.exports = { shellStep, toolStep, testOutcome, runnerExit, looseTests, printedExit, unittestCounts };

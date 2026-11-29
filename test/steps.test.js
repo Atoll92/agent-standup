@@ -49,6 +49,8 @@ test('counts a run printed without its whole summary, and an exit code it printe
   assert.deepEqual(looseTests('# pass 22\n# fail 0\n M public/index.html'), { runner: 'node', pass: 22, fail: 0, skip: 0, total: 22, failed: [] });
   assert.deepEqual(looseTests('TAP version 13\nok 1 - a\nnot ok 2 - b\n1..2'), { runner: 'tap', pass: 1, fail: 1, skip: 0, total: 2, failed: ['b'] });
   assert.equal(looseTests('ok 1 file written'), null, 'TAP needs its plan'); assert.equal(looseTests('all good'), null);
+  assert.deepEqual(looseTests('FAILED (failures=2, errors=1, skipped=1)'), { runner: 'unittest', pass: 0, fail: 3, skip: 1, total: 4, failed: [] });
+  assert.equal(looseTests('OK'), null); assert.equal(looseTests('FAILED (skipped=1)'), null);
   assert.equal(printedExit('built\nexit=0'), 0); assert.equal(printedExit('eslint exit 1\n'), 1); assert.equal(printedExit('EXIT CODE: 2'), 2); assert.equal(printedExit('the exit 0 of grep'), null);
 });
 
@@ -65,6 +67,7 @@ test('what a test run came to: its output first, then an exit code that is surel
   assert.equal(testOutcome(run('npm test > log; echo "exit $?"'), { err: false, out: 'exit 1', pexit: 1 }).st, 'fail');
   assert.equal(testOutcome(run('node --test | grep fail'), { err: false, out: '# fail 1', tcount: looseTests('# pass 3\n# fail 1') }).st, 'fail');
   assert.equal(testOutcome({}, { err: false, out: '', tcount: looseTests('# pass 3\n# fail 1') }).st, 'ran', 'loose counts only for a command known to run tests');
+  assert.deepEqual(testOutcome(run('python -m unittest 2>&1 | tail -1'), { err: false, out: 'FAILED (failures=2)', tcount: looseTests('FAILED (failures=2)') }), { st: 'fail', tests: { runner: 'unittest', pass: 0, fail: 2, skip: 0, total: 2, failed: [] }, hid: 1 }, 'a failure behind the exit code of a pipe');
   assert.equal(testOutcome(run('npm test'), { err: false, out: 'Command running in background', bg: 'b1' }).st, 'ran');
   assert.equal(testOutcome(run('npm test'), { err: false, out: '', bg: 'b1', bgEnd: { st: 'completed', code: 1 } }).st, 'fail');
   assert.equal(testOutcome(run('npm test'), { err: false, out: '', bg: 'b1', bgEnd: { st: 'completed', code: 0 } }).st, 'pass');
