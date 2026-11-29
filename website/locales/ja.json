@@ -223,5 +223,6 @@
  "Eight little creatures, each in its own place. From 2 €.": "8匹の小さな仲間たち、それぞれ自分の場所で。2 € から。",
  "The characters of the Grove pack in their places, in a call": "通話の中の、自分の場所にいる Grove パックのキャラクターたち",
  "The eight characters of the Grove pack, each in its own place": "それぞれ自分の場所にいる Grove パックの8匹",
- "New in 1.51": "1.51の新機能"
+ "New in 1.51": "1.51の新機能",
+ "<b>And Agent Standup now speaks Vietnamese</b>, in the app, in VS Code and in the call: say yes once, and what your agents say is translated and read by natural Vietnamese voices.": "<b>さらに Agent Standup がベトナム語に対応</b>。アプリでも、VS Code でも、通話でも。一度「はい」と答えるだけで、エージェントの発言が翻訳され、自然なベトナム語の音声で読み上げられます。"
 }
