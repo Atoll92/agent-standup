@@ -24,6 +24,26 @@ test('a test run, and how sure its exit code is the runner\'s own', () => {
   assert.equal(shellStep('npm test | tail').tr, 0); assert.equal(shellStep('git status').tr, undefined);
 });
 
+test('common package, unittest and .NET commands are test runs', () => {
+  for (const c of ['pnpm run test', 'yarn run test', 'bun run test', 'python -m unittest discover', 'python3 -m unittest tests.test_cart', 'py -m unittest', 'python -m unittest tests/test_x.py', 'dotnet test', '(dotnet test)'])
+    assert.equal(shellStep(c).tr, 2, c);
+  assert.equal(shellStep('dotnet test;echo done').tr, 0);
+  assert.equal(runnerExit('pnpm run test && echo done'), 1);
+  assert.equal(runnerExit('pnpm run test > log; echo "exit $?"'), 3);
+  assert.equal(runnerExit('pnpm run test | tail -5'), 0);
+  assert.equal(shellStep('node -e "dotnet test"').tr, shellStep('node -e "npm test"').tr, 'quoted arguments keep the existing runner behavior');
+});
+
+test('existing package and Python test-runner forms keep their behavior', () => {
+  for (const c of ['npm run test-unit', 'yarn test-ci', 'pnpm test-integration', 'npm run test:unit', 'python -m tests.test_cart', 'python3 -m test_cart', 'python -m unittest_x'])
+    assert.equal(shellStep(c).tr, 2, c);
+});
+
+test('similar names and mentions of the added runners are not test runs', () => {
+  for (const c of ['dotnet build', 'dotnet test-something', 'dotnet test.dll', 'dotnet test/app.dll', 'dotnet test.csproj', 'dotnet test:helper', 'python -m unittest-tools', 'python -m unittest:main', 'grep "dotnet test" build.log', 'echo dotnet test', 'cat dotnet test', 'git commit -m "dotnet test"', 'pnpm install'])
+    assert.equal(shellStep(c).tr, undefined, c);
+});
+
 test('counts a run printed without its whole summary, and an exit code it printed', () => {
   assert.deepEqual(looseTests('# pass 22\n# fail 0\n M public/index.html'), { runner: 'node', pass: 22, fail: 0, skip: 0, total: 22, failed: [] });
   assert.deepEqual(looseTests('TAP version 13\nok 1 - a\nnot ok 2 - b\n1..2'), { runner: 'tap', pass: 1, fail: 1, skip: 0, total: 2, failed: ['b'] });
