@@ -1407,7 +1407,7 @@ const charactersDir = () => process.env.AGENT_STANDUP_CHARACTERS || path.join(os
 // Built-in character packs, shipped with the app (examples/<folder>): picked in ⚙ → Characters. examples/characters stays in the repository as a model for one's own folder; it is not shipped
 const PACKS = { cats: 'cats', vampire: 'vampire' };   // vampire: the one character of the Halloween pack that everyone gets, as the human (see the page's charYou)
 // Packs sold in the shop of the website (api/ in the repository): their pictures are neither in the app nor in the repository. A bought pack is unpacked in the packs folder and is then a pack like a built-in one.
-const SHOP_PACKS = { halloween: { price: '2 €', artist: 'Fabien Coupas', artistUrl: 'https://www.instagram.com/fabien_coupas/' } },   // the artist is credited wherever the pack is shown
+const SHOP_PACKS = { grove: { price: '2 €' }, halloween: { price: '2 €', artist: 'Fabien Coupas', artistUrl: 'https://www.instagram.com/fabien_coupas/' } },   // the artist is credited wherever the pack is shown
   PACK_MAX = 20 * 1024 * 1024;
 const shopUrl = () => (process.env.AGENT_STANDUP_STORE || 'https://agent-standup.com').replace(/\/+$/, ''), packsDir = () => process.env.AGENT_STANDUP_PACKS || path.join(os.homedir(), '.agent-standup', 'packs');
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);   // its own names only: 'constructor' or 'toString' is not a pack (they answered 500)

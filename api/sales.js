@@ -6,6 +6,7 @@
 //   SALES_SPLIT    optional: Fabien's part of what is left after Stripe's fees and the refunds, 0.5 by default
 // It reads Stripe with the shop's STRIPE_SECRET_KEY: PaymentIntents and Charges (read). Stripe's fees need Balance (read) too; without it the page shows the amounts before fees and says so.
 const crypto = require('crypto'), { stripe, PACKS } = require('./_shop.js');
+const SHARED = ['halloween'];   // the packs whose sales are shared with Fabien: only his. The Grove pack is Double Geste's alone and never shows here
 const SINCE = Date.UTC(2026, 9, 1) / 1000;   // nothing was sold before October 2026: older payments of the account's other projects are not read
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const hash = (s) => crypto.createHash('sha256').update(String(s)).digest();
@@ -24,12 +25,12 @@ async function rows() {
   try { list = await payments(true); } catch (e) { if (e.status !== 403) throw e; fees = false; list = await payments(false); }
   const r = [];
   for (const pi of list) {
-    if (pi.status !== 'succeeded' || !pi.metadata || !own(PACKS, pi.metadata.pack)) continue;
+    if (pi.status !== 'succeeded' || !pi.metadata || !SHARED.includes(pi.metadata.pack)) continue;
     const c = pi.latest_charge && typeof pi.latest_charge === 'object' ? pi.latest_charge : {}, bt = c.balance_transaction && typeof c.balance_transaction === 'object' ? c.balance_transaction : null, pm = c.payment_method_details || {};
     r.push({ at: pi.created, pack: pi.metadata.pack, amount: pi.amount_received || pi.amount, currency: pi.currency, fee: bt ? bt.fee : null, net: bt ? bt.net : null, refunded: c.amount_refunded || 0, disputed: !!c.disputed,
       country: (c.billing_details && c.billing_details.address && c.billing_details.address.country) || (pm.card && pm.card.country) || '', method: pm.type === 'card' ? (pm.card && pm.card.brand) || 'card' : pm.type || '', src: typeof pi.metadata.from === 'string' ? pi.metadata.from.slice(0, 30) : '', live: !!pi.livemode });   // src: where the purchase started (app, site, site:<link>); nothing before 17 Oct 2026
   }
-  return { rows: r, fees, split: Math.min(1, Math.max(0, parseFloat(process.env.SALES_SPLIT || '0.5') || 0)), base: Object.fromEntries(Object.entries(PACKS).map(([k, p]) => [k, p.amount])), live: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY || ''), at: Date.now() };
+  return { rows: r, fees, split: Math.min(1, Math.max(0, parseFloat(process.env.SALES_SPLIT || '0.5') || 0)), base: Object.fromEntries(Object.entries(PACKS).filter(([k]) => SHARED.includes(k)).map(([k, p]) => [k, p.amount])), live: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY || ''), at: Date.now() };
 }
 
 module.exports = async function sales(req, res) {

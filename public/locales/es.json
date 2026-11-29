@@ -488,5 +488,10 @@
  "Still running…": "Aún en marcha…",
  "Files were edited since.": "Desde entonces se editaron archivos.",
  "The command ended with exit code 0: only its output shows the failures.": "El comando terminó con código de salida 0: solo su salida muestra los fallos.",
- "Outcome unknown: its output has no summary, and its exit code may be another command’s.": "Resultado desconocido: su salida no tiene resumen y su código de salida puede ser de otro comando."
+ "Outcome unknown: its output has no summary, and its exit code may be another command’s.": "Resultado desconocido: su salida no tiene resumen y su código de salida puede ser de otro comando.",
+ "Grove pack": "Pack Grove",
+ "Eight little creatures, each in its own place.": "Ocho criaturitas, cada una en su rincón.",
+ "A fox, a bear cub, a rabbit, a tanuki, an owlet, a frog, a mushroom and a lamb.": "Un zorro, un osezno, un conejo, un tanuki, un búho pequeño, una rana, una seta y un cordero.",
+ "Entirely optional: the app stays free. It is a way to support the developer.": "Totalmente opcional: la app sigue siendo gratuita. Es una forma de apoyar al desarrollador.",
+ "The Grove pack: eight little creatures": "El pack Grove: ocho criaturitas"
 }

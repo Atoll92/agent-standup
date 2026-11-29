@@ -3,7 +3,8 @@
 //   node scripts/shop-dev.js <pack.zip> [port] --stripe-test   the real Stripe in TEST mode instead of the pretend one: the key of the Stripe command-line login (`stripe login`),
 //                                                             never printed; a live key stops it. Pay with the test card 4242 4242 4242 4242, any date to come, any CVC
 // One small server plays three parts:
-//   the website     /api/checkout and /api/pack (the real functions of api/), and /thanks/ (the real page, with its picture, the fonts and the logo)
+//   the website     /api/checkout and /api/pack (the real functions of api/), and /thanks/ and /thanks/grove/ (the real pages, with their pictures, the fonts and the logo)
+//   (one zip stands for every pack)
 //   Stripe          the calls those functions make (sessions, payments, prices, the search by code), and a payment page with one button that "pays"
 //   the file store  the zip of the pack, at an address made up at each start
 //   and the rest of the built website (website/dist, after npm run website): the home page, the shop, the terms
@@ -22,7 +23,7 @@ function start({ port = 0, zip, real = false } = {}) {
     const u = new URL(req.url, 'http://x'), p = u.pathname, base = `http://localhost:${server.address().port}`;
     try {
       if (p === '/api/checkout' || p === '/api/pack' || p === '/api/download') return void await require(path.join(root, 'api', p.slice(5) + '.js'))(req, res);
-      const asset = { '/brand/icon.png': 'media/icon.png', '/brand/favicon.svg': 'public/favicon.svg' }[p] || (/^\/(thanks|fonts)\/[\w.-]+$/.test(p) ? 'website/static' + p : (p === '/thanks/' || p === '/thanks') ? 'website/static/thanks/index.html' : '');   // what the website serves around the thank-you page
+      const asset = { '/brand/icon.png': 'media/icon.png', '/brand/favicon.svg': 'public/favicon.svg' }[p] || (/^\/(thanks|fonts)\/([\w-]+\/)?[\w.-]+$/.test(p) ? 'website/static' + p : /^\/thanks\/(grove\/?)?$|^\/thanks$/.test(p) ? 'website/static' + p.replace(/\/?$/, '/') + 'index.html' : '');   // what the website serves around the thank-you page
       if (asset && fs.existsSync(path.join(root, asset))) { res.writeHead(200, { 'content-type': { html: 'text/html; charset=utf-8', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2' }[asset.split('.').pop()] || 'application/octet-stream' }); return res.end(fs.readFileSync(path.join(root, asset))); }
       if (p === `/file/${secret}.zip`) { res.writeHead(200, { 'content-type': 'application/zip' }); return res.end(typeof zip === 'string' ? fs.readFileSync(zip) : zip); }
       const dist = path.join(root, 'website/dist'), fp = path.normalize(path.join(dist, decodeURIComponent(p), p.endsWith('/') ? 'index.html' : ''));   // the rest of the website, once built (npm run website): home, shop, terms
@@ -48,7 +49,7 @@ function start({ port = 0, zip, real = false } = {}) {
   });
   const ready = new Promise((ok) => server.listen(port, '127.0.0.1', () => {
     const base = `http://localhost:${server.address().port}`;
-    Object.assign(process.env, real ? { SHOP_SITE: base, PACK_HALLOWEEN_URL: `${base}/file/${secret}.zip` } : { STRIPE_API: base, STRIPE_SECRET_KEY: 'sk_test_pretend', SHOP_SITE: base, PACK_HALLOWEEN_URL: `${base}/file/${secret}.zip` }); ok(base);
+    Object.assign(process.env, real ? { SHOP_SITE: base, PACK_HALLOWEEN_URL: `${base}/file/${secret}.zip`, PACK_GROVE_URL: `${base}/file/${secret}.zip` } : { STRIPE_API: base, STRIPE_SECRET_KEY: 'sk_test_pretend', SHOP_SITE: base, PACK_HALLOWEEN_URL: `${base}/file/${secret}.zip`, PACK_GROVE_URL: `${base}/file/${secret}.zip` }); ok(base);
   }));
   return { server, ready, sessions, pay: (code) => { sessions.get(code).paid = true; }, refund: (code) => { sessions.get(code).refunded = true; }, stop: () => server.close() };
 }

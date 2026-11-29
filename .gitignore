@@ -29,3 +29,5 @@ brand/youtube/**/*.mp4
 # private exports left at the root by hand (the Marketplace publisher report): never in the public repository
 *.xlsx
 *.csv
+# the art of the Grove pack, which is sold: its drawing code and its build never go in this public repository (only the public previews do)
+grove-src/

@@ -488,5 +488,10 @@
  "Still running…": "まだ実行中…",
  "Files were edited since.": "その後、ファイルが編集されています。",
  "The command ended with exit code 0: only its output shows the failures.": "コマンドは終了コード 0 で終わりました。失敗は出力にしか表れていません。",
- "Outcome unknown: its output has no summary, and its exit code may be another command’s.": "結果は不明です。出力に集計がなく、終了コードは別のコマンドのものかもしれません。"
+ "Outcome unknown: its output has no summary, and its exit code may be another command’s.": "結果は不明です。出力に集計がなく、終了コードは別のコマンドのものかもしれません。",
+ "Grove pack": "Grove パック",
+ "Eight little creatures, each in its own place.": "8匹の小さな仲間たち、それぞれ自分の場所で。",
+ "A fox, a bear cub, a rabbit, a tanuki, an owlet, a frog, a mushroom and a lamb.": "キツネ、子グマ、ウサギ、タヌキ、子フクロウ、カエル、キノコ、子ヒツジ。",
+ "Entirely optional: the app stays free. It is a way to support the developer.": "完全に任意です。アプリは無料のままです。開発者を応援する方法のひとつです。",
+ "The Grove pack: eight little creatures": "Grove パック：8匹の小さな仲間たち"
 }

@@ -488,5 +488,10 @@
  "Still running…": "아직 실행 중…",
  "Files were edited since.": "그 뒤로 파일이 수정되었습니다.",
  "The command ended with exit code 0: only its output shows the failures.": "명령은 종료 코드 0으로 끝났습니다. 실패는 출력에만 나타납니다.",
- "Outcome unknown: its output has no summary, and its exit code may be another command’s.": "결과를 알 수 없습니다. 출력에 요약이 없고, 종료 코드는 다른 명령의 것일 수 있습니다."
+ "Outcome unknown: its output has no summary, and its exit code may be another command’s.": "결과를 알 수 없습니다. 출력에 요약이 없고, 종료 코드는 다른 명령의 것일 수 있습니다.",
+ "Grove pack": "Grove 팩",
+ "Eight little creatures, each in its own place.": "여덟 마리 작은 친구들, 저마다 자기만의 공간에서.",
+ "A fox, a bear cub, a rabbit, a tanuki, an owlet, a frog, a mushroom and a lamb.": "여우, 아기곰, 토끼, 너구리, 아기 부엉이, 개구리, 버섯, 아기 양.",
+ "Entirely optional: the app stays free. It is a way to support the developer.": "완전히 선택 사항이에요. 앱은 계속 무료입니다. 개발자를 응원하는 방법이에요.",
+ "The Grove pack: eight little creatures": "Grove 팩: 여덟 마리 작은 친구들"
 }

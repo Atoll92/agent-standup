@@ -6,14 +6,16 @@
 // and whether it is paid is asked to Stripe each time. Nothing about a buyer is kept here, and a code is never written to the logs.
 // Settings of the host (never in the repository):
 //   STRIPE_SECRET_KEY       a restricted key is enough: Checkout Sessions (write), PaymentIntents (read), Charges (read)
-//   PACK_HALLOWEEN_URL      where the zip of the pack is kept: an address nobody can guess, read by this function only
+//   PACK_HALLOWEEN_URL      where the zip of the pack is kept: an address nobody can guess, read by this function only (PACK_GROVE_URL for the Grove pack)
 //   STRIPE_TAX=1            optional: let Stripe Tax compute the tax (needs Stripe Tax set up in the account)
 //   SHOP_INVOICE=0          optional: no invoice (by default Stripe makes one, with the purchase code on it, and emails it when the account sends emails to customers)
-// The price is the one of the product in the Stripe account whose price has the lookup key of the pack (agent-standup-halloween), so that sales show under that product and the price
+// The price is the one of the product in the Stripe account whose price has the lookup key of the pack (agent-standup-halloween, agent-standup-grove), so that sales show under that product and the price
 // can be changed in the dashboard; with no such price, the name and amount below are used.
 //   SHOP_SITE, STRIPE_API   optional, for tests: the address of the website and of Stripe
+// Each pack: the prefix of its short codes, the lookup key of its price, the zip, and its pages on the website (shop: where the shop of that pack is, thanks: where a buyer lands after paying)
 const PACKS = {
-  halloween: { prefix: 'HW', lookup: 'agent-standup-halloween', name: 'Agent Standup: Halloween character pack', description: 'Hand-drawn characters for Agent Standup by Fabien Coupas, each in its own room. A zip of images, installed by the app.', amount: 200, currency: 'eur', file: () => process.env.PACK_HALLOWEEN_URL },
+  halloween: { prefix: 'HW', lookup: 'agent-standup-halloween', name: 'Agent Standup: Halloween character pack', description: 'Hand-drawn characters for Agent Standup by Fabien Coupas, each in its own room. A zip of images, installed by the app.', amount: 200, currency: 'eur', file: () => process.env.PACK_HALLOWEEN_URL, shop: '/shop/', thanks: '/thanks/', label: 'Halloween pack' },
+  grove: { prefix: 'GR', lookup: 'agent-standup-grove', name: 'Agent Standup: Grove character pack', description: 'Eight little creatures for Agent Standup, a fox, a bear cub, a rabbit, a tanuki, an owlet, a frog, a mushroom and a lamb, each in its own place. A zip of images, installed by the app.', amount: 200, currency: 'eur', file: () => process.env.PACK_GROVE_URL, shop: '/shop/grove/', thanks: '/thanks/grove/', label: 'Grove pack' },
 };
 const site = () => (process.env.SHOP_SITE || 'https://agent-standup.com').replace(/\/+$/, '');
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -56,7 +58,7 @@ async function priceOf(p) { if (!(p.lookup in prices)) { const l = await stripe(
 // the app and the download find the purchase from it with Stripe's search. The ids Stripe gives (cs_…, pi_…) work as codes too.
 const ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', SHORT = /^[A-Z]{2}-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/, CODE = /^(cs_(test|live)_[A-Za-z0-9]{8,200}|pi_[A-Za-z0-9]{8,100})$/;
 const shortCode = (prefix) => { const b = require('crypto').randomBytes(8); let c = ''; for (let i = 0; i < 8; i++) c += ALPHA[b[i] % 32] + (i === 3 ? '-' : ''); return prefix + '-' + c; };
-const INSTALL = 'In Agent Standup: Settings > Characters > Halloween pack > "I already bought it", then this code.';
+const install = (p) => `In Agent Standup: Settings > Characters > ${p.label} > "I already bought it", then this code.`;
 
 async function checkout(req, res) {
   return handle(req, res, async (pack, p, b) => {
@@ -65,9 +67,9 @@ async function checkout(req, res) {
     const price = await priceOf(p), short = shortCode(p.prefix);
     const s = await stripe('POST', '/v1/checkout/sessions', {
       mode: 'payment', line_items: [price ? { quantity: 1, price } : { quantity: 1, price_data: { currency: p.currency, unit_amount: p.amount, product_data: { name: p.name, description: p.description } } }],
-      success_url: site() + '/thanks/?code=' + short + '&s={CHECKOUT_SESSION_ID}', cancel_url: site() + '/shop/', metadata: { pack, code: short, from },
+      success_url: site() + p.thanks + '?code=' + short + '&s={CHECKOUT_SESSION_ID}', cancel_url: site() + p.shop, metadata: { pack, code: short, from },
       payment_intent_data: { metadata: { pack, code: short, from }, description: `${p.name}. Purchase code ${short}` },   // the description is printed on the receipt Stripe emails
-      invoice_creation: process.env.SHOP_INVOICE === '0' ? undefined : { enabled: 'true', invoice_data: { description: `${p.name}. ${INSTALL}`, custom_fields: [{ name: 'Purchase code', value: short }], metadata: { pack, code: short }, footer: 'Lost your code? It installs the pack on any computer: https://agent-standup.com/shop/ · Questions: contact.doublegeste@gmail.com' } },
+      invoice_creation: process.env.SHOP_INVOICE === '0' ? undefined : { enabled: 'true', invoice_data: { description: `${p.name}. ${install(p)}`, custom_fields: [{ name: 'Purchase code', value: short }], metadata: { pack, code: short }, footer: `Lost your code? It installs the pack on any computer: https://agent-standup.com${p.shop} · Questions: contact.doublegeste@gmail.com` } },
       custom_text: { submit: { message: 'The pack is delivered as soon as you pay. By paying, you ask for this immediate delivery and give up the 14-day right of withdrawal, which ends with it. Terms of sale: https://agent-standup.com/terms/' } },
       automatic_tax: process.env.STRIPE_TAX === '1' ? { enabled: true } : undefined,
     });
@@ -104,7 +106,7 @@ async function pack(req, res) {
 }
 // GET /api/download?pack=…&code=…: for a person, from the thank-you page or the shop. The file, or back to the shop with the reason
 async function download(req, res) {
-  const u = new URL(req.url, 'http://x'), name = u.searchParams.get('pack') || '', back = (why) => { res.statusCode = 303; res.setHeader('location', '/shop/?download=' + why + '#download'); res.setHeader('cache-control', 'no-store'); res.end(); };
+  const u = new URL(req.url, 'http://x'), name = u.searchParams.get('pack') || '', back = (why) => { res.statusCode = 303; res.setHeader('location', (own(PACKS, name) ? PACKS[name].shop : '/shop/') + '?download=' + why + '#download'); res.setHeader('cache-control', 'no-store'); res.end(); };
   if (req.method !== 'GET') return send(res, 405, { error: 'method' });
   if (!own(PACKS, name)) return back('pack');
   try {

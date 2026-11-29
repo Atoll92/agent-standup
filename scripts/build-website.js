@@ -1,7 +1,7 @@
 // Builds the website of Agent Standup into website/dist/ (ignored by git; the host runs this at each deployment, see vercel.json).
 //   npm run website        then open website/dist/index.html, or serve the folder
 // It is a site of its own, beside the landing page in docs/ (GitHub Pages), which this script never touches.
-// Sources: website/src/home.html, shop.html and style.css, website/locales/ (the languages other than English and French), website/static/ (fonts, recorded media), the logo files of the app, and PRIVACY.md and TRADEMARKS.md for two plain pages.
+// Sources: website/src/home.html, shop.html, shop-grove.html and style.css, website/locales/ (the languages other than English and French), website/static/ (fonts, recorded media), the logo files of the app, and PRIVACY.md and TRADEMARKS.md for two plain pages.
 // website/site.json: "url" is the address the site answers on (for the canonical link and the link preview); "waitlist" is the address of a form
 // that takes an email, and the "For teams" section stays out of the page while it is empty.
 // "stars": the GitHub star count shown when GitHub cannot be asked (a build outside the host, or GitHub not answering).
@@ -95,6 +95,7 @@ for (const [code, name, label, htmlLang, dir] of LANGS) {
 }
 languages(home, '');
 languages(hwPin(read('website/src/shop.html')), 'shop/');   // the shop shows the Halloween video once it is online
+languages(read('website/src/shop-grove.html'), 'shop/grove/');   // the Grove pack: a shop page of its own, /shop/grove/, /fr/shop/grove/…
 
 // ---- the plain pages. Just enough Markdown for what those files use: titles, paragraphs, lists, tables, bold, code, fenced code blocks, links.
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" rel="noopener">$1</a>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,])/g, '$1<a href="$2" rel="noopener">$2</a>');
@@ -161,6 +162,6 @@ page('TRADEMARKS.md', 'name-and-logo', 'Name and logo', 'The code of Agent Stand
     .replace(/__SITE__/g, site).replace('<!--ANALYTICS-->', () => analytics));
 }
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}sitemap.xml\n`);
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...LANGS.map((l) => l[4]), ...LANGS.map((l) => l[4] + 'shop/'), 'claude-code-subagents/', 'codex-sessions/', 'mistral-vibe-sessions/', 'claude-code-session-files/', 'claude-code-notifications/', 'codex-notifications/', 'claude-code-multiple-sessions/', 'review/', 'privacy/', 'terms/', 'name-and-logo/'].map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...LANGS.map((l) => l[4]), ...LANGS.map((l) => l[4] + 'shop/'), ...LANGS.map((l) => l[4] + 'shop/grove/'), 'claude-code-subagents/', 'codex-sessions/', 'mistral-vibe-sessions/', 'claude-code-session-files/', 'claude-code-notifications/', 'codex-notifications/', 'claude-code-multiple-sessions/', 'review/', 'privacy/', 'terms/', 'name-and-logo/'].map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
 const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
 console.log(`website built for ${site} in website/dist (v${version}, ${(size(dist) / 1048576).toFixed(1)} MB${waitlist ? ', waitlist on' : ', no waitlist form yet'}, ${people} supporter(s))`);

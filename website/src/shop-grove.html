@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{Grove pack · Agent Standup}}</title>
+<meta name="description" content="{{The Grove pack for Agent Standup: eight little creatures, a fox, a bear cub, a rabbit, a tanuki, an owlet, a frog, a mushroom and a lamb, each in its own place. From 2 €, pay more if you like. One payment, no account.}}">
+<meta name="theme-color" content="#6fb6e8">
+<link rel="canonical" href="__PAGE__">
+<!--HREFLANG-->
+<!--REDIRECT-->
+<link rel="icon" href="/brand/favicon.svg">
+<meta property="og:title" content="{{Grove pack · Agent Standup}}"><meta property="og:description" content="{{Eight little creatures, each in its own place. From 2 €.}}"><meta property="og:url" content="__PAGE__"><meta property="og:image" content="https://agent-standup.com/media/grove-pack.jpg"><meta property="og:type" content="website">
+<!-- The shop of the Grove pack: what it is, its price, how to install it, how to get it again. Built from shop.html (the Halloween pack's), with the texts they share, in the summer light of the pack's own lead.
+     Buying goes to a payment page of Stripe; nothing here sets a cookie or loads anything from another site. The terms of sale are at /terms/.
+     English and French are written here (data-en / data-fr), the other languages come from website/locales/; scripts/build-website.js writes one page per language: /shop/grove/, /fr/shop/grove/… -->
+<style>
+  @font-face { font-family: Gabarito; src: url(/fonts/gabarito.woff2) format('woff2'); font-weight: 400 900; font-display: swap }
+  @font-face { font-family: Figtree; src: url(/fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap }
+  :lang(vi), :lang(vi) * { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif !important }   /* no Vietnamese letters in the two fonts, see style.css */
+  :root { --sky:#6fb6e8; --sky2:#cfeaf4; --paper:#f6efd8; --card:rgba(255,253,247,.92); --line:#ddd3bd; --ink:#2f2a24; --soft:#4f473c; --dim:#756b5c; --pumpkin:#3f7a45; --gold:#e2793a }
+  * { box-sizing:border-box } html { -webkit-text-size-adjust:100%; scroll-behavior:smooth }
+  body { margin:0; color:var(--ink); font:400 17px/1.6 Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    background: radial-gradient(circle at 8% 3%, rgba(255,251,226,.95), transparent 20%), linear-gradient(180deg, var(--sky) 0, var(--sky2) 520px, var(--paper) 900px, var(--paper)) }
+  a { color:inherit } img { max-width:100%; height:auto; display:block }
+  .wrap { position:relative; max-width:1100px; margin:0 auto; padding:0 22px }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:20px 0 }
+  .brand { display:flex; align-items:center; gap:11px; text-decoration:none; font:800 19px Gabarito, system-ui, sans-serif } .brand img { width:34px; height:34px; border-radius:9px }
+  nav { display:flex; gap:20px; font-size:15.5px; font-weight:500 } nav a { color:rgba(255,255,255,.85); text-decoration:none } nav a:hover, nav a[aria-current] { color:#fff }
+  .cloud { position:absolute; pointer-events:none; filter:drop-shadow(0 8px 14px rgba(90,110,150,.18)) } .cloud span { position:absolute; border-radius:50%; background:linear-gradient(180deg, #fff 55%, #e3e6f4) }
+  h1, h2, h3 { font-family:Gabarito, system-ui, sans-serif; font-weight:800; letter-spacing:-.015em; margin:0; text-wrap:balance }
+  h1 { font-size:clamp(46px, 8vw, 80px); line-height:1 } h2 { font-size:clamp(28px, 4vw, 40px); line-height:1.1; margin-bottom:14px } h3 { font-size:20px; margin-bottom:6px }
+  p { margin:0 }
+  .eyebrow { display:inline-block; margin-bottom:14px; padding:3px 12px; border:0; background:rgba(255,255,255,.85); border-radius:99px; color:var(--pumpkin); font:700 13px/1.6 Figtree, sans-serif; letter-spacing:.06em; text-transform:uppercase }
+  .hero { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.1fr); gap:46px; align-items:center; padding:34px 0 64px }
+  .lead a, .hand a { color:var(--gold) } .lead { margin:18px 0 24px; font-size:20px; line-height:1.5; color:var(--soft); max-width:31em }
+  .buy { display:flex; flex-wrap:wrap; align-items:center; gap:14px 18px } .price { font:800 40px/1 Gabarito, sans-serif } .price small { display:block; margin-top:4px; font:500 13px Figtree, sans-serif; color:var(--dim) }
+  .btn { display:inline-flex; align-items:center; gap:8px; border:0; border-radius:14px; padding:15px 26px; background:var(--gold); color:#fff; font:800 18px Gabarito, system-ui, sans-serif; cursor:pointer; text-decoration:none } .btn:hover { filter:brightness(1.06) } .btn[disabled] { opacity:.6; cursor:wait }
+  .ghost { background:transparent; color:var(--ink); border:1px solid var(--line) } .sm { padding:11px 18px; font-size:16px }
+  .fine { margin-top:14px; font-size:14.5px; color:var(--dim) } .msg { margin-top:12px; color:#b8402c; font-size:15px } .msg:empty { display:none }
+  .frame { display:block; position:relative; border-radius:20px; overflow:hidden; box-shadow:0 0 0 4px #fff, 0 24px 60px rgba(40,70,110,.3); aspect-ratio:4 / 3; background:#fff }
+  .frame img, .frame iframe { width:100%; height:100%; object-fit:cover; border:0 }
+  .frame span { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); width:76px; height:76px; border-radius:50%; background:rgba(11,20,24,.82); display:grid; place-items:center; font-size:0 } .frame span::before { content:''; border-style:solid; border-width:12px 0 12px 19px; border-color:transparent transparent transparent var(--gold); margin-left:5px }
+  .cap { margin-top:12px; color:var(--dim); font-size:14.5px }
+  section { padding:58px 0; border-top:1px solid var(--line) }
+  .two { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:40px; align-items:center }
+  .cast { border-radius:16px; border:1px solid var(--line); box-shadow:0 18px 50px rgba(60,80,110,.2) }
+  .credit { display:flex; align-items:center; gap:14px; margin-top:20px; padding:14px 16px; background:var(--card); border:1px solid var(--line); border-radius:14px } .credit b { font:800 18px Gabarito, sans-serif } .credit a { color:var(--gold) }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px; margin-top:22px } .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px } .card p { color:var(--soft); font-size:15.5px }
+  .steps { counter-reset:s; display:grid; gap:14px; margin-top:22px } .step { position:relative; padding:18px 20px 18px 66px; background:var(--card); border:1px solid var(--line); border-radius:16px } .step::before { counter-increment:s; content:counter(s); position:absolute; left:18px; top:16px; width:32px; height:32px; border-radius:50%; background:var(--pumpkin); color:#1d1205; display:grid; place-items:center; font:800 17px Gabarito, sans-serif }
+  .step p { color:var(--soft); font-size:15.5px } code { padding:2px 6px; border-radius:6px; background:#efe6cf; font:14px ui-monospace, Menlo, Consolas, monospace; overflow-wrap:anywhere }
+  form { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px } input { flex:1; min-width:220px; padding:13px 14px; border-radius:12px; border:1px solid var(--line); background:#fffdf7; color:var(--ink); font:15px ui-monospace, Menlo, Consolas, monospace } input:focus { outline:2px solid var(--gold); outline-offset:2px }
+  details { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 18px; margin-top:10px } summary { cursor:pointer; font:700 17px Gabarito, sans-serif } details p { margin-top:10px; color:var(--soft); font-size:15.5px }
+  nav { align-items:center } nav a { white-space:nowrap } .langs { position:relative; background:none; border:0; border-radius:0; padding:0; margin:0 }
+  .langs summary { list-style:none; cursor:pointer; border:1px solid rgba(255,255,255,.7); border-radius:99px; padding:2px 11px; color:#fff; font:500 15px Figtree, sans-serif; white-space:nowrap } .langs summary::-webkit-details-marker { display:none } .langs summary::after { content:' ▾'; opacity:.7 } .langs summary:hover, .langs[open] summary { color:var(--ink) }
+  .langs div { position:absolute; right:0; top:calc(100% + 8px); z-index:5; display:grid; min-width:190px; background:#fffdf7; border:1px solid var(--line); border-radius:14px; padding:6px; box-shadow:0 14px 34px rgba(60,80,110,.2) }
+  .langs div a { padding:6px 12px; border-radius:9px; color:var(--soft); text-decoration:none; white-space:nowrap } .langs div a:hover, .langs div a[aria-current] { background:rgba(0,0,0,.05); color:var(--ink) }
+  footer { padding:28px 0 46px; border-top:1px solid var(--line); color:var(--dim); font-size:14px; display:flex; flex-wrap:wrap; gap:8px 20px }
+  :focus-visible { outline:2px solid var(--gold); outline-offset:3px }
+  @media (max-width: 860px) { .hero, .two { grid-template-columns:1fr; gap:30px } .cloud { display:none } nav .hide { display:none } }
+  .brand { color:#fff; text-shadow:0 1px 8px rgba(40,70,110,.35) }
+  .hero h1 { color:#fff; text-shadow:0 2px 16px rgba(40,70,110,.35) } .hero > div > .lead { color:#1f3a52; font-weight:500 }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 20px; margin-top:6px; box-shadow:0 10px 30px rgba(60,80,110,.12) }
+  .also { display:flex; align-items:center; gap:16px; padding:14px 16px; background:var(--card); border:1px solid var(--line); border-radius:16px; text-decoration:none; margin-top:22px } .also img { width:120px; border-radius:10px } .also b { font:800 18px Gabarito, sans-serif }
+</style>
+</head>
+<body>
+<div class="cloud" style="top:60px;right:6%;width:180px;height:80px" aria-hidden="true"><span style="left:0;top:30px;width:70px;height:50px"></span><span style="left:40px;top:6px;width:80px;height:74px"></span><span style="left:96px;top:22px;width:70px;height:58px"></span><span style="left:20px;top:40px;width:150px;height:40px"></span></div>
+<div class="wrap">
+  <header><a class="brand" href="__HOME__"><img src="/brand/icon.png" alt="" width="34" height="34">Agent Standup</a><nav><a class="hide" href="__HOME__" data-en="Home" data-fr="Accueil">Home</a><a href="__HOME__shop/" data-en="Shop" data-fr="Boutique">Shop</a><a class="hide" href="https://github.com/Atoll92/agent-standup" rel="noopener">GitHub</a><!--LANGS--></nav></header>
+
+  <div class="hero">
+    <div>
+      <span class="eyebrow" data-en="The Agent Standup shop" data-fr="La boutique d’Agent Standup">The Agent Standup shop</span>
+      <h1 data-en="Grove pack" data-fr="Pack Grove">Grove pack</h1>
+      <p class="lead" data-en="Eight little creatures for your Agent Standup calls. A fox kit with a headset leads the call, a bear cub in a beanie is you, and a rabbit, a tanuki, an owlet, a frog, a mushroom and a lamb work for you, each in its own place." data-fr="Huit petites créatures pour vos appels Agent Standup. Un renardeau avec un casque mène l’appel, un ourson en bonnet, c’est vous, et un lapin, un tanuki, une chouette, une grenouille, un champignon et un agneau travaillent pour vous, chacun dans son coin.">Eight little creatures for your Agent Standup calls. A fox kit with a headset leads the call, a bear cub in a beanie is you, and a rabbit, a tanuki, an owlet, a frog, a mushroom and a lamb work for you, each in its own place.</p>
+      <div class="panel">
+        <div class="buy"><div class="price">2 €<small data-en="or more, as you wish. One payment, VAT included if any." data-fr="ou plus, comme vous voulez. Un seul paiement, TTC le cas échéant.">or more, as you wish. One payment, VAT included if any.</small></div><button class="btn" id="buy" data-en="Buy the pack" data-fr="Acheter le pack">Buy the pack</button></div>
+        <p class="msg" id="buyMsg" role="status"></p>
+        <p class="fine" data-en="Entirely optional. Agent Standup is and stays free and open source, and nothing in it is locked behind the pack. Buying it is simply a way to support the developer who makes the app." data-fr="Entièrement facultatif. Agent Standup est et restera gratuit et open source, et rien n’y est réservé au pack. L’acheter est simplement une façon de soutenir le développeur qui fait l’app.">Entirely optional. Agent Standup is and stays free and open source, and nothing in it is locked behind the pack. Buying it is simply a way to support the developer who makes the app.</p>
+        <p class="fine" data-en="Secure payment on Stripe. No account. You get the pack at once, with a code that installs it on any computer." data-fr="Paiement sécurisé sur Stripe. Sans compte. Vous recevez le pack tout de suite, avec un code qui l’installe sur n’importe quel ordinateur.">Secure payment on Stripe. No account. You get the pack at once, with a code that installs it on any computer.</p>
+        <p class="fine"><span data-en="Already using Agent Standup? You can buy it from the app too:" data-fr="Vous utilisez déjà Agent Standup ? Vous pouvez aussi l’acheter depuis l’app :">Already using Agent Standup? You can buy it from the app too:</span> <b data-en="⚙ → Characters → Grove pack" data-fr="⚙ → Personnages → Pack Grove">⚙ → Characters → Grove pack</b></p>
+      </div>
+    </div>
+    <div><div class="frame"><img src="/media/grove-pack.jpg" width="1286" height="966" alt="{{The characters of the Grove pack in their places, in a call}}" loading="eager"></div></div>
+  </div>
+</div>
+
+<section><div class="wrap two">
+  <div>
+    <span class="eyebrow" data-en="Eight places" data-fr="Huit endroits">Eight places</span>
+    <h2 data-en="Every character in its own place" data-fr="Chaque personnage dans son coin">Every character in its own place</h2>
+    <p class="lead" style="margin:0" data-en="Each character is drawn in layers so that it can talk, nod and type in the call, and each one has its own place around it: a summer hill, an attic on a rainy night, a field under the moon, a bamboo grove with lanterns, a library tower, a pond in the rain, a mossy wood at dusk and a cliff by the sea." data-fr="Chaque personnage est dessiné en calques pour pouvoir parler, hocher la tête et taper dans l’appel, et chacun a son coin autour de lui : une colline en été, un grenier un soir de pluie, un champ sous la lune, une bambouseraie aux lanternes, une tour-bibliothèque, un étang sous la pluie, un bois moussu au crépuscule et une falaise au bord de la mer.">Each character is drawn in layers so that it can talk, nod and type in the call, and each one has its own place around it: a summer hill, an attic on a rainy night, a field under the moon, a bamboo grove with lanterns, a library tower, a pond in the rain, a mossy wood at dusk and a cliff by the sea.</p>
+  </div>
+  <img class="cast" src="/thanks/grove/cast.jpg" width="1440" height="540" alt="{{The eight characters of the Grove pack, each in its own place}}" loading="lazy">
+</div></section>
+
+<section><div class="wrap">
+  <h2 data-en="What is inside" data-fr="Ce qu’il contient">What is inside</h2>
+  <div class="grid">
+    <div class="card"><h3 data-en="Eight characters" data-fr="Huit personnages">Eight characters</h3><p data-en="A fox kit with a headset to lead the call, a bear cub in a beanie for you, and a rabbit, a tanuki, an owlet, a frog, a mushroom and a lamb for your agents." data-fr="Un renardeau avec un casque pour mener l’appel, un ourson en bonnet pour vous, et un lapin, un tanuki, une chouette, une grenouille, un champignon et un agneau pour vos agents.">A fox kit with a headset to lead the call, a bear cub in a beanie for you, and a rabbit, a tanuki, an owlet, a frog, a mushroom and a lamb for your agents.</p></div>
+    <div class="card"><h3 data-en="A patch of mushrooms" data-fr="Un coin à champignons">A patch of mushrooms</h3><p data-en="Four more caps, porcini, chanterelle, blue and pink: when a big team needs more characters, the extra agents become mushrooms, each with its own cap." data-fr="Quatre chapeaux de plus, cèpe, girolle, bleu et rose : quand une grande équipe demande plus de personnages, les agents en plus deviennent des champignons, chacun avec son chapeau.">Four more caps, porcini, chanterelle, blue and pink: when a big team needs more characters, the extra agents become mushrooms, each with its own cap.</p></div>
+    <div class="card"><h3 data-en="They talk and work" data-fr="Ils parlent et travaillent">They talk and work</h3><p data-en="Two mouths for talking, hands that type while the agent works, and now and then a laptop with stickers, pulled out for a few seconds." data-fr="Deux bouches pour parler, des mains qui tapent pendant que l’agent travaille, et de temps en temps un ordinateur à autocollants, sorti quelques secondes.">Two mouths for talking, hands that type while the agent works, and now and then a laptop with stickers, pulled out for a few seconds.</p></div>
+    <div class="card"><h3 data-en="Updates included" data-fr="Mises à jour comprises">Updates included</h3><p data-en="If characters are added to the pack, “Update the pack” in the app fetches them, at no cost." data-fr="Si des personnages sont ajoutés au pack, « Mettre à jour le pack » dans l’app les récupère, sans frais.">If characters are added to the pack, “Update the pack” in the app fetches them, at no cost.</p></div>
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2 data-en="How to install it" data-fr="L’installer">How to install it</h2>
+  <p class="lead" style="margin:0" data-en="You need the latest version of Agent Standup (VS Code extension, desktop app or command line). Agent Standup does not need to be open when you pay." data-fr="Il vous faut la dernière version d’Agent Standup (extension VS Code, app de bureau ou ligne de commande). Agent Standup n’a pas besoin d’être ouvert quand vous payez.">You need the latest version of Agent Standup (VS Code extension, desktop app or command line). Agent Standup does not need to be open when you pay.</p>
+  <div class="steps">
+    <div class="step"><h3 data-en="Bought from the app" data-fr="Acheté depuis l’app">Bought from the app</h3><p data-en="Nothing to do: once you have paid, the pack installs itself and your agents change at once." data-fr="Rien à faire : une fois payé, le pack s’installe tout seul et vos agents changent aussitôt.">Nothing to do: once you have paid, the pack installs itself and your agents change at once.</p></div>
+    <div class="step"><h3 data-en="Bought on this page, or on another computer" data-fr="Acheté sur cette page, ou sur un autre ordinateur">Bought on this page, or on another computer</h3><p><span data-en="Open Agent Standup, then" data-fr="Ouvrez Agent Standup, puis">Open Agent Standup, then</span> <b data-en="⚙ → Characters → Grove pack → “I already bought it”" data-fr="⚙ → Personnages → Pack Grove → « Je l’ai déjà acheté »">⚙ → Characters → Grove pack → “I already bought it”</b><span data-en=", and paste your purchase code (it looks like" data-fr=", et collez votre code d’achat (il ressemble à">, and paste your purchase code (it looks like</span> <code>GR-7KQ2-9XPM</code><span data-en="). It is on the page you see after paying, and on the receipt and the invoice Stripe emails you." data-fr="). Il figure sur la page affichée après le paiement, et sur le reçu et la facture que Stripe vous envoie par e-mail.">). It is on the page you see after paying, and on the receipt and the invoice Stripe emails you.</span></p></div>
+    <div class="step"><h3 data-en="By hand, from the zip" data-fr="À la main, depuis le zip">By hand, from the zip</h3><p><span data-en="Download the pack below with your code, and unzip it into the folder" data-fr="Téléchargez le pack ci-dessous avec votre code, et décompressez-le dans le dossier">Download the pack below with your code, and unzip it into the folder</span> <code>~/.agent-standup/packs/grove</code> <span data-en="(on Windows" data-fr="(sous Windows">(on Windows</span> <code>%USERPROFILE%\.agent-standup\packs\grove</code><span data-en="). Then pick it in" data-fr="). Choisissez-le ensuite dans">). Then pick it in</span> <b data-en="⚙ → Characters" data-fr="⚙ → Personnages">⚙ → Characters</b></p></div>
+  </div>
+</div></section>
+
+<section id="download"><div class="wrap">
+  <h2 data-en="Download it again" data-fr="Le télécharger à nouveau">Download it again</h2>
+  <p class="lead" style="margin:0" data-en="Your purchase code gives you the pack as many times as you need it." data-fr="Votre code d’achat vous donne le pack autant de fois qu’il le faut.">Your purchase code gives you the pack as many times as you need it.</p>
+  <form id="dlForm" action="/api/download" method="get"><input type="hidden" name="pack" value="grove"><input name="code" id="dlCode" required autocomplete="off" spellcheck="false" placeholder="GR-XXXX-XXXX" aria-label="{{Purchase code}}"><button class="btn sm" data-en="Download (zip)" data-fr="Télécharger (zip)">Download (zip)</button></form>
+  <p class="msg" id="dlMsg" role="status"></p>
+  <template id="why"><span data-w="code" data-en="That code is not a purchase of this pack. If you have just paid, wait a minute and try again; otherwise check it, or write to us." data-fr="Ce code ne correspond pas à un achat de ce pack. Si vous venez de payer, attendez une minute et réessayez ; sinon vérifiez-le, ou écrivez-nous.">That code is not a purchase of this pack. If you have just paid, wait a minute and try again; otherwise check it, or write to us.</span><span data-w="unpaid" data-en="That payment is not complete yet. Try again in a minute." data-fr="Ce paiement n’est pas encore terminé. Réessayez dans une minute.">That payment is not complete yet. Try again in a minute.</span><span data-w="refunded" data-en="That purchase was refunded." data-fr="Cet achat a été remboursé.">That purchase was refunded.</span><span data-w="closed" data-en="The shop is not open yet." data-fr="La boutique n’est pas encore ouverte.">The shop is not open yet.</span><span data-w="shop" data-en="The shop cannot be reached right now. Try again in a moment." data-fr="La boutique est injoignable pour l’instant. Réessayez dans un moment.">The shop cannot be reached right now. Try again in a moment.</span><span data-w="pack" data-en="This pack does not exist." data-fr="Ce pack n’existe pas.">This pack does not exist.</span></template>
+</div></section>
+
+<section><div class="wrap">
+  <h2 data-en="Questions" data-fr="Questions">Questions</h2>
+  <details><summary data-en="Do I need Agent Standup open to buy the pack?" data-fr="Faut-il qu’Agent Standup soit ouvert pour acheter le pack ?">Do I need Agent Standup open to buy the pack?</summary><p data-en="No. Pay on this page whenever you like: your code installs the pack later, on any computer where Agent Standup runs." data-fr="Non. Payez sur cette page quand vous voulez : votre code installe le pack plus tard, sur tout ordinateur où tourne Agent Standup.">No. Pay on this page whenever you like: your code installs the pack later, on any computer where Agent Standup runs.</p></details>
+  <details><summary data-en="I lost my purchase code." data-fr="J’ai perdu mon code d’achat.">I lost my purchase code.</summary><p><span data-en="It is on the receipt and the invoice Stripe emailed you after the payment. If you cannot find them, write to us with the email address you paid with." data-fr="Il figure sur le reçu et la facture que Stripe vous a envoyés par e-mail après le paiement. Si vous ne les trouvez pas, écrivez-nous avec l’adresse e-mail utilisée pour payer.">It is on the receipt and the invoice Stripe emailed you after the payment. If you cannot find them, write to us with the email address you paid with.</span> <a href="mailto:contact.doublegeste@gmail.com">contact.doublegeste@gmail.com</a></p></details>
+  <details><summary data-en="Why can I pay more than 2 €?" data-fr="Pourquoi puis-je payer plus de 2 € ?">Why can I pay more than 2 €?</summary><p data-en="2 € is the price of the pack. If you like it, you can choose a higher amount on the payment page: it supports the people who make it. You get exactly the same pack." data-fr="2 € est le prix du pack. S’il vous plaît, vous pouvez choisir un montant plus élevé sur la page de paiement : cela soutient ceux qui le font. Vous recevez exactement le même pack.">2 € is the price of the pack. If you like it, you can choose a higher amount on the payment page: it supports the people who make it. You get exactly the same pack.</p></details>
+  <details><summary data-en="Can I get a refund?" data-fr="Puis-je être remboursé ?">Can I get a refund?</summary><p><span data-en="Yes. If the pack does not work for you, write to us within 14 days of your purchase and we refund you." data-fr="Oui. Si le pack ne fonctionne pas chez vous, écrivez-nous dans les 14 jours suivant l’achat et nous vous remboursons.">Yes. If the pack does not work for you, write to us within 14 days of your purchase and we refund you.</span> <a href="mailto:contact.doublegeste@gmail.com">contact.doublegeste@gmail.com</a></p></details>
+  <details><summary data-en="Can I show the characters in a video or a stream?" data-fr="Puis-je montrer les personnages dans une vidéo ou un stream ?">Can I show the characters in a video or a stream?</summary><p data-en="Yes, paid or not: screenshots, recordings, streams and talks are fine. What you may not do is share or resell the picture files themselves." data-fr="Oui, rémunéré ou non : captures, enregistrements, streams et conférences sont permis. Ce qui ne l’est pas : partager ou revendre les fichiers d’images eux-mêmes.">Yes, paid or not: screenshots, recordings, streams and talks are fine. What you may not do is share or resell the picture files themselves.</p></details>
+  <details><summary data-en="Which apps does it work in?" data-fr="Dans quelles apps fonctionne-t-il ?">Which apps does it work in?</summary><p data-en="In Agent Standup on macOS, Windows and Linux: the VS Code extension, the desktop app and the command line, in its latest version." data-fr="Dans Agent Standup sous macOS, Windows et Linux : l’extension VS Code, l’app de bureau et la ligne de commande, dans leur dernière version.">In Agent Standup on macOS, Windows and Linux: the VS Code extension, the desktop app and the command line, in its latest version.</p></details>
+</div></section>
+
+<section><div class="wrap">
+  <a class="also" href="__HOME__shop/"><img src="/thanks/cast.jpg" alt="" width="960" height="360" loading="lazy"><span><b data-en="Also in the shop: the Halloween pack" data-fr="Aussi dans la boutique : le pack Halloween">Also in the shop: the Halloween pack</b><br><span data-en="Eight characters drawn by hand by Fabien Coupas." data-fr="Huit personnages dessinés à la main par Fabien Coupas.">Eight characters drawn by hand by Fabien Coupas.</span></span></a>
+</div></section>
+
+<div class="wrap"><footer><a href="__HOME__" data-en="Home" data-fr="Accueil">Home</a><a href="/terms/" data-en="Terms of sale" data-fr="Conditions de vente">Terms of sale</a><a href="/privacy/" data-en="Privacy" data-fr="Confidentialité">Privacy</a><a href="mailto:contact.doublegeste@gmail.com">contact.doublegeste@gmail.com</a><span>© 2026 Double Geste</span></footer></div>
+
+<script>
+  // Each language has its own page, written at build time (scripts/build-website.js). The menu links to them and remembers the choice for the next visit, as on the home page.
+  document.querySelectorAll('.langs a').forEach((a) => { a.onclick = () => { try { localStorage.setItem('as.site.lang', a.dataset.lang); } catch {} }; });
+  // What went wrong with a purchase or a download, in the page's language (the <template> under the download form)
+  const why = (w) => { const m = document.getElementById('why').content; return (/^\w+$/.test(w) && m.querySelector('[data-w="' + w + '"]') || m.querySelector('[data-w="shop"]')).textContent; };
+  // Buy: the website asks Stripe for a payment page, and the browser goes there
+  const buy = document.getElementById('buy');
+  buy.onclick = async () => {
+    buy.disabled = true; document.getElementById('buyMsg').textContent = '';
+    try { const r = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pack: 'grove', from: 'site', ref: new URLSearchParams(location.search).get('ref') || '' }) }), j = await r.json(); if (j.url) return void (location.href = j.url); document.getElementById('buyMsg').textContent = why(j.error); }
+    catch { document.getElementById('buyMsg').textContent = why('shop'); }
+    buy.disabled = false;
+  };
+  // Download: the form goes to /api/download, which sends the zip or comes back here with the reason
+  const back = new URLSearchParams(location.search).get('download'); if (back) document.getElementById('dlMsg').textContent = why(back);
+  document.getElementById('dlForm').onsubmit = () => { const i = document.getElementById('dlCode'); i.value = i.value.trim(); if (/^[a-z]{2}-/i.test(i.value)) i.value = i.value.toUpperCase(); };   // GR-… in capitals; Stripe's own ids keep their case
+</script>
+</body>
+</html>

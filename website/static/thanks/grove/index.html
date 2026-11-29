@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<title>Thank you · Agent Standup</title>
+<link rel="icon" href="/brand/favicon.svg">
+<!-- The page a buyer of the Grove pack lands on after paying on Stripe. It shows the code of the purchase, read from its own address: nothing is sent anywhere and nothing is counted here.
+     The site's own fonts and logo, the summer sky of the pack's lead (its clouds, its sun), the eight characters. English, or French when the browser asks for it. -->
+<style>
+  @font-face { font-family: Gabarito; src: url(/fonts/gabarito.woff2) format('woff2'); font-weight: 400 900; font-display: swap }
+  @font-face { font-family: Figtree; src: url(/fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap }
+  :root { --sky:#6fb6e8; --sky2:#cfeaf4; --card:rgba(255,253,247,.9); --line:#d9d2c2; --ink:#2f2a24; --dim:#6b6356; --fox:#e2793a; --sage:#5f8f62; --leaf:#3f7a45 }
+  * { box-sizing:border-box }
+  html { -webkit-text-size-adjust:100% }
+  body { margin:0; min-height:100vh; color:var(--ink); font:400 17px/1.6 Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    background: radial-gradient(circle at 10% 4%, rgba(255,251,226,.95), transparent 22%), linear-gradient(180deg, var(--sky) 0, var(--sky2) 420px, #f6efd8 760px, #f6efd8) }
+  a { color:inherit }
+  .cloud { position:absolute; pointer-events:none; filter:drop-shadow(0 8px 14px rgba(90,110,150,.18)); animation:drift 18s ease-in-out infinite } .cloud.c2 { animation-duration:24s; animation-delay:-8s }
+  .cloud span { position:absolute; border-radius:50%; background:linear-gradient(180deg, #fff 55%, #e3e6f4) }
+  @keyframes drift { 50% { transform:translateX(18px) } }
+  @media (prefers-reduced-motion: reduce) { .cloud { animation:none } }
+  main { position:relative; max-width:720px; margin:0 auto; padding:26px 20px 56px }
+  header { display:flex; align-items:center; gap:11px; margin-bottom:46px } header a { display:flex; align-items:center; gap:11px; text-decoration:none; font:800 19px Gabarito, system-ui, sans-serif; color:#fff; text-shadow:0 1px 8px rgba(40,70,110,.35) } header img { width:34px; height:34px; border-radius:9px }
+  .eyebrow { display:inline-block; margin-bottom:12px; padding:3px 12px; border-radius:99px; background:rgba(255,255,255,.85); color:var(--leaf); font:700 13px/1.6 Figtree, sans-serif; letter-spacing:.06em; text-transform:uppercase }
+  h1 { margin:0; font:800 clamp(52px, 11vw, 92px)/.98 Gabarito, system-ui, sans-serif; letter-spacing:-.02em; color:#fff; text-shadow:0 2px 18px rgba(40,70,110,.3) }
+  h1 span { color:#ffd98a }
+  .lead { margin:14px 0 30px; font:600 clamp(20px, 3.4vw, 25px)/1.35 Gabarito, system-ui, sans-serif; color:#fff; text-shadow:0 1px 10px rgba(40,70,110,.35) }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px 22px; margin-bottom:16px; box-shadow:0 10px 30px rgba(60,80,110,.12) }
+  .status { display:flex; align-items:center; gap:14px } .pulse { flex:none; width:14px; height:14px; border-radius:50%; background:var(--sage); box-shadow:0 0 0 0 rgba(95,143,98,.6); animation:pulse 1.6s ease-out infinite }
+  @keyframes pulse { 70% { box-shadow:0 0 0 12px rgba(95,143,98,0) } 100% { box-shadow:0 0 0 0 rgba(95,143,98,0) } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation:none } }
+  .label { margin:0 0 8px; font:700 13px/1.4 Figtree, sans-serif; letter-spacing:.06em; text-transform:uppercase; color:var(--dim) }
+  .code { display:flex; gap:10px; align-items:stretch } code { flex:1; min-width:0; padding:12px 14px; background:#fbf6ea; border:1px dashed #c9bfa8; border-radius:12px; font:14px/1.45 ui-monospace, Menlo, Consolas, monospace; overflow-wrap:anywhere; color:#3a2a1e }
+  .dl { display:inline-flex; align-items:center; gap:8px; margin-top:14px; padding:10px 16px; border:1px solid var(--line); border-radius:12px; text-decoration:none; font-weight:600; background:#fff } .dl:hover { border-color:var(--sage) }
+  button { flex:none; border:0; border-radius:12px; padding:0 18px; background:var(--fox); color:#fff; font:700 15px Figtree, system-ui, sans-serif; cursor:pointer } button:focus-visible, a:focus-visible { outline:2px solid var(--fox); outline-offset:3px }
+  .hint { margin:12px 0 0; color:var(--dim); font-size:15px } .hint b { color:var(--ink); font-weight:600 }
+  figure { margin:30px 0 8px } figure img { display:block; width:100%; height:auto; border-radius:16px; border:1px solid var(--line); box-shadow:0 18px 50px rgba(60,80,110,.22) }
+  figcaption { margin-top:10px; color:var(--dim); font-size:15px }
+  .help { margin-top:28px; color:var(--dim); font-size:15px } footer { margin-top:34px; padding-top:18px; border-top:1px solid var(--line); color:var(--dim); font-size:14px; display:flex; flex-wrap:wrap; gap:6px 18px }
+  @media (max-width: 520px) { .cloud { transform:scale(.6) } .code { flex-direction:column } button { padding:12px 18px } header { margin-bottom:34px } }
+</style>
+</head>
+<body>
+<div class="cloud" style="top:40px;right:8%;width:180px;height:80px" aria-hidden="true"><span style="left:0;top:30px;width:70px;height:50px"></span><span style="left:40px;top:6px;width:80px;height:74px"></span><span style="left:96px;top:22px;width:70px;height:58px"></span><span style="left:20px;top:40px;width:150px;height:40px"></span></div>
+<div class="cloud c2" style="top:170px;right:30%;width:110px;height:50px;opacity:.85" aria-hidden="true"><span style="left:0;top:18px;width:46px;height:32px"></span><span style="left:26px;top:2px;width:52px;height:48px"></span><span style="left:62px;top:14px;width:46px;height:36px"></span></div>
+<main>
+  <header><a href="/"><img src="/brand/icon.png" alt="" width="34" height="34">Agent Standup</a></header>
+  <span class="eyebrow" data-k="eyebrow">Grove pack</span>
+  <h1 data-k="title">Thank you<span>!</span></h1>
+  <p class="lead" data-k="lead">Your little crew is moving in.</p>
+  <div class="card status"><span class="pulse" aria-hidden="true"></span><span data-k="back">Go back to Agent Standup: the pack installs by itself within a few seconds.</span></div>
+  <div class="card" id="has">
+    <p class="label" data-k="codeLabel">Your purchase code</p>
+    <div class="code"><code id="code"></code><button id="copy" data-k="copy">Copy</button></div>
+    <p class="hint"><span data-k="keep">Keep it: it installs the pack on any computer, now or later. In the app:</span> <b data-k="path">⚙ → Characters → Grove pack → “I already bought it”</b>. <span data-k="mail">It is also on the receipt and the invoice Stripe emails you.</span></p>
+    <a class="dl" id="dl" href="/shop/grove/#install"><span aria-hidden="true">⬇</span> <span data-k="dl">Download the pack (zip)</span></a> <a class="hint" href="/shop/grove/#install" data-k="how" style="margin-left:6px">How to install it by hand</a>
+  </div>
+  <figure><img src="cast.jpg" alt="" data-k-alt="castAlt" width="1440" height="540"><figcaption data-k="cap">Fern the fox leads the call, Bun the bear cub is you, and the others work for you.</figcaption></figure>
+  <p class="help"><span data-k="help">Something wrong? Write to us with your code and we will sort it out:</span> <a href="mailto:contact.doublegeste@gmail.com">contact.doublegeste@gmail.com</a></p>
+  <footer><a href="/">agent-standup.com</a><a href="/privacy/" data-k="privacy">Privacy</a></footer>
+</main>
+<script>
+  const T = { fr: { eyebrow: 'Pack Grove', title: 'Merci<span> !</span>', lead: 'Votre petite équipe emménage.', back: 'Retournez dans Agent Standup : le pack s’installe tout seul en quelques secondes.', codeLabel: 'Votre code d’achat', copy: 'Copier', copied: 'Copié',
+    keep: 'Gardez-le : il installe le pack sur n’importe quel ordinateur, maintenant ou plus tard. Dans l’app :', mail: 'Il figure aussi sur le reçu et la facture que Stripe vous envoie par e-mail.', dl: 'Télécharger le pack (zip)', how: 'L’installer à la main', path: '⚙ → Personnages → Pack Grove → « Je l’ai déjà acheté »', castAlt: 'Les huit personnages du pack Grove, chacun dans son coin', cap: 'Fern le renard mène l’appel, Bun l’ourson, c’est vous, et les autres travaillent pour vous.', help: 'Un souci ? Écrivez-nous avec votre code, on s’en occupe :', privacy: 'Confidentialité' },
+    en: { copied: 'Copied', castAlt: 'The eight characters of the Grove pack, each in its own place' } };
+  const fr = (navigator.language || '').toLowerCase().startsWith('fr'), t = fr ? T.fr : T.en;
+  if (fr) { document.documentElement.lang = 'fr'; document.title = 'Merci · Agent Standup'; for (const el of document.querySelectorAll('[data-k]')) if (t[el.dataset.k]) el.innerHTML = t[el.dataset.k]; }   // the strings are the page's own, never what the address carries
+  for (const el of document.querySelectorAll('[data-k-alt]')) el.alt = t[el.dataset.kAlt] || T.en[el.dataset.kAlt];
+  const q = new URLSearchParams(location.search), code = q.get('code') || '', ses = q.get('s') || '', ok = /^([A-Z]{2}-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}|(cs|pi)_[A-Za-z0-9_]{8,220})$/.test(code);
+  if (ok) { document.getElementById('code').textContent = code; document.getElementById('dl').href = '/api/download?pack=grove&code=' + encodeURIComponent(/^cs_[A-Za-z0-9_]{8,220}$/.test(ses) ? ses : code); } else document.getElementById('has').hidden = true;   // the download asks with Stripe's id of the payment when it is there: Stripe's search may not know the short code for a minute
+  document.getElementById('copy').onclick = async (e) => { try { await navigator.clipboard.writeText(code); e.target.textContent = t.copied || T.en.copied; } catch {} };
+</script>
+</body>
+</html>

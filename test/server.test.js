@@ -354,7 +354,7 @@ test('a pack name that is not a pack is answered as such, whatever the word', as
       assert.equal((await get(port, '/packs/' + name + '/a.png')).status, 404, name);
     }
     assert.ok(JSON.parse((await get(port, '/api/characters?pack=cats')).body).chars.length > 0);
-    assert.deepEqual(JSON.parse((await get(port, '/api/packs')).body).map((p) => p.name + (p.shop ? ' (shop)' : '')), ['cats', 'vampire', 'halloween (shop)']);
+    assert.deepEqual(JSON.parse((await get(port, '/api/packs')).body).map((p) => p.name + (p.shop ? ' (shop)' : '')), ['cats', 'vampire', 'grove (shop)', 'halloween (shop)']);
     const vamp = JSON.parse((await get(port, '/api/characters?pack=vampire')).body).chars;   // the free vampire ships with the app: the human, with its open mouth and its room
     assert.deepEqual(vamp.map((c) => [c.role, c.head, c.talk, c.bg, c.desks, c.hands]), [['you', 'you-head.png', 'you-talk.png', 'you-bg.png', ['you-desk-dark.png', 'you-desk.png'], 'you-hands.png']]);
   } finally { stop(); }
@@ -530,6 +530,26 @@ test('a pack of the shop: nothing before it is paid, the whole pack once it is, 
     assert.deepEqual(await post('/api/packs/claim', { pack: 'halloween', code: code1 }), { status: 403, error: 'refunded' }); assert.equal((await listed()).n, 0);
     process.env.AGENT_STANDUP_STORE = 'http://localhost:9';   // the shop cannot be reached
     assert.deepEqual(await post('/api/packs/buy', { pack: 'halloween' }), { status: 502, error: 'offline' });
+  } finally { stop(); shop.stop(); delete process.env.AGENT_STANDUP_STORE; delete process.env.AGENT_STANDUP_PACKS; }
+});
+test('the Grove pack is sold like the Halloween one, with its own codes and pages, and no artist to credit', async () => {
+  const packs = path.join(tmp, 'packs-grove'); process.env.AGENT_STANDUP_PACKS = packs;
+  const zip = zipOf([['lead.png', 'PNG-fox'], ['lead-head.png', 'PNG-head'], ['mushroom.png', 'PNG-m'], ['mushroom+cap-1.png', 'PNG-cap']]);
+  const shop = require('../scripts/shop-dev.js').start({ zip }); process.env.AGENT_STANDUP_STORE = await shop.ready;
+  const { port, stop } = await serve(), post = async (p, b) => { const r = await get(port, p, { 'content-type': 'application/json' }, 'POST', JSON.stringify(b)); let j = {}; try { j = JSON.parse(r.body || '{}'); } catch {} return { status: r.status, ...j }; };
+  const listed = async () => JSON.parse((await get(port, '/api/packs')).body).find((p) => p.name === 'grove');
+  try {
+    assert.deepEqual(await listed(), { name: 'grove', n: 0, shop: true, price: '2 €', artist: '', artistUrl: '', code: '', waiting: false });
+    const r = await post('/api/packs/buy', { pack: 'grove' }); assert.equal(r.status, 200);
+    const [id] = [...shop.sessions.keys()], s = shop.sessions.get(id);
+    assert.match(s.metadata.code, /^GR-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/); assert.equal(s.metadata.pack, 'grove');
+    assert.match(s.success, /\/thanks\/grove\/\?code=GR-/); assert.match(s.form.get('cancel_url'), /\/shop\/grove\/$/);
+    assert.match(s.form.get('invoice_creation[invoice_data][description]'), /Settings > Characters > Grove pack >/);
+    shop.pay(id); assert.deepEqual(await post('/api/packs/claim', { pack: 'grove' }), { status: 200, ok: true, n: 2 });
+    assert.equal((await post('/api/packs/claim', { pack: 'halloween', code: s.metadata.code })).error, 'code');   // a code of the Grove pack is not a purchase of the Halloween one
+    const where = await new Promise((ok) => http.get(process.env.AGENT_STANDUP_STORE + '/api/download?pack=grove&code=GR-2222-2222', (x) => { x.resume(); ok(x.headers.location); }));
+    assert.equal(where, '/shop/grove/?download=code#download');   // back to the shop of that pack
+    for (const page of ['/thanks/grove/', '/thanks/grove/cast.jpg']) assert.equal(await new Promise((ok) => http.get(process.env.AGENT_STANDUP_STORE + page, (x) => { x.resume(); ok(x.statusCode); })), 200);
   } finally { stop(); shop.stop(); delete process.env.AGENT_STANDUP_STORE; delete process.env.AGENT_STANDUP_PACKS; }
 });
 test('a zip that is not a pack is refused whole', () => {

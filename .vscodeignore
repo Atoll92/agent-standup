@@ -19,6 +19,7 @@ examples/**
 !examples/cats/**
 !examples/vampire/**
 halloween-src/**
+grove-src/**
 api/**
 4 persos/**
 

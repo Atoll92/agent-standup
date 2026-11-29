@@ -488,5 +488,10 @@
  "Still running…": "仍在运行…",
  "Files were edited since.": "此后有文件被修改。",
  "The command ended with exit code 0: only its output shows the failures.": "命令以退出码 0 结束：只有它的输出显示了失败。",
- "Outcome unknown: its output has no summary, and its exit code may be another command’s.": "结果未知：输出里没有汇总，退出码也可能来自另一条命令。"
+ "Outcome unknown: its output has no summary, and its exit code may be another command’s.": "结果未知：输出里没有汇总，退出码也可能来自另一条命令。",
+ "Grove pack": "Grove 角色包",
+ "Eight little creatures, each in its own place.": "八只小家伙，各有各的小天地。",
+ "A fox, a bear cub, a rabbit, a tanuki, an owlet, a frog, a mushroom and a lamb.": "一只狐狸、一只小熊、一只兔子、一只狸猫、一只小猫头鹰、一只青蛙、一朵蘑菇和一只小羊。",
+ "Entirely optional: the app stays free. It is a way to support the developer.": "完全自愿：应用依然免费。这是支持开发者的一种方式。",
+ "The Grove pack: eight little creatures": "Grove 角色包：八只小家伙"
 }
