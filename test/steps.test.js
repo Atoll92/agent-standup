@@ -25,8 +25,9 @@ test('a test run, and how sure its exit code is the runner\'s own', () => {
 });
 
 test('common package, unittest and .NET commands are test runs', () => {
-  for (const c of ['pnpm run test', 'yarn run test', 'bun run test', 'python -m unittest discover', 'python3 -m unittest tests.test_cart', 'py -m unittest', 'python -m unittest tests/test_x.py', 'dotnet test', '(dotnet test)'])
+  for (const c of ['pnpm run test', 'yarn run test', 'bun run test', 'python -m unittest discover', 'python3 -m unittest tests.test_cart', 'py -m unittest', 'python -m unittest tests/test_x.py', 'dotnet test', '(dotnet test)', 'npm run tests', 'yarn run tests', 'yarn tests', 'python -W ignore -m unittest', 'python3 -X dev -m unittest discover', 'python -W error::DeprecationWarning -m unittest', 'dotnet  test', 'dotnet.exe test', 'dotnet watch test', 'dotnet watch  test --no-build'])
     assert.equal(shellStep(c).tr, 2, c);
+  for (const c of ['dotnet watch test', 'dotnet.exe test', 'npm run tests']) assert.equal(shellStep(c).step, 'test', c);
   assert.equal(shellStep('dotnet test;echo done').tr, 0);
   assert.equal(runnerExit('pnpm run test && echo done'), 1);
   assert.equal(runnerExit('pnpm run test > log; echo "exit $?"'), 3);
@@ -40,7 +41,7 @@ test('existing package and Python test-runner forms keep their behavior', () => 
 });
 
 test('similar names and mentions of the added runners are not test runs', () => {
-  for (const c of ['dotnet build', 'dotnet test-something', 'dotnet test.dll', 'dotnet test/app.dll', 'dotnet test.csproj', 'dotnet test:helper', 'python -m unittest-tools', 'python -m unittest:main', 'grep "dotnet test" build.log', 'echo dotnet test', 'cat dotnet test', 'git commit -m "dotnet test"', 'pnpm install'])
+  for (const c of ['dotnet build', 'dotnet test-something', 'dotnet test.dll', 'dotnet test/app.dll', 'dotnet test.csproj', 'dotnet test:helper', 'dotnet watch run', 'npm run testsuite', 'python -W ignore -m unittest_x', 'python -m unittest-tools', 'python -m unittest:main', 'grep "dotnet test" build.log', 'echo dotnet test', 'cat dotnet test', 'git commit -m "dotnet test"', 'pnpm install'])
     assert.equal(shellStep(c).tr, undefined, c);
 });
 
