@@ -1,6 +1,8 @@
 /* The website of Agent Standup. Colours and type come from brand/README.md: the lead's peach and gold on the teal of its room. No request leaves the site: fonts and media are served from it. The one exception is the YouTube video, once the visitor plays it. */
 @font-face { font-family: Gabarito; src: url(fonts/gabarito.woff2) format('woff2'); font-weight: 400 900; font-display: swap }
 @font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap }
+/* Figtree and Gabarito have no Vietnamese letters (ơ, ư, ạ, đ…): the Vietnamese page uses the system font, or each of those letters would come from another font mid-word */
+:lang(vi), :lang(vi) * { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif !important }
 :root { --bg:#0e2328; --bg2:#122b31; --card:#163239; --line:#24474f; --ink:#f6f2ea; --dim:#a8c3c8; --soft:#cfe0e2; --peach:#e8845f; --gold:#f5c04a; --mint:#4fd1a5; --ink-dark:#2c2f40; --wide:1120px }
 * { box-sizing: border-box }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
