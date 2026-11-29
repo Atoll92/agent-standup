@@ -33,7 +33,8 @@ nav a:hover, nav button:hover { color: var(--ink) }
 .langs div a { padding: 6px 12px; border-radius: 9px; color: var(--soft); white-space: nowrap } .langs div a:hover, .langs div a[aria-current] { background: var(--bg2); color: var(--ink) }
 .cup { white-space: nowrap } .cup span { margin-left: 6px }
 @media (max-width: 640px) { nav .hide { display: none } }
-@media (max-width: 740px) { .cup { display: none } }   /* no room for it in a narrow header, in German or Japanese least of all: the section and the footer keep the link */
+@media (max-width: 740px) { .cup { display: none } }
+@media (max-width: 440px) { nav .gh { display: none } }   /* a phone: the shop and the languages stay, GitHub is in the footer and the stars line */   /* no room for it in a narrow header, in German or Japanese least of all: the section and the footer keep the link */
 
 .btn { display: inline-flex; align-items: center; gap: 8px; font: 700 16.5px Figtree, system-ui, sans-serif; padding: 13px 22px; border-radius: 99px; text-decoration: none; border: 0; cursor: pointer; transition: transform .12s, background .12s }
 .btn:active { transform: translateY(1px) }
@@ -57,7 +58,7 @@ nav a:hover, nav button:hover { color: var(--ink) }
 .frame video, .frame img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover }
 .pinned a.frame { display: block } .watched { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px } .watched[hidden] { display: none } .watched .cmd { margin-top: 0 } .pin { margin-top: 14px; color: var(--soft); font-size: 15.5px; line-height: 1.5 } .pin a { color: var(--gold); font-weight: 600; white-space: nowrap } .pin b { color: var(--ink) }   /* the latest video, pinned in the hero */
 .pin .new { display: inline-block; margin-right: 4px; padding: 1px 9px; border-radius: 99px; background: var(--gold); color: #1d1205; font: 700 12px/1.6 Figtree, sans-serif; letter-spacing: .05em; text-transform: uppercase }
-nav a.shop { display: inline-flex; gap: 6px; color: var(--soft) }
+nav a.shop { display: inline-flex; align-items: center; gap: 6px; color: var(--soft); flex: none } nav a.shop img { flex: none; width: 22px; height: 22px; border-radius: 50% }   /* the Grove pack's fox: the shop opens on that pack */
 .shot { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #0a1a1f; box-shadow: 0 16px 40px rgba(0, 0, 0, .35) }
 
 /* the YouTube video: a picture and a link until it is played (the script at the end of the page puts the player in its place) */
