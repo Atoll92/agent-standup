@@ -91,7 +91,8 @@ test('kokoro.js fetches the Supertonic files only when asked, follows a redirect
     k.install({ st: true }); st = await done();
     assert.deepEqual([st.st, st.dlError, hits], [true, null, 1], 'the second try fetches only what was missing'); assert.equal(st.stMb, 0);
     assert.deepEqual(k.voices().filter((v) => v.locale === 'de_DE').map((v) => v.label), ['Heart', 'Fenrir', 'Emma', 'Michael', 'Bella', 'George', 'Sarah', 'Puck'], 'eight German voices, named like the English cast');
-    assert.equal(k.natural('ja_heart'), true); assert.equal(k.natural('af_heart'), false);
+    assert.deepEqual(k.voices().filter((v) => v.locale === 'vi_VN').map((v) => v.name), ['vi_heart', 'vi_fenrir', 'vi_emma', 'vi_michael', 'vi_bella', 'vi_george', 'vi_sarah', 'vi_puck'], 'and eight Vietnamese ones from the same files: no other download');
+    assert.equal(k.natural('ja_heart'), true); assert.equal(k.natural('vi_heart'), true); assert.equal(k.natural('af_heart'), false);
     for (const m of ['pinyin-pro', 'jieba-wasm', 'opencc-js']) { fs.mkdirSync(path.join(dir, 'node_modules', m), { recursive: true }); fs.writeFileSync(path.join(dir, 'node_modules', m, 'package.json'), '{}'); }   // the packages of the Chinese phonemes, as if npm had run: no npm here
     assert.equal(k.status().zh, false, 'the packages are there, not the Chinese files'); assert.ok(!k.voices().some((v) => v.locale === 'zh_CN'));
     k.install({ zh: true }); st = await done(); assert.equal(st.dlError, null);

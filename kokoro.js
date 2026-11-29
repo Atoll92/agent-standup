@@ -50,11 +50,11 @@ const FR = [['ff_siwis', 'Siwis', null, 1], ['fr_fenrir', 'Fenrir', 'am_fenrir',
 const cast = (pre, locale, lang, f, m, m2) => [[f, 'Dora', [[f, 1]]], [m, 'Alex', [[m, 1]]], [pre + '_emma', 'Emma', [[f, 0.5], ['bf_emma', 0.5]]], [pre + '_michael', 'Michael', [[m2, 0.5], ['am_michael', 0.5]]], [pre + '_bella', 'Bella', [[f, 0.5], ['af_bella', 0.5]]], [pre + '_george', 'George', [[m2, 0.5], ['bm_george', 0.5]]], [pre + '_sarah', 'Sarah', [[f, 0.5], ['af_sarah', 0.5]]], [pre + '_puck', 'Puck', [[m, 0.5], ['am_puck', 0.5]]]]
   .map(([name, label, mix]) => ({ name, label, locale, lang, mix }));
 const ES = cast('es', 'es_ES', 'es', 'ef_dora', 'em_alex', 'em_santa'), PT = cast('pt', 'pt_BR', 'pt-br', 'pf_dora', 'pm_alex', 'pm_santa');
-// German, Danish, Japanese and Korean: Supertonic 3's voices are the same in every language it speaks. Eight of its ten, a woman and a man in turn as in English, each character keeping its English name.
+// German, Danish, Japanese, Korean and Vietnamese: Supertonic 3's voices are the same in every language it speaks. Eight of its ten, a woman and a man in turn as in English, each character keeping its English name.
 const ST_CAST = [['F1', 'Heart'], ['M1', 'Fenrir'], ['F2', 'Emma'], ['M2', 'Michael'], ['F3', 'Bella'], ['M3', 'George'], ['F4', 'Sarah'], ['M4', 'Puck']];
 const stCast = (lang, locale) => ST_CAST.map(([st, label]) => ({ name: lang + '_' + label.toLowerCase(), label, locale, st, stLang: lang }));
 const ZH = ZH_CAST.map(([v, label]) => ({ name: 'zh_' + label.toLowerCase(), label, locale: 'zh_CN', lang: 'zh', mix: [[v, 1]], zh: true }));
-const VOICES = [...EN, ...FR, ...ES, ...PT, ...stCast('de', 'de_DE'), ...stCast('da', 'da_DK'), ...stCast('ja', 'ja_JP'), ...stCast('ko', 'ko_KR'), ...ZH], find = (n) => VOICES.find((v) => v.name === n);
+const VOICES = [...EN, ...FR, ...ES, ...PT, ...stCast('de', 'de_DE'), ...stCast('da', 'da_DK'), ...stCast('ja', 'ja_JP'), ...stCast('ko', 'ko_KR'), ...stCast('vi', 'vi_VN'), ...ZH], find = (n) => VOICES.find((v) => v.name === n);
 const voices = () => VOICES.filter((v) => (v.zh ? zhInstalled() : v.st ? installed() && stInstalled() : !v.lang || g2p())).map(({ name, label, locale }) => ({ name, label, locale })), hasVoice = (n) => !!find(n);   // the ones that are not English are listed once their phonemizer or their model is there
 const localeOf = (n) => (find(n) || EN[0]).locale, natural = (n) => !!((find(n) || {}).st || (find(n) || {}).zh);   // natural: a Supertonic or Chinese voice, which never hands its line to a system voice
 const speedFor = (wpm) => Math.max(0.5, Math.min(2, Math.round((wpm / 178) * 20) / 20));   // 178 words a minute is about Kokoro's natural pace

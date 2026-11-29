@@ -1,0 +1,20 @@
+{
+  "extension.description": "Xem agent Claude Code và Codex nào đang làm việc, bị kẹt hay đang chờ bạn, dưới dạng một cuộc gọi nhóm trực tiếp: các sub-agent tham gia, chia sẻ màn hình và báo cáo lại. Bảng tổng hợp mọi phiên, lượng token của từng agent, xem lại và giọng nói. Cả Mistral Vibe và Cowork. Chỉ đọc các tệp trên máy và không tốn token nào.",
+  "command.open.title": "Agent Standup: Mở cuộc gọi trực tiếp",
+  "command.openInBrowser.title": "Agent Standup: Mở trong trình duyệt (giọng nói + âm thanh)",
+  "command.focus.title": "Agent Standup: Hiện thanh bên",
+  "command.openCharacters.title": "Agent Standup: Mở thư mục nhân vật (pixel art của riêng bạn)",
+  "view.name": "Cuộc gọi trực tiếp",
+  "config.port.description": "Cổng cục bộ của máy chủ Agent Standup. 0 (mặc định) tự chọn một cổng trống cho mỗi cửa sổ VS Code.",
+  "config.autoOpen.description": "Tự động mở cuộc gọi trực tiếp khi VS Code khởi động.",
+  "config.onlyThisWorkspace.description": "Chỉ theo dõi các phiên Claude Code được khởi động trong thư mục workspace hiện tại.",
+  "config.statusBar.description": "Hiện số đếm trực tiếp trên thanh trạng thái (agent đang làm, cần bạn, đến lượt bạn) cho workspace này; mục này chuyển sang màu đỏ khi có phiên đang chờ bạn trả lời (một câu hỏi hoặc một yêu cầu cấp quyền đang mở).",
+  "config.shareUsage.description": "Giúp dự án đếm số người dùng: mỗi ngày một lần khi trình soạn thảo khởi động, và tối đa mỗi tuần một lần khi bạn mở cuộc gọi, gửi một yêu cầu trống tới một tệp 1 pixel trên GitHub (không có mã định danh, không có nội dung; GitHub thấy IP của bạn như với bất kỳ lượt tải nào). Tắt cho tới khi bạn đồng ý (hỏi một lần, lần đầu bạn mở cuộc gọi); bị bỏ qua nếu telemetry của VS Code đang tắt.",
+  "config.codex.description": "Hiện cả các phiên Codex (đọc từ ~/.codex/sessions, hoặc $CODEX_HOME). Tắt để chỉ hiện các phiên Claude Code.",
+  "config.vibe.description": "Hiện cả các phiên Mistral Vibe (đọc từ ~/.vibe/logs/session, hoặc $VIBE_HOME). Tắt để bỏ chúng ra.",
+  "config.reply.description": "Cho phép cuộc gọi gõ tin nhắn của bạn vào pane tmux của phiên Claude Code đang được theo dõi (chỉ trên Linux, mặc định tắt). Khi đó bất kỳ ai chạy được lệnh dưới tên bạn cũng có thể gõ vào các phiên của bạn.",
+  "config.claudePath.description": "Đường dẫn đầy đủ tới tệp chạy Claude Code, nếu không được tìm thấy tự động (dùng cho tính năng dịch).",
+  "config.charactersPath.description": "Thư mục chứa ảnh nhân vật của riêng bạn (PNG, GIF hoặc WebP, tối đa 300 KB mỗi ảnh). Để trống sẽ dùng ~/.agent-standup/characters. lead.png là trưởng nhóm, you.png là bạn, mọi ảnh khác là một sub-agent, name-talk.png là khung hình miệng mở (tùy chọn).",
+  "config.leadName.description": "Tên của agent trưởng nhóm trong cuộc gọi (các bản fork của nó được đặt theo tên này: Tên 2, Tên 3…). Để trống sẽ dùng tên đã chọn trong cài đặt của cuộc gọi, hoặc Margot. Tối đa 24 ký tự.",
+  "config.notifyNeedsYou.description": "Hiện thông báo khi một phiên của workspace này bắt đầu chờ bạn (một câu hỏi, một yêu cầu duyệt, một kế hoạch), kèm tên phiên và điều nó hỏi; một lần cho mỗi lần chờ, không bao giờ nhắc lại. Không hiện khi cuộc gọi đang hiển thị, hoặc khi bạn đang ở tab Claude Code của phiên đó."
+}

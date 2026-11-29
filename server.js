@@ -1290,7 +1290,7 @@ const translate = (texts, lang) => translateFast(texts, lang);
 
 // Warm `claude` workers: after a slow first call each translation takes ~2-3 s (a cold `claude -p` costs ~6 s).
 // The languages a call can be held in besides English (the page asks for one with `lang`; French when it says nothing, as it always was).
-const TR_LANG = { fr: 'French', es: 'Spanish', pt: 'Brazilian Portuguese', de: 'German', da: 'Danish', ja: 'Japanese', ko: 'Korean', zh: 'Simplified Chinese', zt: 'Traditional Chinese' }, trLang = (l) => (Object.hasOwn(TR_LANG, l) ? l : 'fr');
+const TR_LANG = { fr: 'French', es: 'Spanish', pt: 'Brazilian Portuguese', de: 'German', da: 'Danish', ja: 'Japanese', ko: 'Korean', vi: 'Vietnamese', zh: 'Simplified Chinese', zt: 'Traditional Chinese' }, trLang = (l) => (Object.hasOwn(TR_LANG, l) ? l : 'fr');
 const trInstr = (lang) => `Translate each string of this JSON array into natural spoken ${TR_LANG[lang]}, as a teammate would say it in a meeting. Keep code identifiers, file paths, library names and numbers unchanged.`;
 const trSys = (lang) => `You are a translation engine. Translate the user message into natural spoken ${TR_LANG[lang]}, as a colleague would say it in a meeting. Keep code identifiers, file paths, library names and numbers unchanged. Reply with ONLY the translation, nothing else.`;
 class TrWorker {

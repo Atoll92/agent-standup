@@ -560,15 +560,15 @@ const putPrefs = () => { const prev = prefsBase; return fetch('/api/prefs', { me
 const savePrefs = () => { prefs._t = Date.now(); if (prefs.shareUsage !== shareWas) { shareWas = prefs.shareUsage; prefs.shareUsageT = Date.now(); } if (prefs.updateNotice !== updWas) { updWas = prefs.updateNotice; prefs.updateNoticeT = Date.now(); } try { localStorage.setItem('cc.prefs', prefsOut()); } catch {} clearTimeout(prefsTimer); prefsTimer = setTimeout(() => { putPrefs().catch(() => {}); }, 400); };
 // Languages: French and English live in the code as pairs L(french, english); every other language is a catalogue public/locales/<code>.json mapping the English text to its translation.
 // A missing string falls back to English, so a half-translated language still works. See public/locales/README.md to add one.
-const LANGS = [['en', 'English', 'en'], ['fr', 'Français', 'fr'], ['zh-TW', '繁體中文', 'zh-Hant-TW'], ['zh-CN', '简体中文', 'zh-Hans-CN'], ['es', 'Español', 'es'], ['de', 'Deutsch', 'de'], ['da', 'Dansk', 'da'], ['pt-BR', 'Português (Brasil)', 'pt-BR'], ['ja', '日本語', 'ja'], ['ko', '한국어', 'ko']];
+const LANGS = [['en', 'English', 'en'], ['fr', 'Français', 'fr'], ['zh-TW', '繁體中文', 'zh-Hant-TW'], ['zh-CN', '简体中文', 'zh-Hans-CN'], ['es', 'Español', 'es'], ['de', 'Deutsch', 'de'], ['da', 'Dansk', 'da'], ['pt-BR', 'Português (Brasil)', 'pt-BR'], ['ja', '日本語', 'ja'], ['ko', '한국어', 'ko'], ['vi', 'Tiếng Việt', 'vi']];
 let LOC = {};
 const FR = () => prefs.lang === 'fr';
 // The language the call is held in: what the agents say is translated into it, the little built-in lines exist in it and its voices are used. A French interface means a French call, as it always did.
 // Spanish and Brazilian Portuguese are one too, unless the person switches it off (⚙ → Language). Translating sends the lines to Anthropic through their own Claude Code and counts on their plan, which
 // nobody who picked one of these two languages before had agreed to: the first call held in one of them says so, once, with the way out (callNote). With any other interface language, or the switch off,
 // the call is the session as it is, with the built-in lines in English.
-const CALL_LANG = { fr: 'fr', es: 'es', 'pt-BR': 'pt', de: 'de', da: 'da', ja: 'ja', ko: 'ko', 'zh-CN': 'zh', 'zh-TW': 'zh' };
-const NATURAL = new Set(['de', 'da', 'ja', 'ko', 'zh']);   // held in these only when the person said yes (prefs.callNew), asked once on the call: they were English calls until 1.47, and translating sends what the agents say. Their voices are natural or none: never a system voice, the babble until the natural ones are there
+const CALL_LANG = { fr: 'fr', es: 'es', 'pt-BR': 'pt', de: 'de', da: 'da', ja: 'ja', ko: 'ko', 'zh-CN': 'zh', 'zh-TW': 'zh', vi: 'vi' };
+const NATURAL = new Set(['de', 'da', 'ja', 'ko', 'zh', 'vi']);   // held in these only when the person said yes (prefs.callNew), asked once on the call: they were English calls until 1.47, and translating sends what the agents say. Their voices are natural or none: never a system voice, the babble until the natural ones are there
 let noTr = false, healthKnown = false;   /* healthKnown: /api/health has answered, so noTr is known */   // no Claude Code and no API key on this computer: nothing can be translated, and a Spanish or Portuguese call is not held (French goes on saying what is missing, as it always did)
 const CALL = () => { const l = CALL_LANG[prefs.lang]; return l && (l === 'fr' || ((NATURAL.has(l) ? prefs.callNew === true : prefs.callTr) && !noTr)) ? l : 'en'; }, TRL = () => CALL() !== 'en';
 const TLANG = () => (CALL() === 'zh' && prefs.lang === 'zh-TW' ? 'zt' : CALL());   // what the call is written in: Chinese is one language for the voices (Mandarin) and two for the text, Simplified (zh) and Traditional as in Taiwan (zt)
@@ -581,8 +581,9 @@ const FR_S = wordsRe(FR_L);   // the French words with the same edges: \b reads 
 // German, Danish, Japanese, Korean and Chinese are told apart too, though no call is held in them and the model has no voice for them: a line in one of them goes to a system voice of that language, not to an English voice.
 const DE_W = wordsRe('der|die|und|ist|nicht|ich|mit|für|auf|ein|eine|einen|zu|dem|wir|sie|auch|wird|sind|von|noch|aber|oder|wenn|dass|habe|kann|jetzt|hier|nur|schon|mehr|dann|nach|wurde|werden|keine|diese|dieser|datei|dateien|fehler|nein|bitte|danke'),
   DA_W = wordsRe('og|det|jeg|ikke|til|på|har|vi|som|vil|skal|også|eller|fra|så|nu|kun|mere|efter|ved|blev|bliver|ingen|denne|dette|filen|filer|fejl|være|været|hvis|når|af|tak|nej');
-const langOf = (t) => {   // the language a line clearly reads as ('fr', 'en', 'es', 'pt', 'de', 'da', 'ja', 'ko', 'zh'), else null: the voice then follows the language of the call
+const langOf = (t) => {   // the language a line clearly reads as ('fr', 'en', 'es', 'pt', 'de', 'da', 'ja', 'ko', 'zh', 'vi'), else null: the voice then follows the language of the call
   t = String(t || ''); const n = (re) => (t.match(re) || []).length, kana = n(/[\u3040-\u30ff]/g), hang = n(/[\uac00-\ud7af]/g), han = n(/[\u4e00-\u9fff]/g), cjk = kana + hang + han;
+  if (n(/[ăđơưĂĐƠƯ\u1ea0-\u1ef9]/g) >= 2) return 'vi';   /* letters only Vietnamese writes (ơ, ư, đ, ạ, ế…): its é, à, ô would otherwise count as French */
   if (cjk >= 2 && cjk * 3 > n(/[A-Za-z]/g)) return kana || (prefs.lang === 'ja' && !hang) ? 'ja' : hang > han ? 'ko' : 'zh';   // by the script; Japanese without a single kana is rare, and then the interface says
   const fr = n(FR_W) + n(/[éèêàçùâîôûœ]/g), en = n(EN_W), [[lo, top], [, next]] = [['es', n(ES_W) + n(/[ñ¿¡]/g)], ['pt', n(PT_W) + n(/[ãõ]/g)], ['de', n(DE_W) + n(/[äöüß]/g)], ['da', n(DA_W) + n(/[æøå]/g)]].sort((a, b) => b[1] - a[1]);
   if (top >= 2 && top > next * 1.5 && top > n(FR_S) * 1.5 && top > en * 1.5) return lo;   // against the French words alone: é, à, ç are Portuguese and Spanish letters too
@@ -1158,7 +1159,7 @@ const NOVELTY = /grandma|grandpa|rocko|bad news|bahh|bells|boing|bubbles|cellos|
 const ROBOT = /^(eddy|flo|reed|sandy|shelley)\b/i;   /* Apple's synthetic voices: understandable, and plainly a machine. Kept for when nothing else is installed */
 const GOOD = /premium|enhanced|natural|siri|neural|améli|amelie|thomas|jacques|audrey|aurélie|aurelie|marie|samantha|daniel|karen|moira|serena|oliver|google|hortense|julie|paul\b|denise|henri|eloise|zira|david|hazel|mark|aria|guy/i;
 const voiceScore = (n) => (/premium|enhanced|natural|neural|siri/i.test(n) ? 100 : 0) + (GOOD.test(n) ? 30 : 0) - (ROBOT.test(n) ? 50 : 0) - (NOVELTY.test(n) ? 200 : 0);
-const VLANGS = ['fr', 'en', 'es', 'pt', 'de', 'da', 'ja', 'ko', 'zh'], HOME = { fr: 'fr_FR', es: 'es_ES', pt: 'pt_BR', de: 'de_DE', da: 'da_DK', ja: 'ja_JP', ko: 'ko_KR', zh: 'zh_CN' };   /* the languages a line can be said in; where each is from when the computer does not say */
+const VLANGS = ['fr', 'en', 'es', 'pt', 'de', 'da', 'ja', 'ko', 'zh', 'vi'], HOME = { fr: 'fr_FR', es: 'es_ES', pt: 'pt_BR', de: 'de_DE', da: 'da_DK', ja: 'ja_JP', ko: 'ko_KR', zh: 'zh_CN', vi: 'vi_VN' };   /* the languages a line can be said in; where each is from when the computer does not say */
 const noVoices = () => Object.fromEntries(VLANGS.map((l) => [l, []]));
 const homeOf = (lang) => (lang === 'zh' && /^zh-/.test(prefs.lang) ? prefs.lang.replace('-', '_') : null) || [...(navigator.languages || []), navigator.language || ''].map((l) => String(l).replace('-', '_')).find((l) => new RegExp('^' + lang + '_[A-Z]{2}$').test(l)) || HOME[lang];   /* French from France unless the computer itself is set to another French */
 function rankVoices(list, lang) {   // [{ name, locale }] → names, best distinct voices first. The synthetic ones only when fewer than two others exist
@@ -2295,6 +2296,7 @@ const BYE = { en: ['Bye, everyone!', 'Off I go. 👋', 'Thanks, see you!', 'My w
   da: ['Farvel, alle sammen!', 'Så smutter jeg. 👋', 'Tak, vi ses!', 'Mit arbejde her er gjort.', 'Vi snakkes!', 'Jeg logger af, hej hej!', 'Det var det!', 'Held og lykke med resten!', 'Mic drop. 🎤', 'Jeg forlader opkaldet… ☕'],
   ja: ['皆さん、お疲れさまでした！', 'では、失礼します。👋', 'ありがとう、またね！', 'ここでの仕事は終わりです。', 'またあとで！', 'ログアウトします、では！', 'これで終わりです！', '残りも頑張ってください！', 'マイクドロップ。🎤', '通話を抜けます… ☕'],
   ko: ['다들 수고하셨어요!', '저는 이만 가볼게요. 👋', '고마워요, 또 봐요!', '제 할 일은 끝났어요.', '나중에 봐요!', '로그아웃할게요, 안녕!', '여기까지예요!', '나머지도 잘 마무리하세요!', '마이크 드롭. 🎤', '통화에서 나갈게요… ☕'],
+  vi: ['Chào mọi người nhé!', 'Tôi đi đây. 👋', 'Cảm ơn, hẹn gặp lại!', 'Việc của tôi ở đây xong rồi.', 'Gặp lại sau nhé!', 'Tôi đăng xuất đây, tạm biệt!', 'Xong xuôi rồi!', 'Chúc phần còn lại suôn sẻ!', 'Thả mic. 🎤', 'Rời cuộc gọi đây… ☕'],
   zh: ['大家再见！', '我先走了。👋', '谢谢，回头见！', '我这边的活儿干完了。', '回头聊！', '我下线了，拜拜！', '就到这儿吧！', '剩下的就拜托大家了！', '麦克风一丢。🎤', '我先退出会议了… ☕'],
   zt: ['大家再見！', '我先走了。👋', '謝謝，回頭見！', '我這邊的工作做完了。', '回頭聊！', '我下線了，拜拜！', '就到這裡吧！', '剩下的就拜託大家了！', '麥克風一丟。🎤', '我先退出會議了… ☕'],
 };
@@ -2402,6 +2404,8 @@ const THINK = {
     todo: ['一つずつ：{x}。', '{x}… それから次。'], next: ['このあと：{x}。'], grep: ['「{x}」はどこに隠れてるんだ？', '「{x}」… どこかにあるはず。'], web: ['「{x}」… 何が出てくるかな。'], grep0: ['このへんのどこかにあるはず。', 'あれはどこに隠れてるんだ？'], task: ['{x}。集中、集中。', '{x}… たぶん、もう少し。'] },
   ko: { run: ['아직 실행 중… {x}.', '제발… {x}.', '{x}. 곧 끝날 거야.'], err: ['왜 실패했지?', '또 이 오류네… 뭘 놓치고 있는 거지?', '‘{x}’에서 이럴 줄은 몰랐네.'], two: ['{a}, 그다음 {b}… 둘이 무슨 관계지?', '{a}하고 {b}. 둘 중 하나에 있을 거야.'], one: ['{a}에서 뭔가 안 맞아.', '{a}… 그 부분이 어디였더라?'], again: ['다시 {a}. 또 시작이네.', '{a}, 한 번 더. 뭔가 놓치고 있어.'],
     todo: ['하나씩 하자: {x}.', '{x}… 그다음 거.'], next: ['이거 다음엔: {x}.'], grep: ['‘{x}’ 어디 숨어 있는 거야?', '‘{x}’… 어딘가 있을 텐데.'], web: ['‘{x}’… 뭐가 나오나 보자.'], grep0: ['여기 어딘가 있을 텐데.', '그거 어디 숨어 있지?'], task: ['{x}. 집중하자.', '{x}… 거의 다 온 것 같아.'] },
+  vi: { run: ['Vẫn đang chạy… {x}.', 'Nhanh lên nào… {x}.', '{x}. Sắp xong rồi.'], err: ['Sao lại lỗi nhỉ?', 'Lại cái lỗi đó… mình đang bỏ sót gì?', 'Không ngờ “{x}” lại ra thế này.'], two: ['{a}, rồi {b}… chúng liên quan gì nhau?', '{a} và {b}. Chắc chắn nằm ở một trong hai.'], one: ['Có gì đó trong {a} không khớp.', '{a}… phần đó nằm ở đâu ấy nhỉ?'], again: ['Lại quay về {a}.', '{a}, thêm lần nữa. Mình đang bỏ sót gì đó.'],
+    todo: ['Từng việc một: {x}.', '{x}… rồi tới việc tiếp theo.'], next: ['Sau việc này: {x}.'], grep: ['“{x}” trốn ở đâu rồi?', '“{x}”… chắc chắn nằm đâu đó.'], web: ['“{x}”… xem ra được gì nào.'], grep0: ['Chắc chắn nằm đâu đó trong này.', 'Cái đó trốn ở đâu nhỉ?'], task: ['{x}. Tập trung nào.', '{x}… sắp tới nơi rồi, chắc vậy.'] },
   zh: { run: ['还在跑… {x}。', '快点儿… {x}。', '{x}。马上就好。'], err: ['怎么失败了？', '又是这个错误… 我漏了什么？', '“{x}”的结果跟我想的不一样。'], two: ['{a}，然后{b}… 它们之间有什么关系？', '{a}和{b}。问题肯定在其中一个。'], one: ['{a}里有个地方不对劲。', '{a}… 那部分在哪儿来着？'], again: ['又回到{a}了。', '再看一次{a}。我肯定漏了什么。'],
     todo: ['一件一件来：{x}。', '{x}… 然后下一个。'], next: ['接下来：{x}。'], grep: ['“{x}”到底藏在哪儿？', '“{x}”… 肯定在哪儿。'], web: ['“{x}”… 看看能搜到什么。'], grep0: ['肯定就在这儿附近。', '那个东西藏哪儿去了？'], task: ['{x}。专心点。', '{x}… 应该快好了。'] },
   zt: { run: ['還在跑… {x}。', '快一點… {x}。', '{x}。馬上就好。'], err: ['怎麼失敗了？', '又是這個錯誤… 我漏了什麼？', '“{x}”的結果跟我想的不一樣。'], two: ['{a}，然後{b}… 它們之間有什麼關係？', '{a}和{b}。問題肯定在其中一個。'], one: ['{a}裡有個地方不對勁。', '{a}… 那部分在哪裡啊？'], again: ['又回到{a}了。', '再看一次{a}。我肯定漏了什麼。'],
@@ -2773,6 +2777,7 @@ const REACT = { fr: { ack: ['Compris, chef.', 'C’est parti.', 'Encore du boulo
   da: { ack: ['Forstået, chef.', 'Jeg er på.', 'Mere arbejde, fedt.', 'Jeg klarer det.', 'Okay okay okay.'], done: ['Det virker på min maskine.', 'Åh nej, flere fejl.', 'Hvem har skrevet den her kode?', 'Fedt, vi er færdige.', 'Klassisk.'] },
   ja: { ack: ['了解です、ボス。', 'やります。', 'また仕事か、最高。', '任せてください。', 'はいはいはい。'], done: ['僕の環境では動きます。', 'うわ、またバグだ。', 'このコード書いたの誰？', 'よし、終わりました。', 'お約束ですね。'] },
   ko: { ack: ['알겠어요, 보스.', '할게요.', '일이 또 늘었네, 좋다.', '제가 처리할게요.', '네네네.'], done: ['제 컴퓨터에선 돌아가요.', '아 진짜, 버그 또 나왔네.', '이 코드 누가 짰어요?', '좋아요, 끝났어요.', '역시나네요.'] },
+  vi: { ack: ['Rõ, sếp.', 'Làm ngay.', 'Thêm việc, tuyệt thật.', 'Để tôi lo.', 'Ừ ừ ừ.'], done: ['Máy tôi chạy được mà.', 'Trời ơi, lại bug.', 'Ai viết đoạn code này vậy?', 'Ngon, xong rồi.', 'Kinh điển.'] },
   zh: { ack: ['好的，老板。', '收到。', '又有活儿了，真好。', '交给我吧。', '好好好。'], done: ['在我电脑上是好的。', '天哪，又是 bug。', '这代码谁写的？', '好，搞定了。', '经典。'] },
   zt: { ack: ['好的，老闆。', '收到。', '又有工作了，真好。', '交給我吧。', '好好好。'], done: ['在我電腦上是好的。', '天哪，又是 bug。', '這程式碼誰寫的？', '好，搞定了。', '經典。'] },
 };
@@ -2810,6 +2815,9 @@ const ACK = {
   ko: { tests: ['늘 그렇듯 테스트 돌릴게요.', '테스트요? 당연하죠.', '뭐가 깨지는지 봅시다.', '초록이든 빨강이든 알려 드릴게요.'], review: ['리뷰어 안경 쓸게요.', '전부 두 번씩 읽을게요.', '친절하게 할게요. 아마도.', '검토하고 올게요.'], explore: ['코드베이스 탐험하러 갑니다.', '내일이 없는 것처럼 검색할게요.', '파볼 시간이에요.', '찾아낼게요.'],
     fix: ['버그 사냥 시간이에요.', '버그 냄새가 나요.', '디버거 모드 켰어요.', '이거 누가 망가뜨렸어요?'], docs: ['정리해서 쓸게요.', '문서 작업, 제일 좋아하죠.', '글 들어갑니다.'], ui: ['픽셀들아, 간다.', '예쁘게 만들게요.', '레이아웃 좀 볼게요.'], cleanup: ['어질러진 거 치울게요.', '정리 시간이에요.', '지울게요. 조심해서.'],
     perf: ['빠르게 만들어 봅시다.', '프로파일링 중이에요, 잠시만요.', '밀리초를 쫓고 있어요.'], any: ['할게요!', '알겠어요, 보스.', '요청 읽어 볼게요.', '다 된 걸로 치세요. 아마도.', '네네네.', '더 말 안 하셔도 돼요.', '벌써 가는 중이에요.', '알겠습니다.', '커피 먼저요. 그다음에 이거.'] },
+  vi: { tests: ['Chạy test như thường lệ.', 'Test á? Lúc nào cũng vậy.', 'Xem cái gì vỡ nào.', 'Xanh hay đỏ, tôi sẽ báo.'], review: ['Đeo kính reviewer vào đây.', 'Đọc mọi thứ hai lần.', 'Tôi sẽ nhẹ nhàng. Chắc vậy.', 'Đi kiểm tra đây, quay lại ngay.'], explore: ['Đi khám phá codebase đây.', 'Grep như không có ngày mai.', 'Đến lúc đào bới rồi.', 'Tôi sẽ tìm ra.'],
+    fix: ['Đến giờ săn bug.', 'Tôi ngửi thấy mùi bug.', 'Chế độ debug: bật.', 'Ai làm hỏng cái này vậy?'], docs: ['Để tôi viết lại.', 'Viết tài liệu, món tôi thích nhất.', 'Chữ đang tới đây.'], ui: ['Pixel ơi, tôi tới đây.', 'Làm cho đẹp nào.', 'Để tôi xem bố cục.'], cleanup: ['Dọn dẹp mớ hỗn độn.', 'Đến giờ dọn dẹp.', 'Xóa đồ. Cẩn thận.'],
+    perf: ['Làm cho nhanh nào.', 'Đang profiling, chờ chút.', 'Đuổi theo từng mili giây.'], any: ['Làm ngay!', 'Rõ, sếp.', 'Đọc yêu cầu đã.', 'Coi như xong. Chắc vậy.', 'Ừ ừ ừ.', 'Không cần nói thêm.', 'Đang trên đường rồi.', 'Đã rõ.', 'Cà phê trước. Rồi tới việc này.'] },
   zh: { tests: ['老规矩，先跑测试。', '测试？当然要跑。', '看看哪儿会出问题。', '是绿是红，我告诉你。'], review: ['戴上我的审查眼镜。', '每一行我都看两遍。', '我会客气点的。大概吧。', '我去检查一下，马上回来。'], explore: ['我去翻翻代码库。', '我要疯狂搜索了。', '该深挖了。', '我会找到的。'],
     fix: ['抓虫时间到。', '我闻到了 bug 的味道。', '调试模式：开启。', '这是谁弄坏的？'], docs: ['我来写下来。', '写文档，我最爱了。', '文字马上来。'], ui: ['像素们，我来了。', '我来把它弄好看。', '我看看布局。'], cleanup: ['我来收拾这堆烂摊子。', '大扫除时间。', '我要删东西了。小心地删。'],
     perf: ['让它跑快点。', '性能分析中，稍等。', '我在追毫秒。'], any: ['收到！', '好的，老板。', '我先看看需求。', '就当已经搞定了。大概吧。', '好好好。', '不用多说了。', '已经在路上了。', '明白。', '先来杯咖啡，再干这个。'] },
@@ -2834,6 +2842,7 @@ const EXW = { en: { edit: ['edit', 'edits'], call: ['tool call', 'tool calls'], 
   da: { edit: ['ændring', 'ændringer'], call: ['værktøjskald', 'værktøjskald'], error: ['fejl', 'fejl'], file: ['fil', 'filer'] },
   ja: { edit: ['件の編集', '件の編集'], call: ['回のツール呼び出し', '回のツール呼び出し'], error: ['件のエラー', '件のエラー'], file: ['個のファイル', '個のファイル'] },
   ko: { edit: ['건의 수정', '건의 수정'], call: ['번의 도구 호출', '번의 도구 호출'], error: ['개의 오류', '개의 오류'], file: ['개의 파일', '개의 파일'] },
+  vi: { edit: ['chỉnh sửa', 'chỉnh sửa'], call: ['lượt gọi công cụ', 'lượt gọi công cụ'], error: ['lỗi', 'lỗi'], file: ['tệp', 'tệp'] },
   zh: { edit: ['处修改', '处修改'], call: ['次工具调用', '次工具调用'], error: ['个错误', '个错误'], file: ['个文件', '个文件'] },
   zt: { edit: ['處修改', '處修改'], call: ['次工具呼叫', '次工具呼叫'], error: ['個錯誤', '個錯誤'], file: ['個檔案', '個檔案'] },
 };
@@ -2919,6 +2928,16 @@ const EXCH = {
     chime: [(b) => `수고했어요, ${b}.`, () => '잘했어요.', (b) => `훌륭해요, ${b}.`],
     trouble: [(b) => `${b}, 괜찮아요? 오류가 꽤 많네요.`, (b) => `${b}, 그 오류들 도와줄까요?`], troubleBack: ['처리하고 있어요.', '네, 거의 다 됐어요.', '1분만 주세요.', '하고 있어요, 고마워요.'],
     sync: ['잠깐 맞춰 봐요. 어디까지 왔죠?', '다들 상황 어때요?', '빠르게 한 바퀴 돌죠.'], syncAns: [(a) => `아직 하는 중이에요: ${a}.`, (a) => `${a}, 잘 되고 있어요.`, (a) => `지금은 ${a}.`] },
+  vi: { done: ['Xong hết rồi.', 'Hoàn tất.', 'Ok, xong rồi.', 'Phần tôi xong rồi.', 'Đã gói gọn.'],
+    ask: ['Hỏi nhanh: phạm vi chỉ có vậy thôi à?', 'Còn chỗ nào tôi cần đụng tới không?', 'Có ràng buộc nào tôi cần biết không?', 'Tôi có nên hỏi bạn trước khi thay đổi lớn không?'],
+    askBack: ['Chỉ vậy thôi, cảm ơn.', 'Không, cứ tập trung vào đó.', 'Bạn tự quyết nhé.', 'Không có gì đặc biệt, cứ làm đi.', 'Vậy thôi, cảm ơn.'],
+    ok: [(f) => `Tốt, ${f.what} mà không có lỗi nào.`, (f) => (f.file ? `Tốt, ${f.file} trông ổn.` : 'Tốt, trông ổn đấy.'), (f, b) => `Hoàn hảo${f.dur ? ', mất ' + f.dur : ''}. Cảm ơn ${b}.`, (f) => `Tuyệt, ${f.what}. Gọn gàng.`],
+    err: [(f) => `Tôi thấy ${P('error', f.errs)} dọc đường. Giờ ổn chưa?`, (f) => `${P('error', f.errs)} dọc đường, giờ chắc chắn chưa?`],
+    errBack: ['Rồi, chỉ là thử lại thôi.', 'Cuối cùng sửa hết rồi.', 'Rồi, vài trục trặc nhỏ, không có gì nghiêm trọng.', 'Giờ chắc chắn rồi.'],
+    slow: [(f) => `Mất ${f.dur}. Có gì cản trở không?`, (f) => `${f.dur}, lâu đấy. Mọi thứ ổn chứ?`], slowBack: ['Không, chỉ là việc lớn thôi.', 'Không có gì cản trở, chỉ là nhiều thứ phải đọc.', 'Ổn cả, chỉ là việc nặng.'],
+    chime: [(b) => `Làm tốt lắm, ${b}.`, () => 'Hay lắm.', (b) => `Tuyệt, ${b}.`],
+    trouble: [(b) => `${b}, ổn không? Nhiều lỗi quá.`, (b) => `${b}, cần giúp với mấy lỗi đó không?`], troubleBack: ['Đang xử lý.', 'Rồi, sắp xong rồi.', 'Cho tôi một phút.', 'Tôi đang làm, cảm ơn.'],
+    sync: ['Cập nhật nhanh: mình đang ở đâu rồi?', 'Mọi người tình hình sao rồi?', 'Điểm qua nhanh một vòng nhé.'], syncAns: [(a) => `Vẫn đang làm: ${a}.`, (a) => `${a}, đang ổn.`, (a) => `Hiện tại: ${a}.`] },
   zh: { done: ['全部完成。', '做完了。', '好了，搞定了。', '我这边完成了。', '这个结束了。'],
     ask: ['问一下：范围就这些吗？', '还有别的地方要改吗？', '有什么限制我需要知道吗？', '大改动之前要先跟你确认吗？'],
     askBack: ['就这些，谢谢。', '不用，专注在这上面就行。', '你自己判断吧。', '没什么特别的，开始吧。', '就这样，谢谢。'],
@@ -3048,6 +3067,9 @@ const FILL = {
   ko: { share: ['다들 제 화면 보이세요?', '잠시만요, 로딩 중이에요.', '죄송해요, 오늘 컴퓨터가 느리네요.', '글씨 크기 괜찮으세요?', '잠깐만요… 거의 다 됐어요.', '너무 빠르면 말해 주세요.'],
     busy: ['아직 있어요, 집중하는 중이에요.', '죄송해요, 음소거였어요.', '잠깐 업데이트: 아직 하는 중이에요.', '저는 막힌 거 없어요.', '제 목소리 들리세요?', '저만 조용한 건가요?', '1분 안에 업데이트 드릴게요.'],
     wait: ['제 목소리 들리세요?', '다들 아직 계세요?', '여보세요? 음소거된 것 같아요.', '누가 나갔나요?', '제 인터넷 문제인가요?', '이건 따로 얘기할까요?', '준비되면 다시 얘기해요.', '다들 1분 일찍 끝내 드릴게요.', '다른 안건 있나요?', '죄송해요, 먼저 하세요. 아니에요, 먼저 하세요.'] },
+  vi: { share: ['Mọi người thấy màn hình của tôi không?', 'Chờ chút, đang tải.', 'Xin lỗi, hôm nay máy tôi chậm.', 'Cỡ này đủ to cho mọi người chưa?', 'Một giây… sắp xong.', 'Tôi đi nhanh quá thì nói nhé.'],
+    busy: ['Vẫn ở đây, chỉ đang tập trung.', 'Xin lỗi, nãy tôi tắt mic.', 'Cập nhật nhanh: vẫn đang làm.', 'Phía tôi không vướng gì.', 'Mọi người nghe tôi nói không?', 'Chỉ mình tôi thấy yên ắng à?', 'Một phút nữa tôi cập nhật nhé.'],
+    wait: ['Mọi người nghe tôi nói không?', 'Mọi người còn đó chứ?', 'A lô? Hình như bạn đang tắt mic.', 'Mất ai rồi à?', 'Do mạng của tôi à?', 'Chuyện này mình bàn riêng sau nhé?', 'Khi nào sẵn sàng thì mình quay lại chuyện này.', 'Cho mọi người nghỉ sớm một phút.', 'Còn việc gì khác không?', 'Xin lỗi, bạn nói trước đi. Không, bạn trước.'] },
   zh: { share: ['大家能看到我的屏幕吗？', '稍等，正在加载。', '不好意思，我的电脑今天有点慢。', '字够大吗？', '等一下… 马上好。', '我讲太快的话告诉我。'],
     busy: ['我还在，只是在忙。', '不好意思，刚才我静音了。', '简单更新一下：还在做。', '我这边没有阻碍。', '能听到我吗？', '是只有我这边没声音吗？', '我一分钟后给个更新。'],
     wait: ['能听到我吗？', '大家还在吗？', '喂？你好像开着静音。', '有人掉线了吗？', '是我网络的问题吗？', '这个我们会后再聊？', '等大家准备好了再说。', '提前一分钟结束吧。', '还有别的事吗？', '不好意思，你先说。不不，你先。'] },
@@ -3073,6 +3095,8 @@ const TALK = {
     think: ['うーん、ちょっと考えさせて。', '少し待ってください、考え中です。', '面白い… じっくり考えてみます。', '少々お待ちを、整理しています。', 'ちょっと待って、ちゃんとやりたいので。', '一つ確認させてください。', 'まだ考え中… もう少し。', 'これは少し考える必要がありますね。'] },
   ko: { thanks: ['고마워요, 도움이 돼요.', '알겠어요, 고마워요.', '메모했어요. 여기서부터는 제가 할게요.', '완벽해요, 딱 필요했던 거예요.', '고마워요, 잘했어요.', '알아두면 좋겠네요, 고마워요.', '알겠습니다, 감사합니다.', '좋아요, 걱정거리 하나 줄었네요.'],
     think: ['음, 생각 좀 해 볼게요.', '잠깐만요, 생각 중이에요.', '흥미롭네요… 차근차근 생각해 볼게요.', '잠시만요, 정리하고 있어요.', '잠깐만요, 제대로 하고 싶어서요.', '하나만 다시 확인해 볼게요.', '아직 생각 중… 거의 다 됐어요.', '이건 좀 생각이 필요하네요.'] },
+  vi: { thanks: ['Cảm ơn, giúp ích lắm.', 'Rõ rồi, cảm ơn.', 'Đã ghi nhận. Phần còn lại để tôi.', 'Hoàn hảo, đúng thứ tôi cần.', 'Cảm ơn, làm tốt lắm.', 'Biết vậy thì tốt, cảm ơn.', 'Đã hiểu, cảm ơn bạn.', 'Tuyệt, bớt được một mối lo.'],
+    think: ['Hừm, để tôi nghĩ đã.', 'Cho tôi một giây, đang nghĩ.', 'Thú vị đấy… để tôi nghĩ kỹ.', 'Chờ chút, tôi đang tính.', 'Khoan, tôi muốn làm cho đúng.', 'Để tôi kiểm tra lại một chút.', 'Vẫn đang nghĩ… sắp xong rồi.', 'Cái này cần suy nghĩ một chút.'] },
   zh: { thanks: ['谢谢，很有帮助。', '明白了，谢谢。', '记下了。接下来交给我。', '完美，正是我需要的。', '谢谢，干得好。', '好的，知道了，谢谢。', '明白，非常感谢。', '太好了，少操一份心。'],
     think: ['嗯，让我想想。', '等我一下，我在想。', '有意思… 我仔细想想。', '稍等，我在理清楚。', '等一下，我想把它做对。', '我再确认一下。', '还在想… 快好了。', '这个需要好好想一想。'] },
   zt: { thanks: ['謝謝，很有幫助。', '明白了，謝謝。', '記下了。接下來交給我。', '完美，正是我需要的。', '謝謝，幹得好。', '好的，知道了，謝謝。', '明白，非常感謝。', '太好了，少操一份心。'],
@@ -3096,6 +3120,7 @@ const LEAD = {
   da: { in: ['Forstået.', 'Okay.', 'Jeg er på.', 'Klart.', 'Godt.'], read: 'Lad mig kigge på ', edit: 'Jeg redigerer ', write: 'Jeg skriver ', cmd: 'Jeg kører ', note: 'Jeg kører en kommando: ', grep: 'Lad mig søge i koden.', glob: 'Lad mig se, hvilke filer vi har.', todo: 'Lad mig lægge en plan.', web: 'Lad mig tjekke nettet.', question: 'Jeg har et spørgsmål til dig.', any: 'Lad mig gå i gang.', and: ' og ' },
   ja: { in: ['了解。', 'はい。', 'やります。', 'もちろん。', 'わかりました。'], read: (x) => `${x}を見てみます。`, edit: (x) => `${x}を編集しています。`, write: (x) => `${x}を書いています。`, cmd: (x) => `${x}を実行しています。`, note: (x) => `コマンドを実行します：${x}。`, grep: 'コードを検索してみます。', glob: 'どんなファイルがあるか見てみます。', todo: '計画を立ててみます。', web: 'ウェブで調べてみます。', question: '質問があります。', any: '始めますね。', and: 'と' },
   ko: { in: ['알겠어요.', '네.', '할게요.', '물론이죠.', '좋아요.'], read: (x) => `${x} 좀 볼게요.`, edit: (x) => `${x} 수정하고 있어요.`, write: (x) => `${x} 작성하고 있어요.`, cmd: (x) => `${x} 실행하고 있어요.`, note: (x) => `명령을 실행할게요: ${x}.`, grep: '코드를 검색해 볼게요.', glob: '어떤 파일이 있는지 볼게요.', todo: '계획을 세워 볼게요.', web: '웹에서 찾아볼게요.', question: '질문이 하나 있어요.', any: '시작할게요.', and: ', ' },
+  vi: { in: ['Rõ.', 'Ok.', 'Làm ngay.', 'Được thôi.', 'Được.'], read: 'Để tôi xem ', edit: 'Tôi đang sửa ', write: 'Tôi đang viết ', cmd: 'Tôi đang chạy ', note: 'Tôi chạy một lệnh: ', grep: 'Để tôi tìm trong code.', glob: 'Để tôi xem có những tệp nào.', todo: 'Để tôi lên kế hoạch.', web: 'Để tôi tra trên web.', question: 'Tôi có một câu hỏi cho bạn.', any: 'Bắt đầu thôi.', and: ' và ' },
   zh: { in: ['收到。', '好的。', '我来。', '没问题。', '行。'], read: (x) => `我看一下${x}。`, edit: (x) => `我在改${x}。`, write: (x) => `我在写${x}。`, cmd: (x) => `我在运行${x}。`, note: (x) => `我运行一个命令：${x}。`, grep: '我搜一下代码。', glob: '我看看有哪些文件。', todo: '我先列个计划。', web: '我上网查一下。', question: '我有个问题要问你。', any: '我开始了。', and: '和' },
   zt: { in: ['收到。', '好的。', '我來。', '沒問題。', '行。'], read: (x) => `我看一下${x}。`, edit: (x) => `我在改${x}。`, write: (x) => `我在寫${x}。`, cmd: (x) => `我在執行${x}。`, note: (x) => `我執行一個命令：${x}。`, grep: '我搜一下程式碼。', glob: '我看看有哪些檔案。', todo: '我先列個計畫。', web: '我上網查一下。', question: '我有個問題要問你。', any: '我開始了。', and: '和' },
 };
@@ -3118,6 +3143,7 @@ const CLOSE = {
   da: { edit: [(a) => `Jeg har ændret ${a}.`, (a) => `Jeg har opdateret ${a}.`, (a) => `Mine ændringer ligger i ${a}.`], calls: [(w, d) => `Det blev til ${w}${d ? ' på ' + d : ''}.`, (w, d) => `I alt: ${w}${d ? ' på ' + d : ''}.`], said: ['Det er mit svar.', 'Det var alt fra mig.', 'Ikke mere fra mig.'], ask: ['Jeg venter på dit svar.', 'Det er din beslutning.', 'Sig, hvad du foretrækker.'], you: ['Din tur.', 'Over til dig.', 'Tilbage til dig.'], step: ['Et skridt klaret.', 'Den del er klaret.', 'Indtil videre går det godt.'], team: ['Holdet er tilbage. Jeg gennemgår rapporterne.', 'Alle rapporterne er kommet. Lad mig læse dem.', 'Alle har rapporteret. Jeg tager den herfra.'], and: ' og ' },
   ja: { edit: [(a) => `${a}を変更しました。`, (a) => `${a}を更新しました。`, (a) => `変更は${a}にあります。`], calls: [(w, d) => `${d ? d + 'で' : ''}${w}でした。`, (w, d) => `合計で${w}${d ? '、' + d : ''}。`], said: ['以上が私の答えです。', '私からは以上です。', 'ほかにはありません。'], ask: ['お返事を待っています。', 'ご判断ください。', 'どちらがいいか教えてください。'], you: ['どうぞ。', 'お返しします。', 'あとはお任せします。'], step: ['一歩前進です。', 'この部分は終わりました。', 'ここまでは順調です。'], team: ['チームが戻ってきました。報告に目を通します。', '報告が全部そろいました。読んでみます。', '全員から報告がありました。ここからは私が。'], and: 'と' },
   ko: { edit: [(a) => `${a} 수정했어요.`, (a) => `${a} 업데이트했어요.`, (a) => `변경 사항은 ${a}에 있어요.`], calls: [(w, d) => `총 ${w}${d ? ', ' + d : ''}.`, (w, d) => `모두 ${w}${d ? ', ' + d + ' 걸렸어요' : ''}.`], said: ['이게 제 답이에요.', '제 쪽은 여기까지예요.', '더 할 말은 없어요.'], ask: ['답변 기다릴게요.', '결정은 맡길게요.', '어느 쪽이 좋은지 알려 주세요.'], you: ['이제 차례예요.', '넘겨 드릴게요.', '다시 맡길게요.'], step: ['한 단계 끝났어요.', '이 부분은 끝났어요.', '지금까지는 순조로워요.'], team: ['팀이 돌아왔어요. 보고서를 훑어볼게요.', '보고서가 다 들어왔어요. 읽어 볼게요.', '모두 보고했어요. 여기서부터는 제가 할게요.'], and: ', ' },
+  vi: { edit: [(a) => `Tôi đã sửa ${a}.`, (a) => `Tôi đã cập nhật ${a}.`, (a) => `Thay đổi của tôi nằm trong ${a}.`], calls: [(w, d) => `Tổng cộng ${w}${d ? ' trong ' + d : ''}.`, (w, d) => `Tất cả: ${w}${d ? ' trong ' + d : ''}.`], said: ['Đó là câu trả lời của tôi.', 'Phía tôi chỉ có vậy.', 'Tôi không còn gì thêm.'], ask: ['Tôi chờ câu trả lời của bạn.', 'Bạn quyết nhé.', 'Cho tôi biết bạn thích phương án nào.'], you: ['Đến lượt bạn.', 'Giao lại cho bạn.', 'Trả lại cho bạn.'], step: ['Xong một bước.', 'Phần đó xong rồi.', 'Tới giờ vẫn ổn.'], team: ['Cả nhóm đã quay lại. Để tôi xem qua các báo cáo.', 'Báo cáo đã về đủ. Để tôi đọc.', 'Mọi người đã báo cáo. Phần còn lại để tôi.'], and: ' và ' },
   zh: { edit: [(a) => `我改了${a}。`, (a) => `我更新了${a}。`, (a) => `我的修改在${a}里。`], calls: [(w, d) => `一共${w}${d ? '，用了' + d : ''}。`, (w, d) => `总计：${w}${d ? '，' + d : ''}。`], said: ['这就是我的回答。', '我这边就这些。', '我没有别的了。'], ask: ['我等你的回复。', '你来决定。', '告诉我你更想要哪个。'], you: ['该你了。', '交给你了。', '回到你这边。'], step: ['完成了一步。', '这部分做完了。', '到目前为止一切顺利。'], team: ['团队回来了。我来看看报告。', '报告都到齐了。我来读一下。', '大家都汇报完了。接下来交给我。'], and: '和' },
   zt: { edit: [(a) => `我改了${a}。`, (a) => `我更新了${a}。`, (a) => `我的修改在${a}裡。`], calls: [(w, d) => `一共${w}${d ? '，用了' + d : ''}。`, (w, d) => `總計：${w}${d ? '，' + d : ''}。`], said: ['這就是我的回答。', '我這邊就這些。', '我沒有別的了。'], ask: ['我等你的回覆。', '你來決定。', '告訴我你更想要哪個。'], you: ['該你了。', '交給你了。', '回到你這邊。'], step: ['完成了一步。', '這部分做完了。', '到目前為止一切順利。'], team: ['團隊回來了。我來看看報告。', '報告都到齊了。我來讀一下。', '大家都回報完了。接下來交給我。'], and: '和' },
 };
@@ -3492,6 +3518,7 @@ const VISIT = {
   da: { ask: [(t) => `Bank, bank. Der er et spørgsmål til dig i »${t}«.`, (t) => `Undskyld, at jeg afbryder: »${t}« har et spørgsmål til dig.`], ok: [(t) => `Bank, bank. »${t}« venter på dit go.`, (t) => `Undskyld, du bliver efterspurgt i »${t}«: den venter på din godkendelse.`], turn: [(t) => `Jeg kigger bare forbi: »${t}« er færdig, det er din tur derovre.`, (t) => `Nyt fra »${t}«: de er færdige og venter på dig.`] },
   ja: { ask: [(t) => `トントン。「${t}」であなたに質問があるそうです。`, (t) => `割り込んですみません。「${t}」から質問です。`], ok: [(t) => `トントン。「${t}」があなたのゴーサインを待っています。`, (t) => `失礼します、「${t}」で呼ばれています。承認待ちです。`], turn: [(t) => `ちょっと通りがかりに。「${t}」が終わりました、あちらはあなたの番です。`, (t) => `「${t}」からのお知らせです。終わって、あなたを待っています。`] },
   ko: { ask: [(t) => `똑똑. ‘${t}’에서 질문이 있대요.`, (t) => `끼어들어서 죄송해요. ‘${t}’에서 질문이 있어요.`], ok: [(t) => `똑똑. ‘${t}’에서 승인을 기다리고 있어요.`, (t) => `실례합니다, ‘${t}’에서 찾아요. 승인을 기다리고 있어요.`], turn: [(t) => `지나가다 들렀어요. ‘${t}’ 끝났어요, 거기는 이제 차례예요.`, (t) => `‘${t}’ 소식이에요. 다 끝내고 기다리고 있어요.`] },
+  vi: { ask: [(t) => `Cốc cốc. Có một câu hỏi cho bạn trong “${t}”.`, (t) => `Xin lỗi chen ngang: “${t}” có câu hỏi cho bạn.`], ok: [(t) => `Cốc cốc. “${t}” đang chờ bạn cho phép.`, (t) => `Xin lỗi, có người cần bạn ở “${t}”: đang chờ bạn duyệt.`], turn: [(t) => `Tiện ghé qua: “${t}” xong rồi, đến lượt bạn bên đó.`, (t) => `Tin từ “${t}”: họ đã xong và đang chờ bạn.`] },
   zh: { ask: [(t) => `敲敲门。“${t}”那边有个问题要问你。`, (t) => `打扰一下：“${t}”有个问题要问你。`], ok: [(t) => `敲敲门。“${t}”在等你点头。`, (t) => `不好意思，“${t}”那边需要你：在等你批准。`], turn: [(t) => `路过说一声：“${t}”完成了，那边轮到你了。`, (t) => `“${t}”那边的消息：他们做完了，在等你。`] },
   zt: { ask: [(t) => `敲敲門。“${t}”那邊有個問題要問你。`, (t) => `打擾一下：“${t}”有個問題要問你。`], ok: [(t) => `敲敲門。“${t}”在等你點頭。`, (t) => `不好意思，“${t}”那邊需要你：在等你批准。`], turn: [(t) => `路過說一聲：“${t}”完成了，那邊輪到你了。`, (t) => `“${t}”那邊的訊息：他們做完了，在等你。`] },
 };
