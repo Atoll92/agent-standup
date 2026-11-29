@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 // code (as in the app), name in its own language, label in the menu, HTML lang, folder of its page on the website, and the one site it is limited to when it is not on both
 const LANGS = [['en', 'English', 'EN', 'en', ''], ['fr', 'Français', 'FR', 'fr', 'fr/'], ['zh-TW', '繁體中文', '繁體', 'zh-Hant-TW', 'zh-tw/'], ['zh-CN', '简体中文', '简体', 'zh-Hans-CN', 'zh-cn/'], ['es', 'Español', 'ES', 'es', 'es/'], ['de', 'Deutsch', 'DE', 'de', 'de/'], ['da', 'Dansk', 'DA', 'da', 'da/'], ['pt-BR', 'Português (Brasil)', 'PT', 'pt-BR', 'pt-br/'], ['ja', '日本語', '日本語', 'ja', 'ja/'], ['ko', '한국어', '한국어', 'ko', 'ko/'], ['pl', 'Polski', 'PL', 'pl', 'pl/', 'website'], ['vi', 'Tiếng Việt', 'VI', 'vi', 'vi/']];
-const langsOf = (site) => LANGS.filter((l) => !l[5] || l[5] === site);   // Polish is on the website only: the app and the landing page have no Polish. Vietnamese is on the website and the landing page, not in the app
+const langsOf = (site) => LANGS.filter((l) => !l[5] || l[5] === site);   // Polish is on the website only: the app and the landing page have no Polish
 // the three states of the "copy" tag of a command box on the website: [English, French]
 const COPY = [['copy', 'copier'], ['copied', 'copié'], ['select the text', 'sélectionnez le texte']];
 const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');   // an attribute value, as the browser reads it

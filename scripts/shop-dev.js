@@ -23,7 +23,7 @@ function start({ port = 0, zip, real = false } = {}) {
     const u = new URL(req.url, 'http://x'), p = u.pathname, base = `http://localhost:${server.address().port}`;
     try {
       if (p === '/api/checkout' || p === '/api/pack' || p === '/api/download') return void await require(path.join(root, 'api', p.slice(5) + '.js'))(req, res);
-      const asset = { '/brand/icon.png': 'media/icon.png', '/brand/favicon.svg': 'public/favicon.svg' }[p] || (/^\/(thanks|fonts)\/([\w-]+\/)?[\w.-]+$/.test(p) ? 'website/static' + p : /^\/thanks\/(grove\/?)?$|^\/thanks$/.test(p) ? 'website/static' + p.replace(/\/?$/, '/') + 'index.html' : '');   // what the website serves around the thank-you page
+      const asset = { '/brand/icon.png': 'media/icon.png', '/brand/favicon.svg': 'public/favicon.svg' }[p] || (/^\/(thanks|fonts)\/([\w-]+\/)?[\w-]+\.\w+$/.test(p) ? 'website/static' + p : /^\/thanks\/(grove\/?)?$|^\/thanks$/.test(p) ? 'website/static' + p.replace(/\/?$/, '/') + 'index.html' : '');   // what the website serves around the thank-you page
       if (asset && fs.existsSync(path.join(root, asset))) { res.writeHead(200, { 'content-type': { html: 'text/html; charset=utf-8', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2' }[asset.split('.').pop()] || 'application/octet-stream' }); return res.end(fs.readFileSync(path.join(root, asset))); }
       if (p === `/file/${secret}.zip`) { res.writeHead(200, { 'content-type': 'application/zip' }); return res.end(typeof zip === 'string' ? fs.readFileSync(zip) : zip); }
       const dist = path.join(root, 'website/dist'), fp = path.normalize(path.join(dist, decodeURIComponent(p), p.endsWith('/') ? 'index.html' : ''));   // the rest of the website, once built (npm run website): home, shop, terms
