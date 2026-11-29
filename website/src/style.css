@@ -58,6 +58,7 @@ nav a:hover, nav button:hover { color: var(--ink) }
 .frame video, .frame img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover }
 .pinned a.frame { display: block } .watched { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px } .watched[hidden] { display: none } .watched .cmd { margin-top: 0 } .pin { margin-top: 14px; color: var(--soft); font-size: 15.5px; line-height: 1.5 } .pin a { color: var(--gold); font-weight: 600; white-space: nowrap } .pin b { color: var(--ink) }   /* the latest video, pinned in the hero */
 .pin .new { display: inline-block; margin-right: 4px; padding: 1px 9px; border-radius: 99px; background: var(--gold); color: #1d1205; font: 700 12px/1.6 Figtree, sans-serif; letter-spacing: .05em; text-transform: uppercase }
+.kicker .mini { display: inline-block; width: 22px; height: 22px; border-radius: 50%; vertical-align: -6px; margin-right: 4px }   /* the Grove pack's fox, as in the menu */
 nav a.shop { display: inline-flex; align-items: center; gap: 6px; color: var(--soft); flex: none } nav a.shop img { flex: none; width: 22px; height: 22px; border-radius: 50% }   /* the Grove pack's fox: the shop opens on that pack */
 .shot { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #0a1a1f; box-shadow: 0 16px 40px rgba(0, 0, 0, .35) }
 
