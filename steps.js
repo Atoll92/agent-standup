@@ -188,7 +188,7 @@ function shellResult(command) {
 }
 
 // A test runner, and the scripts named as tests that an interpreter runs (python3 tests/test_cart.py, node test/cart.test.js). Linters and type checkers are "test" steps too, but not test runs.
-const RUNNER = /\b(?:npm (?:run )?test|yarn test|pnpm test|bun test|deno test|node (?:--\S+ )*--test|pytest|py\.test|jest|vitest|mocha|cargo test|go test|rspec|phpunit|playwright test|make test|tox)\b|\b(?:node|python[\d.]*|tsx|bun|php)\s+(?:-\S+\s+)*\S*(?:tests?\/|test_|[._-]test\.|_test\.|\.spec\.)\S*/;
+const RUNNER = /\b(?:(?:npm|yarn|pnpm|bun) (?:run )?test|(?:python[\d.]*|py)\s+(?:-\S+\s+)*-m\s+unittest(?![^\s;&|<>()"'`])|dotnet test(?![^\s;&|<>()"'`])|deno test|node (?:--\S+ )*--test|pytest|py\.test|jest|vitest|mocha|cargo test|go test|rspec|phpunit|playwright test|make test|tox)\b|\b(?:node|python[\d.]*|tsx|bun|php)\s+(?:-\S+\s+)*\S*(?:tests?\/|test_|[._-]test\.|_test\.|\.spec\.)\S*/;
 /** How sure the exit code of a command line is the test runner's own: 2 when nothing follows the runner, 1 when only `&&` does (a success is everyone's, a failure may be a later part's),
  *  3 when the line prints it right after (`npm test > log; echo "exit $?"`), 0 otherwise; -1: no test runner. */
 // Programs that only name a test runner (grep "pytest", cat jest.config.js, git add test/x.test.js, which pytest), and package managers when they install one: never a test run.
