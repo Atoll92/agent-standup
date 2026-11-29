@@ -9,7 +9,7 @@ const hash = (s) => crypto.createHash('sha256').update(String(s)).digest();
 let memo = null;   // { at, data }: one answer for 5 minutes, shared by the loads that reach this instance
 
 async function sales() {
-  const { rows } = require('./sales.js'), d = await rows(), live = d.rows.filter((r) => r.refunded < r.amount && !r.disputed);
+  const { rows } = require('./sales.js'), d = await rows(true), live = d.rows.filter((r) => r.refunded < r.amount && !r.disputed);
   const left = (r) => (r.net != null ? r.net : r.amount) - r.refunded - (r.disputed ? r.amount - r.refunded : 0);
   return { sold: live.length, net: d.rows.reduce((s, r) => s + left(r), 0), fees: d.fees, live: d.live };
 }
