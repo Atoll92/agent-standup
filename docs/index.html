@@ -226,8 +226,8 @@ p a, .fine a, li a { color:var(--accent) } p a:hover, .fine a:hover, li a:hover 
 <script>
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 // Languages, as in the app: English and French are in the page (data-en / data-fr); the others are locales/<code>.json, fetched when chosen, mapping each English text to its translation.
-const SITE_LANGS = [["en","English","en"],["fr","Français","fr"],["zh-TW","繁體中文","zh-Hant-TW"],["zh-CN","简体中文","zh-Hans-CN"],["es","Español","es"],["de","Deutsch","de"],["da","Dansk","da"],["pt-BR","Português","pt-BR"],["ja","日本語","ja"],["ko","한국어","ko"]];
-const pickLang = (ls) => { for (const l of ls) { const s = String(l).toLowerCase(), b = s.split('-')[0]; if (b === 'zh') return /hant|tw|hk|mo/.test(s) ? 'zh-TW' : 'zh-CN'; if (b === 'pt') return 'pt-BR'; if (['en', 'fr', 'es', 'de', 'da', 'ja', 'ko'].includes(b)) return b; } return 'en'; };
+const SITE_LANGS = [["en","English","en"],["fr","Français","fr"],["zh-TW","繁體中文","zh-Hant-TW"],["zh-CN","简体中文","zh-Hans-CN"],["es","Español","es"],["de","Deutsch","de"],["da","Dansk","da"],["pt-BR","Português","pt-BR"],["ja","日本語","ja"],["ko","한국어","ko"],["vi","Tiếng Việt","vi"]];
+const pickLang = (ls) => { for (const l of ls) { const s = String(l).toLowerCase(), b = s.split('-')[0]; if (b === 'zh') return /hant|tw|hk|mo/.test(s) ? 'zh-TW' : 'zh-CN'; if (b === 'pt') return 'pt-BR'; if (['en', 'fr', 'es', 'de', 'da', 'ja', 'ko', 'vi'].includes(b)) return b; } return 'en'; };
 let LANG = pickLang(navigator.languages || [navigator.language || '']), LOC = {};
 try { const saved = localStorage.getItem('as.site.lang'); if (SITE_LANGS.some((l) => l[0] === saved)) LANG = saved; } catch {}
 const L = (fr, en) => (LANG === 'fr' ? fr : LOC[en] || en);

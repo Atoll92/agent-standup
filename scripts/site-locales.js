@@ -6,8 +6,8 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 // code (as in the app), name in its own language, label in the menu, HTML lang, folder of its page on the website, and the one site it is limited to when it is not on both
-const LANGS = [['en', 'English', 'EN', 'en', ''], ['fr', 'Français', 'FR', 'fr', 'fr/'], ['zh-TW', '繁體中文', '繁體', 'zh-Hant-TW', 'zh-tw/'], ['zh-CN', '简体中文', '简体', 'zh-Hans-CN', 'zh-cn/'], ['es', 'Español', 'ES', 'es', 'es/'], ['de', 'Deutsch', 'DE', 'de', 'de/'], ['da', 'Dansk', 'DA', 'da', 'da/'], ['pt-BR', 'Português (Brasil)', 'PT', 'pt-BR', 'pt-br/'], ['ja', '日本語', '日本語', 'ja', 'ja/'], ['ko', '한국어', '한국어', 'ko', 'ko/'], ['pl', 'Polski', 'PL', 'pl', 'pl/', 'website'], ['vi', 'Tiếng Việt', 'VI', 'vi', 'vi/', 'website']];
-const langsOf = (site) => LANGS.filter((l) => !l[5] || l[5] === site);   // Polish and Vietnamese are on the website only: the app and the landing page have neither
+const LANGS = [['en', 'English', 'EN', 'en', ''], ['fr', 'Français', 'FR', 'fr', 'fr/'], ['zh-TW', '繁體中文', '繁體', 'zh-Hant-TW', 'zh-tw/'], ['zh-CN', '简体中文', '简体', 'zh-Hans-CN', 'zh-cn/'], ['es', 'Español', 'ES', 'es', 'es/'], ['de', 'Deutsch', 'DE', 'de', 'de/'], ['da', 'Dansk', 'DA', 'da', 'da/'], ['pt-BR', 'Português (Brasil)', 'PT', 'pt-BR', 'pt-br/'], ['ja', '日本語', '日本語', 'ja', 'ja/'], ['ko', '한국어', '한국어', 'ko', 'ko/'], ['pl', 'Polski', 'PL', 'pl', 'pl/', 'website'], ['vi', 'Tiếng Việt', 'VI', 'vi', 'vi/']];
+const langsOf = (site) => LANGS.filter((l) => !l[5] || l[5] === site);   // Polish is on the website only: the app and the landing page have no Polish. Vietnamese is on the website and the landing page, not in the app
 // the three states of the "copy" tag of a command box on the website: [English, French]
 const COPY = [['copy', 'copier'], ['copied', 'copié'], ['select the text', 'sélectionnez le texte']];
 const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');   // an attribute value, as the browser reads it
@@ -16,7 +16,7 @@ const marked = (html) => [...html.matchAll(/\{\{([^{}]+)\}\}/g)].map((m) => m[1]
 const said = (html) => [...html.matchAll(/say: \['((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);         // the lines of the landing page's little illustration: say: ['English', 'French']
 // what each site needs (its pages: one file, or a list): every English text, and the ones French has to find in fr.json because the page holds no French for them
 const SITES = {
-  website: { file: ['website/src/home.html', 'website/src/shop.html'], dir: 'website/locales', keys: (h) => [...pairs(h), ...marked(h), 'Language', ...COPY.slice(1).map((c) => c[0])], fr: (h) => marked(h) },
+  website: { file: ['website/src/home.html', 'website/src/shop.html', 'website/src/shop-grove.html'], dir: 'website/locales', keys: (h) => [...pairs(h), ...marked(h), 'Language', ...COPY.slice(1).map((c) => c[0])], fr: (h) => marked(h) },
   landing: { file: 'landing/template.html', dir: 'landing/locales', keys: (h) => [...pairs(h), ...said(h)], fr: () => [] },
 };
 const read = (rel) => [].concat(rel).map((r) => fs.readFileSync(path.join(root, r), 'utf8')).join('\n');
