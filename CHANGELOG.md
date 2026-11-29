@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.51.0
+- **A new character pack: Grove.** Eight little creatures, each in its own place: a fox kit with a headset leads the call from a summer hill, a bear cub in a beanie is you in a rainy attic, and a rabbit, a tanuki, an owlet, a frog, a mushroom and a lamb work for you under the moon, in a bamboo grove, a library tower, a pond in the rain, a mossy wood and on a cliff by the sea. They talk, nod, type and now and then pull out a laptop with stickers, and when a big team needs more characters, the extra agents become mushrooms, each with its own cap. In ⚙ → Characters → Grove pack, 2 € or more, or at agent-standup.com/shop/grove/. Entirely optional: nothing in the app is locked behind it.
+- **Agent Standup in Vietnamese.** The interface and the VS Code extension are translated, and with Vietnamese as the language the call asks once whether to be held in Vietnamese: after yes, what the agents say is translated by your own Claude Code and read by natural Vietnamese voices (Supertonic 3, added with the German, Danish, Japanese and Korean ones).
+- **The test light knows more ways to run tests:** `pnpm`, `yarn` and `bun run test`, `npm run tests`, `python -m unittest` (with `-W` or `-X` before `-m` too) and `dotnet test`, `dotnet watch test` or `dotnet.exe test`. The shared screen also reads unittest and dotnet results, so a failing run piped into `tail` shows red, with the names of the tests that failed. By leninworld (#33).
+- **On Linux, the natural voices follow `XDG_CACHE_HOME`** when no voices were installed in `~/.cache` before. By rvyyv-n (#32).
+
 ## 1.50.1
 - **Each tile says what kind of step a command is** (testing, checking, building, installing, deleting), named for what it does rather than the tool that runs it, and **a light shows the agent's last test run**: green, red, or unknown. It turns red even when a pipe or a following command hid the failure from the exit code, and its tooltip says why. `agent-standup report` also counts the day's test runs and the kinds of steps.
 - **An edit made by Mistral Vibe 3 shows on the shared screen as a diff**, like Claude Code's.
