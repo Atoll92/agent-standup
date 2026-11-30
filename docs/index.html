@@ -158,7 +158,7 @@ p a, .fine a, li a { color:var(--accent) } p a:hover, .fine a:hover, li a:hover 
 
     <p class="lead" data-en="It reads the session files Claude Code, Codex and Mistral Vibe already write, so it works <b>wherever you run them</b>: VS Code, Cursor, a plain terminal, the desktop app. Nothing to configure, nothing sent anywhere." data-fr="Il lit les fichiers de session que Claude Code, Codex et Mistral Vibe écrivent déjà : il marche donc <b>partout où vous les lancez</b> : VS Code, Cursor, un simple terminal, l’application de bureau. Rien à configurer, rien n’est envoyé.">It works wherever you run Claude Code, Codex or Mistral Vibe.</p>
     <div class="cta-row">
-      <a class="cta" id="ctaVsc" href="https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup" target="_blank" rel="noopener"><span data-en="Install in VS Code" data-fr="Installer dans VS Code">Install in VS Code</span><small id="dlS">v1.51.0</small></a>
+      <a class="cta" id="ctaVsc" href="https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup" target="_blank" rel="noopener"><span data-en="Install in VS Code" data-fr="Installer dans VS Code">Install in VS Code</span><small id="dlS">v1.52.0</small></a>
       <a class="cta ghost" href="#ways" data-en="No VS Code? Pick your way ↓" data-fr="Pas de VS Code ? Choisissez ↓">No VS Code? Pick your way ↓</a>
     </div>
     <p class="fine" data-en="Free · open source · Mac, Windows, Linux<br>Or in 30 seconds, no editor: <code style='white-space:nowrap'>npx @double_geste/agent-standup@latest --open</code>" data-fr="Gratuit · open source · Mac, Windows, Linux<br>Ou en 30 secondes, sans éditeur : <code style='white-space:nowrap'>npx @double_geste/agent-standup@latest --open</code>">Free · open source</p>
@@ -398,14 +398,28 @@ function renderFolder(el, mine) {   // one's own pictures: where they are, a but
   $('#charReload').onclick = () => reloadChars(); if ($('#charOpen')) $('#charOpen').onclick = () => window.parent.postMessage({ agentStandup: 'openCharacters' }, '*');
 }
 function packNote() {   // the Halloween pack, to someone without it, twice a season at most: one line in October (the vampire's before the 19th, to the vampire only; from the 19th, to everyone), one on the 30th or 31st if the first was 3 days before or more. Never on a first day, nor the first day the usage question shows (usagePending); shown, it stays until ✕ or the button, also after a reload that day
-  const d = new Date(), m = d.getMonth(), dd = d.getDate(), phase = dd >= 30 ? 2 : 1, seen = +prefs.packSeen || (prefs.vampSeen ? 1 : 0), el = $('#packNote'); if (!el) return;   // vampSeen: the vampire's line, closed in 1.33 to 1.38, counts as the first
+  const d = new Date(), m = d.getMonth(), dd = d.getDate(), phase = dd >= 30 ? 2 : 1, seen = +prefs.packSeen || (prefs.vampSeen ? 1 : 0), el = $('#packNote'); if (!el) return;
+  if (m !== 9) return groveNote(el);   /* outside October the same line offers the Grove pack */   // vampSeen: the vampire's line, closed in 1.33 to 1.38, counts as the first
   const early = dd < 19 && CHARS.youFrom !== 'vampire', open = prefs.packOpen && prefs.packDay === utcDay(), due = !early && seen < phase && !askedToday('pack') && !firstDay() && !(usagePending() && (!prefs.usageDay || prefs.usageDay >= utcDay())) && $('#usageTip').style.display === 'none' && (!prefs.packDay || Date.parse(utcDay()) - Date.parse(prefs.packDay) >= 3 * 864e5);
   const on = m === 9 && (open || due) && !Q.get('demo') && !(SHOP.halloween && SHOP.halloween.n) && !voiceOffer.busy; el.style.display = on ? '' : 'none'; if (!on) return;   // busy: the voices are downloading, and their line says so
+  packNote.pack = 'halloween'; $('#packNoteI').src = 'pack-halloween.jpg';
   if (due && !open) { prefs.packSeen = phase; prefs.packDay = utcDay(); prefs.packOpen = true; savePrefs(); } noteAsk('pack'); $('#vOffer').style.display = 'none';   // one offer at a time: the voices' line comes back when this one is closed
   const price = (SHOP.halloween && SHOP.halloween.price) || '2 €';
   $('#packNoteT').textContent = dd === 31 ? L('Joyeux Halloween ! Vos agents ont sorti les citrouilles. Les costumes complets sont dans le pack, dessinés à la main.', 'Happy Halloween! Your agents brought pumpkins. The full costumes are in the pack, drawn by hand.') : dd === 30 ? L('Halloween, c’est demain : vos agents ont sorti les citrouilles. Les costumes complets sont dans le pack, dessinés à la main.', 'Halloween is tomorrow: your agents brought pumpkins. The full costumes are in the pack, drawn by hand.')
     : dd >= 19 ? L('Halloween approche : déguisez vos agents en citrouille, fantôme, sorcière ou squelette, dessinés à la main par Fabien Coupas.', 'Halloween is coming: dress your agents up as a pumpkin, a ghost, a witch or a skeleton, drawn by hand by Fabien Coupas.') : L('Pour Halloween, vous êtes le vampire. Le reste de l’équipe est dans le pack Halloween.', 'This Halloween, you are the vampire. The rest of the cast is in the Halloween pack.');
   $('#packNoteB').textContent = L('Voir le pack', 'See the pack') + ' · ' + price;
+}
+// The Grove pack, outside October, to someone without it: twice at most, the first from the second day the call is in view, the second a week or more later.
+// Same rules as the Halloween line: one ask a day (it counts as 'pack'), never on the usage question's first day, not while the voices download, not in a demo; shown, it stays until ✕ or the button, also after a reload that day.
+function groveNote(el) {
+  const gv = SHOP.grove, seen = +prefs.groveSeen || 0, open = prefs.groveOpen && prefs.groveDay === utcDay();
+  const due = seen < 2 && !askedToday('pack') && !firstDay() && !(usagePending() && (!prefs.usageDay || prefs.usageDay >= utcDay())) && $('#usageTip').style.display === 'none' && (!prefs.groveDay || Date.parse(utcDay()) - Date.parse(prefs.groveDay) >= 7 * 864e5);
+  const on = !!gv && !gv.n && CHARS.pack !== 'grove' && (open || due) && !Q.get('demo') && !voiceOffer.busy; el.style.display = on ? '' : 'none'; if (!on) return;
+  if (due && !open) { prefs.groveSeen = seen + 1; prefs.groveDay = utcDay(); prefs.groveOpen = true; savePrefs(); } noteAsk('pack'); $('#vOffer').style.display = 'none';
+  packNote.pack = 'grove'; $('#packNoteI').src = 'pack-grove.jpg';
+  $('#packNoteT').textContent = +prefs.groveSeen >= 2 ? L('Vos agents pourraient travailler dans une forêt de mousse, un champ sous la lune ou une bambouseraie aux lanternes : huit petites créatures dans le pack Grove.', 'Your agents could work from a mossy wood, a moonlit field or a lantern-lit bamboo grove: eight little creatures in the Grove pack.')
+    : L('Nouveau dans la boutique : habillez vos agents en renardeau, ourson, lapin, petite chouette et quatre autres petites créatures, chacune dans son coin.', 'New in the shop: dress your agents up as a fox kit, a bear cub, a rabbit, an owlet and four more little creatures, each in its own place.');
+  $('#packNoteB').textContent = L('Voir le pack', 'See the pack') + ' · ' + (gv.price || '2 €');
 }
 function persona(a) { const p = persona0(a); p.custom = customFor(p.twin ? 'main' : a.id, p); return p; }   // a fork wears the lead's own picture too
 // The order agents are named in: the order they started (born, from the server), not the order their files are listed in (by their ids: effectively random). A reload, a replay and the live call then give each agent
