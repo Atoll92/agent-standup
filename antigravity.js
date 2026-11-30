@@ -108,17 +108,16 @@ function scan() {   // every conversation with the date and size of its transcri
   }
   all.sort((a, b) => b.mtime - a.mtime);
   const kids = new Set(), s = summaries(); if (s) for (const [id, v] of s) if (v.parent) kids.add(id);
-  for (const r of all.slice(0, 200)) for (const k of children(r.dir)) kids.add(k.id);   // a sub-agent just started may not be in the summaries yet: its lead names it
+  const kidCwd = new Map(); for (const r of all.slice(0, 200)) for (const k of children(r.dir)) { kids.add(k.id); if (k.cwd && !kidCwd.has(k.id)) kidCwd.set(k.id, k.cwd); }   // a sub-agent just started may not be in the summaries yet: its lead names it, and says where it works (cwd() reads it here, once per scan)
   for (const r of all) if (kids.has(r.id)) r.child = true;
-  memo = { at: now, home: h, rows: all.filter((r) => !r.child), byId }; return memo;   // a sub-agent is read as part of its lead's call, not listed as a session of its own
+  memo = { at: now, home: h, rows: all.filter((r) => !r.child), byId, kidCwd }; return memo;   // a sub-agent is read as part of its lead's call, not listed as a session of its own
 }
 const row = (id) => scan().byId.get(String(id)) || null;
 const fileOf = (id) => { const r = row(id); return r ? r.file : null; };
 function cwd(id) {   // the folder the conversation was started in: where a file it names by a relative path is
   const s = summaries(), v = s && s.get(String(id)); if (v && v.cwd) return v.cwd;
   const last = lastFolders().get(String(id)); if (last) return last;
-  for (const r of scan().rows.slice(0, 200)) { const k = children(r.dir).find((c) => c.id === String(id)); if (k && k.cwd) return k.cwd; }   // a sub-agent: its lead wrote where it works
-  return '';
+  const kc = scan().kidCwd; return (kc && kc.get(String(id))) || '';   // a sub-agent: its lead wrote where it works (kept by scan(): walking the leads here cost thousands of stats per poll for every session whose folder is unknown)
 }
 function sessions(limit = 80) { return scan().rows.slice(0, limit).map((r) => { const c = cwd(r.id); return { ...r, cwd: c, key: dirKey(c) }; }); }
 const under = (c, key) => { for (let d = String(c || ''); d;) { if (dirKey(d) === key) return true; const up = path.dirname(d); if (up === d) return false; d = up; } return false; };   // key is the folder itself or one above it: a dashed name alone cannot tell app/old (inside app) from app-old (beside it)
