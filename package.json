@@ -103,6 +103,11 @@
           "default": true,
           "description": "%config.vibe.description%"
         },
+        "agentStandup.antigravity": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.antigravity.description%"
+        },
         "agentStandup.reply": {
           "type": "boolean",
           "default": false,

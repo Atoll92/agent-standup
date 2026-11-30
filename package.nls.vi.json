@@ -12,6 +12,7 @@
   "config.shareUsage.description": "Giúp dự án đếm số người dùng: mỗi ngày một lần khi trình soạn thảo khởi động, và tối đa mỗi tuần một lần khi bạn mở cuộc gọi, gửi một yêu cầu trống tới một tệp 1 pixel trên GitHub (không có mã định danh, không có nội dung; GitHub thấy IP của bạn như với bất kỳ lượt tải nào). Tắt cho tới khi bạn đồng ý (hỏi một lần, lần đầu bạn mở cuộc gọi); bị bỏ qua nếu telemetry của VS Code đang tắt.",
   "config.codex.description": "Hiện cả các phiên Codex (đọc từ ~/.codex/sessions, hoặc $CODEX_HOME). Tắt để chỉ hiện các phiên Claude Code.",
   "config.vibe.description": "Hiện cả các phiên Mistral Vibe (đọc từ ~/.vibe/logs/session, hoặc $VIBE_HOME). Tắt để bỏ chúng ra.",
+  "config.antigravity.description": "Hiện cả các phiên Antigravity CLI (agy, đọc từ ~/.gemini/antigravity-cli). Tắt để bỏ chúng ra.",
   "config.reply.description": "Cho phép cuộc gọi gõ tin nhắn của bạn vào pane tmux của phiên Claude Code đang được theo dõi (chỉ trên Linux, mặc định tắt). Khi đó bất kỳ ai chạy được lệnh dưới tên bạn cũng có thể gõ vào các phiên của bạn.",
   "config.claudePath.description": "Đường dẫn đầy đủ tới tệp chạy Claude Code, nếu không được tìm thấy tự động (dùng cho tính năng dịch).",
   "config.charactersPath.description": "Thư mục chứa ảnh nhân vật của riêng bạn (PNG, GIF hoặc WebP, tối đa 300 KB mỗi ảnh). Để trống sẽ dùng ~/.agent-standup/characters. lead.png là trưởng nhóm, you.png là bạn, mọi ảnh khác là một sub-agent, name-talk.png là khung hình miệng mở (tùy chọn).",
