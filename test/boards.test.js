@@ -157,6 +157,28 @@ test('a Sheet drawn again: a delete takes away the rows and columns it names, th
   assert.equal((many.match(/<span /g) || []).length, 30, 'the picture shows 30 tabs'); assert.ok(Date.now() - t0 < 1000, '3,264 new sheets asked: ' + (Date.now() - t0) + ' ms');
 });
 
+test('a Sheet drawn again: an insert grows the drawn rows and columns only when it moves cells inside them', () => {
+  const { _draw } = require('../boards.js'), w = (edits) => ({ op: 'write', i: { payload: { edits } } });
+  const insertedBelowLastRow = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, n) => ['r' + (n + 1)]) }, { kind: 'insertRows', sheet: 'Sheet1', besideRow: 15, side: 'below', count: 5 }])]);
+  assert.match(insertedBelowLastRow, /<th>15<\/th>/); assert.doesNotMatch(insertedBelowLastRow, /<th>16<\/th>/);
+  const insertedPastLastRow = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, n) => ['r' + (n + 1)]) }, { kind: 'insertRows', sheet: 'Sheet1', besideRow: 30, side: 'above', count: 5 }])]);
+  assert.match(insertedPastLastRow, /<th>15<\/th>/); assert.doesNotMatch(insertedPastLastRow, /<th>16<\/th>/);
+  const insertedRightOfLastColumn = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: [Array.from({ length: 10 }, (_, n) => 'c' + (n + 1))] }, { kind: 'insertColumns', sheet: 'Sheet1', besideColumn: 'J', side: 'right', count: 5 }])]);
+  assert.match(insertedRightOfLastColumn, /<th style="width:104px">J<\/th><\/tr>/); assert.doesNotMatch(insertedRightOfLastColumn, /<th style="width:104px">K<\/th>/);
+  const insertedInsideRows = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, n) => ['r' + (n + 1)]) }, { kind: 'insertRows', sheet: 'Sheet1', besideRow: 5, side: 'above', count: 2 }])]);
+  assert.match(insertedInsideRows, /<th>7<\/th><td>r5<\/td>/); assert.match(insertedInsideRows, /<th>17<\/th>/);
+  const insertedInsideColumns = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: [Array.from({ length: 10 }, (_, n) => 'c' + (n + 1))] }, { kind: 'insertColumns', sheet: 'Sheet1', besideColumn: 'E', side: 'left', count: 2 }])]);
+  assert.match(insertedInsideColumns, /<td>c4<\/td><td><\/td><td><\/td><td>c5<\/td>/); assert.match(insertedInsideColumns, /<th style="width:104px">L<\/th><\/tr>/);
+  const insertedAtFirstRowAfterExtent = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, n) => ['r' + (n + 1)]) }, { kind: 'insertRows', sheet: 'Sheet1', besideRow: 16, side: 'above', count: 1 }])]);
+  assert.match(insertedAtFirstRowAfterExtent, /<th>15<\/th>/); assert.doesNotMatch(insertedAtFirstRowAfterExtent, /<th>16<\/th>/);
+  const insertedAtFirstColumnAfterExtent = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: [Array.from({ length: 10 }, (_, n) => 'c' + (n + 1))] }, { kind: 'insertColumns', sheet: 'Sheet1', besideColumn: 'K', side: 'left', count: 1 }])]);
+  assert.match(insertedAtFirstColumnAfterExtent, /<th style="width:104px">J<\/th><\/tr>/); assert.doesNotMatch(insertedAtFirstColumnAfterExtent, /<th style="width:104px">K<\/th>/);
+  const insertedWithoutCompletedShift = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, r) => Array.from({ length: 200 }, (_, c) => `r${r + 1}c${c + 1}`)) }, ...Array.from({ length: 3 }, () => ({ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A16', rows: Array.from({ length: 660 }, () => Array(200).fill(null)) })), { kind: 'insertRows', sheet: 'Sheet1', besideRow: 5, side: 'above', count: 2 }])]);
+  assert.match(insertedWithoutCompletedShift, /<th>5<\/th><td>r5c1<\/td>/); assert.match(insertedWithoutCompletedShift, /<th>15<\/th>/); assert.doesNotMatch(insertedWithoutCompletedShift, /<th>16<\/th>/);
+  const insertedColumnsWithoutCompletedShift = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 300 }, (_, r) => Array.from({ length: 10 }, (_, c) => r ? `r${r + 1}c${c + 1}` : `c${c + 1}`)) }, ...Array.from({ length: 3 }, () => ({ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A301', rows: Array.from({ length: 660 }, () => Array(200).fill(null)) })), { kind: 'insertColumns', sheet: 'Sheet1', besideColumn: 'E', side: 'left', count: 2 }])]);
+  assert.match(insertedColumnsWithoutCompletedShift, /<td>c4<\/td><td>c5<\/td>/); assert.match(insertedColumnsWithoutCompletedShift, /<th style="width:104px">J<\/th><\/tr>/); assert.doesNotMatch(insertedColumnsWithoutCompletedShift, /<th style="width:104px">K<\/th>/);
+});
+
 test('a Sheet drawn again: the table header row stays on its row when rows are inserted or deleted above it', () => {
   const { _draw } = require('../boards.js'), w = (edits) => ({ op: 'write', i: { payload: { edits } } });
   const inserted = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: [['Item', 'Cost'], ['Rent', 1200]] }, { kind: 'setCellTable', sheet: 'Sheet1', cellTable: { headerRows: '1:1' } }, { kind: 'insertRows', sheet: 'Sheet1', besideRow: 1, side: 'above', count: 1 }])]);
