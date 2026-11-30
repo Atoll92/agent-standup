@@ -227,5 +227,11 @@
  "<b>And Agent Standup now speaks Vietnamese</b>, in the app, in VS Code and in the call: say yes once, and what your agents say is translated and read by natural Vietnamese voices.": "<b>Og Agent Standup taler nu vietnamesisk</b>, i appen, i VS Code og i opkaldet: sig ja én gang, så bliver det, dine agenter siger, oversat og læst op af naturlige vietnamesiske stemmer.",
  "Send the link to my computer": "Send linket til min computer",
  "Agent Standup: watch your AI agents work as a live video call. To install on my computer:": "Agent Standup: se dine AI-agenter arbejde som i et live videoopkald. Til installation på min computer:",
- "Link copied: open it on your computer": "Link kopieret: åbn det på din computer"
+ "Link copied: open it on your computer": "Link kopieret: åbn det på din computer",
+ "New in 1.52": "Nyt i 1.52",
+ "Antigravity CLI sessions join the call": "Sessioner fra Antigravity CLI kommer med i opkaldet",
+ "Sessions of Google’s Antigravity CLI (the <code>agy</code> command) now appear next to your Claude Code, Codex and Mistral Vibe sessions: in the session list, on the board and in the live call. Its commands with their output, the files it changes, its task list and its tokens are all there, and its sub-agents join the call under the role agy gives them.": "Sessioner fra Googles Antigravity CLI (kommandoen <code>agy</code>) vises nu ved siden af dine Claude Code-, Codex- og Mistral Vibe-sessioner: i sessionslisten, på tavlen og i det direkte opkald. Dens kommandoer med deres output, de filer den ændrer, dens opgaveliste og dens tokens er der alle, og dens underagenter kommer med i opkaldet i den rolle, agy giver dem.",
+ "<b>And it tells you when agy needs you:</b> a session whose permission prompt is open shows as “needs you”. Nothing to set up, and as for every other tool, its files are only read.": "<b>Og den siger til, når agy har brug for dig:</b> en session med en åben tilladelsesforespørgsel vises som “har brug for dig”. Intet at sætte op, og som for alle andre værktøjer bliver dens filer kun læst.",
+ "How it works": "Sådan virker det",
+ "A call on an Antigravity CLI session: the lead shares a test run that passes while its sub-agent proofreads the README": "Et opkald om en session i Antigravity CLI: lederen deler en testkørsel, der består, mens dens underagent læser README korrektur"
 }

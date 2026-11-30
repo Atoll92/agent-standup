@@ -227,5 +227,11 @@
  "<b>And Agent Standup now speaks Vietnamese</b>, in the app, in VS Code and in the call: say yes once, and what your agents say is translated and read by natural Vietnamese voices.": "<b>Agent Standup 現在也會說越南語了</b>：應用程式、VS Code 和通話中都支援。只需同意一次，代理說的話就會被翻譯，並由自然的越南語語音朗讀。",
  "Send the link to my computer": "把連結傳到我的電腦",
  "Agent Standup: watch your AI agents work as a live video call. To install on my computer:": "Agent Standup：像即時視訊通話一樣看你的 AI agent 工作。之後在我的電腦上安裝：",
- "Link copied: open it on your computer": "已複製連結：請在你的電腦上開啟"
+ "Link copied: open it on your computer": "已複製連結：請在你的電腦上開啟",
+ "New in 1.52": "1.52 新功能",
+ "Antigravity CLI sessions join the call": "Antigravity CLI 的工作階段加入通話",
+ "Sessions of Google’s Antigravity CLI (the <code>agy</code> command) now appear next to your Claude Code, Codex and Mistral Vibe sessions: in the session list, on the board and in the live call. Its commands with their output, the files it changes, its task list and its tokens are all there, and its sub-agents join the call under the role agy gives them.": "Google 的 Antigravity CLI（<code>agy</code> 指令）的工作階段現在會出現在你的 Claude Code、Codex 和 Mistral Vibe 工作階段旁邊：在工作階段清單、看板和即時通話中。它的指令與輸出、它修改的檔案、任務清單和 token 都看得到，它的子代理也會以 agy 給的角色加入通話。",
+ "<b>And it tells you when agy needs you:</b> a session whose permission prompt is open shows as “needs you”. Nothing to set up, and as for every other tool, its files are only read.": "<b>agy 需要你時也會告訴你：</b>權限提示開著的工作階段會顯示為「需要你」。不用任何設定，而且和其他工具一樣，它的檔案只會被讀取。",
+ "How it works": "運作方式",
+ "A call on an Antigravity CLI session: the lead shares a test run that passes while its sub-agent proofreads the README": "Antigravity CLI 工作階段的通話：主代理分享一次通過的測試，同時它的子代理在校對 README"
 }

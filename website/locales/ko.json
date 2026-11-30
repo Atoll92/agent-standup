@@ -227,5 +227,11 @@
  "<b>And Agent Standup now speaks Vietnamese</b>, in the app, in VS Code and in the call: say yes once, and what your agents say is translated and read by natural Vietnamese voices.": "<b>그리고 Agent Standup이 이제 베트남어를 합니다</b>. 앱에서도, VS Code에서도, 통화에서도요. 한 번만 예라고 하면 에이전트의 말이 번역되어 자연스러운 베트남어 음성으로 읽혀요.",
  "Send the link to my computer": "내 컴퓨터로 링크 보내기",
  "Agent Standup: watch your AI agents work as a live video call. To install on my computer:": "Agent Standup: AI 에이전트가 일하는 모습을 실시간 화상 통화처럼 보세요. 내 컴퓨터에 설치하기:",
- "Link copied: open it on your computer": "링크를 복사했습니다: 컴퓨터에서 열어 주세요"
+ "Link copied: open it on your computer": "링크를 복사했습니다: 컴퓨터에서 열어 주세요",
+ "New in 1.52": "1.52의 새 기능",
+ "Antigravity CLI sessions join the call": "Antigravity CLI 세션도 통화에 참여합니다",
+ "Sessions of Google’s Antigravity CLI (the <code>agy</code> command) now appear next to your Claude Code, Codex and Mistral Vibe sessions: in the session list, on the board and in the live call. Its commands with their output, the files it changes, its task list and its tokens are all there, and its sub-agents join the call under the role agy gives them.": "Google의 Antigravity CLI(<code>agy</code> 명령) 세션이 이제 Claude Code, Codex, Mistral Vibe 세션 옆에 나타납니다. 세션 목록, 보드, 실시간 통화 어디서나요. 명령과 그 출력, 바꾼 파일, 할 일 목록, 토큰이 모두 보이고, 하위 에이전트는 agy가 준 역할로 통화에 들어옵니다.",
+ "<b>And it tells you when agy needs you:</b> a session whose permission prompt is open shows as “needs you”. Nothing to set up, and as for every other tool, its files are only read.": "<b>agy가 나를 기다릴 때도 알려줍니다:</b> 권한 요청이 열려 있는 세션은 “나를 기다려요”로 표시됩니다. 설정할 것은 없고, 다른 모든 도구처럼 그 파일은 읽기만 합니다.",
+ "How it works": "작동 방식",
+ "A call on an Antigravity CLI session: the lead shares a test run that passes while its sub-agent proofreads the README": "Antigravity CLI 세션의 통화: 리드가 통과한 테스트 실행을 화면 공유하는 동안 하위 에이전트가 README를 교정합니다"
 }

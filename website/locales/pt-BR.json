@@ -227,5 +227,11 @@
  "<b>And Agent Standup now speaks Vietnamese</b>, in the app, in VS Code and in the call: say yes once, and what your agents say is translated and read by natural Vietnamese voices.": "<b>E o Agent Standup agora fala vietnamita</b>, no app, no VS Code e na chamada: diga sim uma vez, e o que seus agentes dizem é traduzido e lido por vozes vietnamitas naturais.",
  "Send the link to my computer": "Enviar o link para o meu computador",
  "Agent Standup: watch your AI agents work as a live video call. To install on my computer:": "Agent Standup: veja seus agentes de IA trabalhando como numa chamada de vídeo ao vivo. Para instalar no meu computador:",
- "Link copied: open it on your computer": "Link copiado: abra no seu computador"
+ "Link copied: open it on your computer": "Link copiado: abra no seu computador",
+ "New in 1.52": "Novo na 1.52",
+ "Antigravity CLI sessions join the call": "As sessões do Antigravity CLI entram na chamada",
+ "Sessions of Google’s Antigravity CLI (the <code>agy</code> command) now appear next to your Claude Code, Codex and Mistral Vibe sessions: in the session list, on the board and in the live call. Its commands with their output, the files it changes, its task list and its tokens are all there, and its sub-agents join the call under the role agy gives them.": "As sessões do Antigravity CLI do Google (o comando <code>agy</code>) agora aparecem ao lado das suas sessões do Claude Code, Codex e Mistral Vibe: na lista de sessões, no quadro e na chamada ao vivo. Os comandos com a saída, os arquivos que ele altera, a lista de tarefas e os tokens estão todos lá, e os subagentes entram na chamada com o papel que o agy dá a eles.",
+ "<b>And it tells you when agy needs you:</b> a session whose permission prompt is open shows as “needs you”. Nothing to set up, and as for every other tool, its files are only read.": "<b>E ele avisa quando o agy precisa de você:</b> uma sessão com um pedido de permissão aberto aparece como “precisa de você”. Nada para configurar e, como em todas as outras ferramentas, os arquivos dele só são lidos.",
+ "How it works": "Como funciona",
+ "A call on an Antigravity CLI session: the lead shares a test run that passes while its sub-agent proofreads the README": "Uma chamada sobre uma sessão do Antigravity CLI: o líder compartilha uma execução de testes que passa enquanto o subagente revisa o README"
 }
