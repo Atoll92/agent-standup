@@ -159,6 +159,7 @@ test('a Sheet drawn again: a delete takes away the rows and columns it names, th
 
 test('a Sheet drawn again: an insert grows the drawn rows and columns only when it moves cells inside them', () => {
   const { _draw } = require('../boards.js'), w = (edits) => ({ op: 'write', i: { payload: { edits } } });
+  const filler = (top) => { const rows = Math.floor((_draw.budget - 4000) / 200), out = []; for (let i = 0; i < rows; i += 660) out.push({ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A' + top, rows: Array.from({ length: Math.min(660, rows - i) }, () => Array(200).fill(null)) }); return out; };   // 3,000 cells written and 3,000 to move: 1,000 left, so the replay reaches the insert and the insert runs out
   const insertedBelowLastRow = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, n) => ['r' + (n + 1)]) }, { kind: 'insertRows', sheet: 'Sheet1', besideRow: 15, side: 'below', count: 5 }])]);
   assert.match(insertedBelowLastRow, /<th>15<\/th>/); assert.doesNotMatch(insertedBelowLastRow, /<th>16<\/th>/);
   const insertedPastLastRow = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, n) => ['r' + (n + 1)]) }, { kind: 'insertRows', sheet: 'Sheet1', besideRow: 30, side: 'above', count: 5 }])]);
@@ -166,16 +167,23 @@ test('a Sheet drawn again: an insert grows the drawn rows and columns only when 
   const insertedRightOfLastColumn = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: [Array.from({ length: 10 }, (_, n) => 'c' + (n + 1))] }, { kind: 'insertColumns', sheet: 'Sheet1', besideColumn: 'J', side: 'right', count: 5 }])]);
   assert.match(insertedRightOfLastColumn, /<th style="width:104px">J<\/th><\/tr>/); assert.doesNotMatch(insertedRightOfLastColumn, /<th style="width:104px">K<\/th>/);
   const insertedInsideRows = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, n) => ['r' + (n + 1)]) }, { kind: 'insertRows', sheet: 'Sheet1', besideRow: 5, side: 'above', count: 2 }])]);
-  assert.match(insertedInsideRows, /<th>7<\/th><td>r5<\/td>/); assert.match(insertedInsideRows, /<th>17<\/th>/);
+  assert.match(insertedInsideRows, /<th>7<\/th><td>r5<\/td>/); assert.match(insertedInsideRows, /<th>17<\/th>/); assert.doesNotMatch(insertedInsideRows, /<th>18<\/th>/);
   const insertedInsideColumns = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: [Array.from({ length: 10 }, (_, n) => 'c' + (n + 1))] }, { kind: 'insertColumns', sheet: 'Sheet1', besideColumn: 'E', side: 'left', count: 2 }])]);
-  assert.match(insertedInsideColumns, /<td>c4<\/td><td><\/td><td><\/td><td>c5<\/td>/); assert.match(insertedInsideColumns, /<th style="width:104px">L<\/th><\/tr>/);
+  assert.match(insertedInsideColumns, /<td>c4<\/td><td><\/td><td><\/td><td>c5<\/td>/); assert.match(insertedInsideColumns, /<th style="width:104px">L<\/th><\/tr>/); assert.doesNotMatch(insertedInsideColumns, /<th style="width:104px">M<\/th>/);
   const insertedAtFirstRowAfterExtent = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, n) => ['r' + (n + 1)]) }, { kind: 'insertRows', sheet: 'Sheet1', besideRow: 16, side: 'above', count: 1 }])]);
   assert.match(insertedAtFirstRowAfterExtent, /<th>15<\/th>/); assert.doesNotMatch(insertedAtFirstRowAfterExtent, /<th>16<\/th>/);
   const insertedAtFirstColumnAfterExtent = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: [Array.from({ length: 10 }, (_, n) => 'c' + (n + 1))] }, { kind: 'insertColumns', sheet: 'Sheet1', besideColumn: 'K', side: 'left', count: 1 }])]);
   assert.match(insertedAtFirstColumnAfterExtent, /<th style="width:104px">J<\/th><\/tr>/); assert.doesNotMatch(insertedAtFirstColumnAfterExtent, /<th style="width:104px">K<\/th>/);
-  const insertedWithoutCompletedShift = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, r) => Array.from({ length: 200 }, (_, c) => `r${r + 1}c${c + 1}`)) }, ...Array.from({ length: 3 }, () => ({ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A16', rows: Array.from({ length: 660 }, () => Array(200).fill(null)) })), { kind: 'insertRows', sheet: 'Sheet1', besideRow: 5, side: 'above', count: 2 }])]);
+  const insertedWithoutCompletedShift = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, r) => Array.from({ length: 200 }, (_, c) => `r${r + 1}c${c + 1}`)) }, ...filler(16), { kind: 'insertRows', sheet: 'Sheet1', besideRow: 5, side: 'above', count: 2 }])]);
   assert.match(insertedWithoutCompletedShift, /<th>5<\/th><td>r5c1<\/td>/); assert.match(insertedWithoutCompletedShift, /<th>15<\/th>/); assert.doesNotMatch(insertedWithoutCompletedShift, /<th>16<\/th>/);
-  const insertedColumnsWithoutCompletedShift = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 300 }, (_, r) => Array.from({ length: 10 }, (_, c) => r ? `r${r + 1}c${c + 1}` : `c${c + 1}`)) }, ...Array.from({ length: 3 }, () => ({ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A301', rows: Array.from({ length: 660 }, () => Array(200).fill(null)) })), { kind: 'insertColumns', sheet: 'Sheet1', besideColumn: 'E', side: 'left', count: 2 }])]);
+  const insertedColumnsWithoutCompletedShift = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 300 }, (_, r) => Array.from({ length: 10 }, (_, c) => r ? `r${r + 1}c${c + 1}` : `c${c + 1}`)) }, ...filler(301), { kind: 'insertColumns', sheet: 'Sheet1', besideColumn: 'E', side: 'left', count: 2 }])]);
+  const fifteen = () => ({ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, n) => ['r' + (n + 1)]) });
+  for (const bad of [{ count: -2 }, { count: 0 }, { count: 0.5 }, { besideRow: 0 }, { besideRow: -3 }]) {
+    const drawn = _draw.sheet([w([fifteen(), { kind: 'insertRows', sheet: 'Sheet1', besideRow: 5, side: 'above', count: 2, ...bad }])]);
+    assert.match(drawn, /<th>3<\/th><td>r3<\/td>/, JSON.stringify(bad)); assert.match(drawn, /<th>5<\/th><td>r5<\/td>/, JSON.stringify(bad)); assert.match(drawn, /<th>15<\/th><td>r15<\/td>/, JSON.stringify(bad)); assert.doesNotMatch(drawn, /<th>16<\/th>/, JSON.stringify(bad));
+  }
+  const fractional = _draw.sheet([w([fifteen(), { kind: 'insertRows', sheet: 'Sheet1', besideRow: 5, side: 'above', count: 1.5 }])]);
+  assert.match(fractional, /<th>6<\/th><td>r5<\/td>/); assert.match(fractional, /<th>16<\/th><td>r15<\/td>/); assert.doesNotMatch(fractional, /<th>17<\/th>/);
   assert.match(insertedColumnsWithoutCompletedShift, /<td>c4<\/td><td>c5<\/td>/); assert.match(insertedColumnsWithoutCompletedShift, /<th style="width:104px">J<\/th><\/tr>/); assert.doesNotMatch(insertedColumnsWithoutCompletedShift, /<th style="width:104px">K<\/th>/);
 });
 
