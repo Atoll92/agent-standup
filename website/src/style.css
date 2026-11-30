@@ -37,7 +37,7 @@ nav a:hover, nav button:hover { color: var(--ink) }
 @media (max-width: 440px) { nav .gh { display: none } }   /* a phone: the shop and the languages stay, GitHub is in the footer and the stars line */   /* no room for it in a narrow header, in German or Japanese least of all: the section and the footer keep the link */
 
 .btn { display: inline-flex; align-items: center; gap: 8px; font: 700 16.5px Figtree, system-ui, sans-serif; padding: 13px 22px; border-radius: 99px; text-decoration: none; border: 0; cursor: pointer; transition: transform .12s, background .12s }
-.btn:active { transform: translateY(1px) }
+.btn:active { transform: translateY(1px) } .btn[hidden] { display: none }
 .btn.primary { background: var(--peach); color: #1d1410 } .btn.primary:hover { background: #f0977a }
 .btn.gold { background: var(--gold); color: #1d1410 } .btn.gold:hover { background: #f8cf74 }
 .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line) } .btn.ghost:hover { box-shadow: inset 0 0 0 1.5px var(--dim) }

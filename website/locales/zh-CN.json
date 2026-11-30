@@ -224,5 +224,8 @@
  "The characters of the Grove pack in their places, in a call": "通话中待在各自小天地里的 Grove 角色",
  "The eight characters of the Grove pack, each in its own place": "Grove 角色包的八个角色，各有各的小天地",
  "New in 1.51": "1.51 新功能",
- "<b>And Agent Standup now speaks Vietnamese</b>, in the app, in VS Code and in the call: say yes once, and what your agents say is translated and read by natural Vietnamese voices.": "<b>Agent Standup 现在也会说越南语了</b>：应用、VS Code 和通话中都支持。只需同意一次，智能体说的话就会被翻译，并由自然的越南语语音朗读。"
+ "<b>And Agent Standup now speaks Vietnamese</b>, in the app, in VS Code and in the call: say yes once, and what your agents say is translated and read by natural Vietnamese voices.": "<b>Agent Standup 现在也会说越南语了</b>：应用、VS Code 和通话中都支持。只需同意一次，智能体说的话就会被翻译，并由自然的越南语语音朗读。",
+ "Send the link to my computer": "把链接发到我的电脑",
+ "Agent Standup: watch your AI agents work as a live video call. To install on my computer:": "Agent Standup：像实时视频通话一样看你的 AI agent 工作。之后在我的电脑上安装：",
+ "Link copied: open it on your computer": "链接已复制：请在你的电脑上打开"
 }

@@ -41,15 +41,17 @@
       <h1 data-en="Stop checking<br>on your agents." data-fr="Arrêtez de surveiller<br>vos agents.">Stop checking<br>on your agents.</h1>
       <p class="lead" data-en="Agent Standup turns your Claude Code, Codex and Mistral Vibe sessions into a live team call. One glance shows who is working, stuck or waiting on another agent, and you are called in only when one needs you." data-fr="Agent Standup transforme vos sessions Claude Code, Codex et Mistral Vibe en réunion d’équipe en direct. Un coup d’œil montre qui travaille, qui bloque, qui attend un autre agent, et on ne vous appelle que quand l’un d’eux a besoin de vous.">Agent Standup turns your Claude Code, Codex and Mistral Vibe sessions into a live team call. One glance shows who is working, stuck or waiting on another agent, and you are called in only when one needs you.</p>
       <div class="cta">
+        <button class="btn primary send" type="button" hidden><span data-en="Send the link to my computer" data-fr="M’envoyer le lien sur mon ordinateur">Send the link to my computer</span></button>
         <a class="btn primary" href="https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup" rel="noopener"><span data-en="Install in VS Code" data-fr="Installer dans VS Code">Install in VS Code</span> <small>v__VERSION__</small></a>
         <a class="btn ghost" href="#install" data-en="Other ways to run it" data-fr="Les autres façons">Other ways to run it</a>
       </div>
       <button class="cmd" type="button" data-copy="npx @double_geste/agent-standup@latest --open"><code><i>npx</i> <i>@double_geste/agent-standup</i><i>@latest</i> <i>--open</i></code><span data-en="copy" data-fr="copier">copy</span></button>
+      <span id="shareText" hidden data-en="Agent Standup: watch your AI agents work as a live video call. To install on my computer:" data-fr="Agent Standup : regarder ses agents IA travailler comme dans un appel vidéo. À installer sur mon ordinateur :">Agent Standup: watch your AI agents work as a live video call. To install on my computer:</span><span id="shareDone" hidden data-en="Link copied: open it on your computer" data-fr="Lien copié : ouvrez-le sur votre ordinateur">Link copied: open it on your computer</span>
       <p class="fine" data-en="Free and open source. Runs on your machine, costs no tokens." data-fr="Gratuit et open source. Tourne sur votre machine, ne consomme aucun token.">Free and open source. Runs on your machine, costs no tokens.</p>
     </div>
     <div class="pinned">
       <a class="frame yt" href="https://www.youtube.com/watch?v=nUfxQ_BPOzY" rel="noopener" data-yt="nUfxQ_BPOzY" data-title="AI agents burning you out? Stop babysitting them."><img src="media/promo-video.jpg" width="1280" height="720" alt=""><span data-en="Play the video" data-fr="Lire la vidéo">Play the video</span></a>
-      <div class="watched" hidden><a class="btn primary" href="https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup" rel="noopener"><span data-en="Install in VS Code" data-fr="Installer dans VS Code">Install in VS Code</span> <small>v__VERSION__</small></a><button class="cmd" type="button" data-copy="npx @double_geste/agent-standup@latest --open"><code><i>npx</i> <i>@double_geste/agent-standup</i><i>@latest</i> <i>--open</i></code><span data-en="copy" data-fr="copier">copy</span></button></div>
+      <div class="watched" hidden><button class="btn primary send" type="button" hidden><span data-en="Send the link to my computer" data-fr="M’envoyer le lien sur mon ordinateur">Send the link to my computer</span></button><a class="btn primary" href="https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup" rel="noopener"><span data-en="Install in VS Code" data-fr="Installer dans VS Code">Install in VS Code</span> <small>v__VERSION__</small></a><button class="cmd" type="button" data-copy="npx @double_geste/agent-standup@latest --open"><code><i>npx</i> <i>@double_geste/agent-standup</i><i>@latest</i> <i>--open</i></code><span data-en="copy" data-fr="copier">copy</span></button></div>
       <p class="pin"><span class="new" data-en="New on YouTube" data-fr="Nouveau sur YouTube">New on YouTube</span> <span data-en="<b>AI agents burning you out?</b> The whole idea in 54 seconds, with the real app at work." data-fr="<b>Vos agents IA vous épuisent ?</b> Toute l’idée en 54 secondes, avec la vraie app au travail.">AI agents burning you out? The whole idea in 54 seconds, with the real app at work.</span> <a href="https://www.youtube.com/@Agent_Standup?sub_confirmation=1" rel="noopener" data-en="Subscribe" data-fr="S’abonner">Subscribe</a></p>
     </div>
   </div>
@@ -284,6 +286,17 @@ document.querySelectorAll('[data-copy]').forEach((b) => { b.onclick = async () =
 // the posts about Agent Standup slide by: the row is doubled (the copy hidden from screen readers and the keyboard) so that it loops; not for a visitor who asks for less motion
 const wall = document.querySelector('.wall');
 if (wall && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const track = wall.firstElementChild, copy = track.firstElementChild.cloneNode(true); copy.setAttribute('aria-hidden', 'true'); copy.inert = true; track.appendChild(copy); wall.style.setProperty('--n', copy.children.length); wall.classList.add('moving'); }
+// On a phone, where nothing can be installed, the first button sends the page's link to the visitor's own computer through the phone's share sheet (Messages, Zalo, Messenger, email…),
+// or copies it where there is none. The site sends nothing itself; the click is counted like the others ("Send to computer", with share, copy, cancel or failed).
+if (matchMedia('(pointer: coarse)').matches && !matchMedia('(hover: hover)').matches) document.querySelectorAll('button.send').forEach((b) => {
+  b.hidden = false; const inst = b.parentElement.querySelector('a.btn.primary'); if (inst) inst.classList.replace('primary', 'ghost');
+  b.onclick = async () => {
+    const url = location.origin + location.pathname, label = b.firstElementChild; let how = 'share';
+    try { if (navigator.share) await navigator.share({ title: document.title, text: document.getElementById('shareText').textContent, url }); else { how = 'copy'; await navigator.clipboard.writeText(url); label.textContent = document.getElementById('shareDone').textContent; } }
+    catch (err) { if (err && err.name === 'AbortError') how = 'cancel'; else { how = 'failed'; label.textContent = url.replace(/^https:\/\//, ''); } }
+    try { if (window.va) window.va('event', { name: 'Send to computer', data: { where: b.closest('.watched') ? 'after video' : 'hero', what: how } }); } catch {}
+  };
+});
 // The YouTube video is a picture and a link until it is clicked: only then is the player, and so anything from YouTube, loaded (see PRIVACY.md).
 // Without this script, or with a click that asks for a new tab, the link opens the video on YouTube.
 document.querySelectorAll('a[data-yt]').forEach((a) => { a.onclick = (e) => {

@@ -224,5 +224,8 @@
  "The characters of the Grove pack in their places, in a call": "통화 중 자기 공간에 있는 Grove 팩 캐릭터들",
  "The eight characters of the Grove pack, each in its own place": "저마다 자기 공간에 있는 Grove 팩의 여덟 캐릭터",
  "New in 1.51": "1.51의 새 기능",
- "<b>And Agent Standup now speaks Vietnamese</b>, in the app, in VS Code and in the call: say yes once, and what your agents say is translated and read by natural Vietnamese voices.": "<b>그리고 Agent Standup이 이제 베트남어를 합니다</b>. 앱에서도, VS Code에서도, 통화에서도요. 한 번만 예라고 하면 에이전트의 말이 번역되어 자연스러운 베트남어 음성으로 읽혀요."
+ "<b>And Agent Standup now speaks Vietnamese</b>, in the app, in VS Code and in the call: say yes once, and what your agents say is translated and read by natural Vietnamese voices.": "<b>그리고 Agent Standup이 이제 베트남어를 합니다</b>. 앱에서도, VS Code에서도, 통화에서도요. 한 번만 예라고 하면 에이전트의 말이 번역되어 자연스러운 베트남어 음성으로 읽혀요.",
+ "Send the link to my computer": "내 컴퓨터로 링크 보내기",
+ "Agent Standup: watch your AI agents work as a live video call. To install on my computer:": "Agent Standup: AI 에이전트가 일하는 모습을 실시간 화상 통화처럼 보세요. 내 컴퓨터에 설치하기:",
+ "Link copied: open it on your computer": "링크를 복사했습니다: 컴퓨터에서 열어 주세요"
 }

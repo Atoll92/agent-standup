@@ -73,6 +73,9 @@ home = supporters.fill(home, backers).replace(/__VERSION__/g, version).replace(/
 // English and French come from the page (data-en / data-fr), the others from website/locales/<code>.json (see scripts/site-locales.js); a missing text stays in English.
 const locales = load('website');
 const pick = "(ls) => { for (const l of ls) { const s = String(l).toLowerCase(), b = s.split('-')[0]; if (b === 'zh') return /hant|tw|hk|mo/.test(s) ? 'zh-TW' : 'zh-CN'; if (b === 'pt') return 'pt-BR'; if (['en', 'fr', 'es', 'de', 'da', 'ja', 'ko', 'pl', 'vi'].includes(b)) return b; } return 'en'; }";
+// The price in the visitor's own money, beside the 2 € of a shop page (<!--LOCALPRICE-->). Stripe charges euros and the card's bank converts, so it is only "about".
+// Rounded from the rates of 30 November 2026 (open.er-api.com), updated by hand. French and German readers pay in euros: nothing shown.
+const LOCAL_PRICE = { en: '≈ US$2.20', es: '≈ US$2.20', 'zh-TW': '≈ NT$72', 'zh-CN': '≈ ¥15', da: '≈ 15 kr.', 'pt-BR': '≈ R$ 12', ja: '≈ 350円', ko: '≈ 2,900원', pl: '≈ 9 zł', vi: '≈ 56.000 ₫' };
 // slug: '' for the home page, whose links are relative, or 'shop/' for the shop, whose links all start with /
 function languages(source, slug) {
 for (const [code, name, label, htmlLang, dir] of LANGS) {
@@ -88,7 +91,7 @@ for (const [code, name, label, htmlLang, dir] of LANGS) {
     .replace(/\{\{([^{}]+)\}\}/g, (m, en) => esc(t(en)))
     .replace(/\b(href|src|poster)=(["'])(?!https?:|#|\/|mailto:|data:|__PAGE__|\.\/["']|shop\/)/g, (m, attr, q) => (slug ? m : `${attr}=${q}${up}`))   // a language page is one folder down; its shop is beside it (/fr/shop/)
     .replace('<html lang="en">', `<html lang="${htmlLang}">`).replace(/__PAGE__/g, site + dir + slug).replace(/__HOME__/g, '/' + dir)
-    .replace('<!--HREFLANG-->', alternates).replace('<!--REDIRECT-->\n', redirect ? redirect + '\n' : '').replace('<!--LANGS-->', menu)
+    .replace('<!--LOCALPRICE-->', LOCAL_PRICE[code] ? `<span class="local">${LOCAL_PRICE[code]}</span>` : '').replace('<!--HREFLANG-->', alternates).replace('<!--REDIRECT-->\n', redirect ? redirect + '\n' : '').replace('<!--LANGS-->', menu)
     .replace('__COPY__', () => JSON.stringify(COPY.map(([en, fr]) => t(en, fr))))
     .replace(/\{people\}/g, people).replace(/\{coffees\}/g, coffees).replace(/\{stars\}/g, stars));
 }
