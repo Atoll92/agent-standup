@@ -250,7 +250,7 @@ function call(r) {
     if (d && (d.text || d.thinking)) { d.walAt = w.mtimeMs; const was = kept.get(id); if (was && was.idx === d.idx) d.said = was.said; kept.delete(id); if (kept.size > 300) kept.delete(kept.keys().next().value); kept.set(id, d); return d; }
     const k = kept.get(id); return k && k.said ? Object.assign(k, { gone: true }) : null;   // done, or stopped, before the transcript has it: what was said stays said, under its key, until the step is written down (a line that vanished would make the call load again and read it twice)
   };
-  const lead = build(steps(r.file), 'main', r.id, writing(r.id)), forget = (id, b) => { const k = kept.get(id); if (k && (b.idxs.has(k.idx) || b.last >= k.idx + 50)) kept.delete(id); }; forget(r.id, lead); const sv = s && s.get(r.id), out = [];   // forget: a kept answer written down at last (or long gone by)
+  const lead = build(steps(r.file), 'main', r.id, writing(r.id)), forget = (id, b) => { const k = kept.get(id); if (k && b.idxs.has(k.idx)) kept.delete(id); }; forget(r.id, lead); const sv = s && s.get(r.id), out = [];   // forget: a kept answer written down at last. One agy dropped stays said until the server restarts (a line that vanished would make an open call load again)
   const leadIdle = !!sv && sv.status === 'idle' && !sv.busy;
   for (const k of kids) {
     const kr = row(k.id); if (!kr) continue;

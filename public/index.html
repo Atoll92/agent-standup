@@ -2145,7 +2145,7 @@ function shareMsg(g) {
   if (S.msg && S.msg.ev === g) { if (!msgOn('main')) return; }   // already up (it grew, or is done): drawn again, whatever its length · the lead has done something since: that has the screen now
   else {
     if (!g.part && !big) return; const w = S.present === 'main' ? $('#present .pwin').className : '';
-    if (!g.part && (/\b(web|browser|bglive)\b/.test(w) || S.artPin || (S.live && buf.some((e) => e.bg && !e.bgDone)))) return;   // a page it just published, its browser, or a command still writing in the background: those stay on screen
+    if (!g.part && (/\b(web|browser|bglive)\b/.test(w) || S.artPin || (S.live && buf.slice(-10).some((e) => e.bg && !e.bgDone && e.bgOut && !e.bgOut.done)))) return;   // a page it just published, its browser, or a command whose output the call is streaming: those stay on screen
     S.msg = { ev: g, tip, at: Date.now() };
   }
   if (S.present === 'main') { renderPresent(); armPresent(); } else showPresent('main');
