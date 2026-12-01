@@ -178,7 +178,8 @@
   .ptst.flash.ok { animation:tflashok 1.1s ease-out } .ptst.flash.bad { animation:tflashbad 1.1s ease-out } @keyframes tflashok { 0% { background:rgba(63,185,80,.45) } } @keyframes tflashbad { 0% { background:rgba(248,81,73,.45) } }
   .ptr { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 18px; margin-bottom:10px } .prun { align-self:center; padding:1px 8px; border-radius:6px; background:#262a3a; color:#9aa0b4; font:11.5px ui-monospace,Menlo,monospace } .pc { color:#9aa0b4; white-space:nowrap } .pc b { font-size:26px; line-height:1; margin-right:3px } .pc.ok b { color:#3fb950 } .pc.bad b { color:#f85149 } .pc.zero b { color:#4b5069 } .pc.skip b { color:#8b95b0 }
   .ptst .pbar2 { height:8px } .pfail { margin:10px 0 0; padding:0; list-style:none; font:12px/1.5 ui-monospace,Menlo,monospace; color:#ff7b72 } .pfail li { white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .pfail .dim { color:#6b7089 }
-  .pwin.search, .pwin.fetch, .pwin.plan { flex-basis:1000px } .pwin.search #pbody, .pwin.fetch #pbody, .pwin.plan #pbody { display:flex; flex-direction:column; padding:0; font:13px/1.5 -apple-system,system-ui,sans-serif }
+  .pwin.search, .pwin.fetch, .pwin.plan, .pwin.msg { flex-basis:1000px } .pwin.search #pbody, .pwin.fetch #pbody, .pwin.plan #pbody, .pwin.msg #pbody { display:flex; flex-direction:column; padding:0; font:13px/1.5 -apple-system,system-ui,sans-serif }
+  .pwin.msg .ppage { background:#fbfbf8 } .pdoc .pwr { color:#8c959f; margin:0 }
   .ppage { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; background:#fff; color:#1f2328 } .pwin.plan .ppage { background:#f7f6f2 } .psq { color:#d6dae6 } .pnn b.ok { color:#3fb950 } .pnn b.bad { color:#f85149 }
   .psr { padding:10px 18px 24px } .sr { padding:5px 0; max-width:660px } .sr em { display:block; font-style:normal; font-size:11.5px; color:#1a7f37; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .sr b { display:block; font-weight:500; font-size:15px; color:#1a0dab; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .pwait { padding:26px; text-align:center; color:#57606a } .pwait .spin { border-color:#57606a; border-top-color:transparent }
@@ -1932,6 +1933,7 @@ function termModel(id) {
   if (last && last.k === 'browser') return browserModel(buf, last, id);
   if (last && last.k === 'upic') return { view: 'image', title: `${nameOf('user')} — ${last.img} 🖼`, imgs: Array.from({ length: Math.min(last.img, 3) }, (_, n) => mediaUrl('user', last.id, n)), more: last.img - 3, lines, stat: last.say };   // the pictures you pasted in your message, shared from your own camera
   if (last && last.k === 'plan' && String((last.tool.d && last.tool.d.text) || '').trim()) return planModel(last, id);   /* a plan with no text: the terminal, not a blank page */
+  if (last && last.k === 'msg') return msgModel(last, id);   // a long answer, as a page (shareMsg)
   const sv = last && screenModel(buf, last, id);   // a board, a page, a test run or a diff takes the place of a picture once its first seconds are over
   const streams = S.live && !S.demo && pic && buf.slice(buf.indexOf(pic) + 1).some((e) => e.bg && !e.bgDone);   /* a command started after the picture still writes in the background: its live output takes the screen */
   if (pic && !streams && (fresh || (!sv && buf.length - buf.indexOf(pic) <= 4 && (pic === last || !/^(edit|write|read)$/.test(last.k))))) return { view: 'image', title: pic.k === 'read' ? base(pic.tool.d.file) : pic.tool.name.split('__').pop(), imgs: Array.from({ length: Math.min(pic.img, 3) }, (_, n) => mediaUrl(id, pic.id, n)), more: pic.img - 3, lines, stat: statOf(last, id) };
@@ -1949,6 +1951,7 @@ function termModel(id) {
   }
   let live = false, liveE = null; const now = performance.now();
   for (const e of buf.slice(-10)) {
+    if (e.k === 'msg') continue;   // an answer shown as a page is no command
     const d = e.tool.d || {}, git = e.k === 'cmd' && /\bgit\s+(diff|show|log\s+-p)\b/.test(d.text || ''), out = (n) => { if (e.out == null) return; const r = e.out.split('\n'), k = Math.min(n, revealed(e, r.length, now)); r.slice(0, k).forEach((t) => lines.push({ c: e.err ? 'err' : git ? gitClass(t) : 'out', t })); if (k < Math.min(n, r.length)) return; if (r.length > n) lines.push(more(r.length - n)); };   // git diff / git show: its + − @@ lines in colour
     if (e.k === 'cmd') { const c = d.text.split('\n').slice(0, 3).join('\n'), ty = typed(e, c, now); lines.push({ c: 'cmd', t: ty, typing: ty.length < c.length }); if (ty.length < c.length) continue; if (d.note) lines.push({ c: 'dim', t: '# ' + d.note }); if (!(e.bg && e.bgOut)) out(git ? 30 : 12);   /* in the background: its own output takes the place of Claude Code's 'running in background' notice */ if (e.end == null) lines.push({ c: 'run', t: L('en cours…', 'running…') }); }
     else { lines.push({ c: 'tool', t: `${e.tool.name}(${e.k === 'read' || e.k === 'edit' || e.k === 'write' ? base(d.file) : (e.tool.arg || '').slice(-70)})` }); if (e.k === 'grep' || e.k === 'glob' || e.k === 'web') out(6); if (e.end == null && e.k !== 'todo' && e.k !== 'task') lines.push({ c: 'run', t: '…' }); }
@@ -1984,6 +1987,10 @@ function boardModel(id, last) {
   const td = S.todos[id], n = td.filter((x) => x.s === 'completed').length, cur = td.find((x) => x.s === 'in_progress');
   const html = `<div class="pbd"><h4><span>${esc(L('Tâches', 'Tasks'))}</span><b>${n}/${td.length}</b><span class="pbar2"><i class="ok" style="width:${(n / td.length * 100).toFixed(1)}%"></i></span></h4>` + td.map((x, i) => `<div class="bt ${esc(x.s)}" data-k="${i}|${esc(x.c.slice(0, 60))}"><i>${x.s === 'completed' ? '✓' : x.s === 'in_progress' ? '◐' : '○'}</i><span>${esc(x.c)}${x.s === 'in_progress' && x.a ? `<em>${esc(x.a)}…</em>` : ''}</span></div>`).join('') + '</div>';
   return { view: 'board', title: `${L('Tâches', 'Tasks')} — ${nameOf(id)}`, html, key: 'board|' + prefs.lang + '|' + td.map((x) => x.s + ' ' + x.c + ' ' + (x.a || '')).join('\n'), lines: td.map((x) => ({ c: x.s === 'completed' ? 'dim' : x.s === 'in_progress' ? 'run' : 'out', t: (x.s === 'completed' ? '✓ ' : x.s === 'in_progress' ? '◐ ' : '○ ') + x.c })), stat: cur ? '◐ ' + (cur.a || cur.c) : statOf(last, id), shape: td.length > 6 ? 'pic' : '' };
+}
+function msgModel(e, id) {   // the lead's long answer, as a page; one still being written (an Antigravity answer, read as it comes) grows, the window following its last lines
+  const g = e.ev, t = String(g.text || ''), w = plain(t).split(' ').filter(Boolean).length;
+  return { view: 'msg', title: `${nameOf(id)} — ${L('Sa réponse', 'The answer')}`, html: `<div class="ppage"><article class="pdoc">${mdLite(t)}${g.part ? '<p class="pwr">▍</p>' : ''}</article></div>`, key: 'msg|' + g.k + '|' + t.length + '|' + (g.part ? 1 : 0) + '|' + prefs.lang, lines: t.split('\n').slice(0, 40).map((x) => ({ c: 'out', t: x })), stat: (g.part ? '✍ ' + L('Écrit sa réponse…', 'Writing the answer…') : '💬 ' + L('Sa réponse', 'The answer')) + ' · ' + L('{0} mots', '{0} words').replace('{0}', w), shape: 'pic', follow: !!g.part, badge: `💬 ${nameOf(id)} ${L('partage sa réponse', 'is sharing the answer')}` };
 }
 function planModel(e, id) {
   const t = String((e.tool.d || {}).text || ''), h = (t.match(/^#{1,3}\s+(.+)$/m) || [])[1];
@@ -2071,11 +2078,13 @@ function renderPresent(tick) {   // tick: a frame of the progressive reveal, the
   $('#ptitle').textContent = m.view === 'term' ? `${p.name} — zsh — 96×24` : m.title;
   const pb = $('#pbody'), shown = m.html != null ? m.key : m.view === 'image' ? m.imgs.join(' ') : m.view === 'web' ? m.key : m.view === 'browser' ? 'browser' : '', fresh = pb.dataset.img !== shown; pb.dataset.art = m.view === 'web' ? m.a.url : '';
   let same = false, tail = true;   /* same: the window already shows exactly this (a reveal frame with nothing new) · tail: you had not scrolled up */
+  const og = m.view === 'msg' && fresh ? pb.querySelector('.ppage') : null, ogSame = !!og && String(pb.dataset.img || '').split('|')[1] === String(m.key).split('|')[1], ogTop = og ? og.scrollTop : 0, ogTail = !og || og.scrollHeight - og.scrollTop - og.clientHeight < 60;   /* the same answer drawn again with more text */
   if (shown) { pb.dataset.h = ''; if (fresh) pb.innerHTML = m.html != null ? m.html : m.view === 'web' ? artHtml(m) : m.view === 'browser' ? BROWSER_HTML : m.imgs.map((u) => `<img src="${esc(u)}" alt="">`).join('') + (m.more > 0 ? `<span class="pmore">+${m.more}</span>` : ''); }   // the same pictures are left in place: redrawing them would make them blink
   else { const h = (m.view === 'editor' ? `<div class="ptab"><span>${esc(m.tab.file)}</span>${m.tab.more ? `<em class="pmf">${esc(m.tab.more)}</em>` : ''}<em>${esc(m.tab.path)}</em></div>` : '') + m.lines.map((l) => lineHtml(l, m.view)).join('') + (m.view === 'term' ? '<div class="tl"><span class="ps">❯</span> <span class="cursor"></span></div>' : ''); same = pb.dataset.h === h; if (!same) { tail = pb.scrollHeight - pb.scrollTop - pb.clientHeight < 48; pb.innerHTML = h; pb.dataset.h = h; } }
   if (m.view === 'browser') paintBrowser(pb, m);
   if (m.view === 'board' && fresh) checkOff(pb, id);
   pb.dataset.img = shown; if (!same && (m.html == null || fresh)) { const cur = m.view === 'board' && pb.querySelector('.bt.in_progress'); pb.scrollTop = m.view === 'term' ? (tail || fresh ? pb.scrollHeight : pb.scrollTop) : cur ? Math.max(0, cur.offsetTop - (pb.clientHeight - (parseFloat($('#present').style.getPropertyValue('--camy')) || 0)) / 2) : 0; } $('#pstat').textContent = m.stat; if (m.view === 'web') fitArt();   // a board, a plan or a page keeps where you scrolled it until it changes
+  if (m.view === 'msg' && fresh) { const pg = pb.querySelector('.ppage'); if (pg) pg.scrollTop = m.follow && (ogTail || !ogSame) ? pg.scrollHeight : ogSame ? ogTop : 0; }   /* while it is written: its newest lines, unless you scrolled up to read */
   const td = S.todos[id], el = $('#ptodo'), tk = m.view !== 'web' && m.view !== 'board' && td && td.length ? prefs.lang + '\n' + td.map((x) => x.s + ' ' + x.c).join('\n') : ''; el.style.display = tk ? '' : 'none'; $('#present').classList.toggle('has-todo', !!tk);
   if (tk && el.dataset.k !== tk) {   // redrawn only when it changes, so it stays where you scrolled it; the task in progress is brought into view
     el.innerHTML = `<h5>${L('Tâches', 'Tasks')} · ${td.filter((x) => x.s === 'completed').length}/${td.length}</h5>` + td.map((x) => `<div class="td ${x.s}"><i>${x.s === 'completed' ? '☑' : x.s === 'in_progress' ? '◐' : '☐'}</i>${esc(x.c)}</div>`).join('');
@@ -2110,7 +2119,7 @@ function checkOff(pb, id) {   // a task that has just been done is ticked off be
 }
 function armPresent() {   // stays up while a command is still running, then ~4 s after the last action (~9 s when it shows a picture, ~20 s for the page of an artifact; a pinned page stays until it is closed)
   clearTimeout(presentTimer); if (S.hold || S.artPin) return;
-  presentTimer = setTimeout(() => { if (S.present && S.run[S.present] && S.playing) armPresent(); else hidePresent(); }, ($('#present .pwin').classList.contains('web') ? 20000 : $('#present').classList.contains('pic') ? 9000 : 4200) / Math.max(1, spd() / 1.2));
+  presentTimer = setTimeout(() => { if (S.present && ((S.run[S.present] && S.playing) || msgHeld())) armPresent(); else hidePresent(); }, ($('#present .pwin').classList.contains('web') || $('#present .pwin').classList.contains('msg') ? 20000 : $('#present').classList.contains('pic') ? 9000 : 4200) / Math.max(1, spd() / 1.2));
 }
 function showPresent(id, keep) {   // keep: the whole document that is being shown (see shareWhole); anything else the agent does takes its place
   if (!keep) S.artWhole = null; if (S.artPin || S.boost > 1 || (S.speakers.size && !S.speakers.has(id))) return;   // a page you pinned stays up · catching up, or someone else has the floor
@@ -2128,6 +2137,16 @@ function showYourPics(g) {
   if (!buf.some((x) => x.id === g.iid)) { buf.push({ k: 'upic', id: g.iid, ts: g.ts, tool: { name: nameOf('user'), d: {} }, out: '', err: false, end: g.ts, img: Math.min(+g.img, 9), picAt: performance.now(), say: plain(String(g.text || '')).slice(0, 160) }); if (buf.length > 10) buf.shift(); }
   S.youUntil = 0; showPresent('user'); if (S.present === 'user') S.youUntil = performance.now() + 8000 / Math.max(1, spd());
 }
+// The lead's long answer (a summary with headings, a report): on the shared screen as a page while it is read, and as it is written when the tool lets the call see that (Antigravity: e.part)
+const LONG_MSG = 900;
+function shareMsg(g) {
+  if (!g || g.kind !== 'say' || g.agent !== 'main' || S.boost > 1) return; const t = String(g.text || ''); if (!g.part && t.length < LONG_MSG && (t.match(/^#{1,4}\s/gm) || []).length < 2) return;
+  const buf = (S.term.main = S.term.main || []); let e = buf.find((x) => x.k === 'msg' && x.ev === g);
+  if (!e) { e = { k: 'msg', id: 'msg:' + g.k, ev: g, ts: g.ts, end: g.ts, tool: { name: nameOf('main'), d: {} }, out: '', err: false }; buf.push(e); if (buf.length > 80) buf.shift(); }
+  else if (buf[buf.length - 1] !== e) return;   // the lead has done something since: that has the screen now
+  if (S.present === 'main') { renderPresent(); armPresent(); } else showPresent('main');
+}
+const msgHeld = () => { const l = S.present && (S.term[S.present] || []).slice(-1)[0]; return !!l && l.k === 'msg' && (!!l.ev.part || S.speakers.has(S.present)); };   // up while it is written or read out
 // A command that went on in the background (run_in_background, Monitor): while its agent's terminal is on screen, live, what it writes is read every second from the server (GET /api/taskout, the file Claude Code writes it to on this computer), until it ends
 let taskPollBusy = false;
 setInterval(async () => {
@@ -3252,7 +3271,7 @@ async function run(i) {
     const playOne = (g) => {
       applyStatus(g); if (g.end) paintStates(); g._as = g.kind; if (g.agent === 'user') S.owed = true; else if (g.agent === 'main') S.owed = false;   // your order waits for a word from the lead
       const label = g.kind === 'order' ? `${L('pour', 'to')} ${nameOf(g.to)}` : g.kind === 'report' ? `${L('rapport à', 'report to')} ${nameOf(g.to)}` : '', line = talkLine(g);
-      startTalk(g.agent, line, label); if (g.kind === 'user' && g.img > 0 && g.iid) showYourPics(g);
+      startTalk(g.agent, line, label); if (g.kind === 'user' && g.img > 0 && g.iid) showYourPics(g); if (g.kind === 'say') shareMsg(g);
       if (g.kind === 'order') { S.status[g.to] = 'working'; AUD.join(); setTimeout(() => { paintStatus(); fly(g.agent, g.to, '📨'); popTile(g.to); }, 30); }
       if (g.kind === 'report') { AUD.ding(); setTimeout(() => { fly(g.agent, g.to, '✅'); popTile(g.agent); }, 30); }
       const said = clipSpeech(line, S.pace); if (g.agent === 'main' && g.kind === 'say') { const full = plain(g.text), key = said.replace(/…$/, '').trim().slice(-30), pos = key ? full.indexOf(key) : -1, n = pos >= 0 ? pos + key.length : said.length; S.mainSaid = { ev: g, said: n, full: n >= full.length - 5 }; }
@@ -3345,6 +3364,7 @@ function liveStart() {
 function amend(e, was) {   // the server corrected an event the call already has: another tool call in the same message, a last line that turns out to be a report, the mark that closes the lead's turn
   const i = S.events.indexOf(e), row = $(`#log .row[data-i="${i}"]`); if (row) row.outerHTML = logRow(i);
   if (e.end) S.sawEnd = true; if (S.locked || S.recomputing || !S.live) return; const past = i < S.pos;   // at the door everything is worked out again on Join
+  if (e.kind === 'say' && (e._as || past)) shareMsg(e);   // an answer still being written has grown (or is done): the page on the screen follows it
   if (e.kind === 'tools') { const done = e._n != null ? e._n : past ? was.n : null; if (done != null && e.tools.length > done) { const more = { ...e, tools: e.tools.slice(done) }; e._n = e.tools.length; applyStatus(more); tickTools(more); noteFiles(more); } }
   if (e.kind === 'report' && was.kind === 'say' && (e._as === 'say' || past)) {   // it was read as an ordinary line: the report still counts (the agent is done, a ding, perhaps a word of thanks), without reading it again
     applyStatus(e); AUD.ding(); fly(e.agent, e.to, '✅'); popTile(e.agent); if (e._as === 'say') { e._as = 'report'; S.late.push(e); }
@@ -3367,7 +3387,7 @@ setInterval(async () => {
     S.soon = d.agents.filter((x) => !S.agents[x.id]); for (const a of byBorn(S.soon)) { S.agents[a.id] = persona(twinOf(a)); addTile(S.agents[a.id]); } S.soon = null;   // several new at once: named in the order they started, as a reload names them
     const from = S.events.length, fresh = [], changed = [];   // the session is not written in order: what is new goes at the end (the order the call got it in), what the server corrected is corrected in place
     for (const e of d.events) { const old = S.byK.get(e.k); if (old && old.tools && e.tools) e.tools = e.tools.map((t, j) => (old.tools[j] && old.tools[j].id === t.id ? Object.assign(old.tools[j], t) : t));   /* a call sent again (its plan named by the answer): the same object, which the shared screen holds */
-      if (old) { changed.push([old, { kind: old.kind, n: old.tools ? old.tools.length : 0, end: old.end }]); Object.assign(old, e); } else { S.byK.set(e.k, e); fresh.push(e); } }
+      if (old) { changed.push([old, { kind: old.kind, n: old.tools ? old.tools.length : 0, end: old.end }]); if (old.part && !e.part) delete old.part; Object.assign(old, e); }   /* part: an answer that was still being written, now whole */ else { S.byK.set(e.k, e); fresh.push(e); } }
     if (fresh.some((e) => e.end)) S.sawEnd = true;
     if (fresh.length) { S.events = S.events.concat(fresh); stampT(from); $('#seek').max = S.events.length - 1; trNew(from); warmTTS(from); renderLog(false); }
     if (S.playing && !S.recomputing) for (const e of fresh) if (e.kind === 'order' && !S.status[e.to]) { S.status[e.to] = 'working'; S.orderTs[e.to] = e.ts || 0; S.gone.delete(e.to); }   // a new sub-agent shows up now, while the previous line is still being read

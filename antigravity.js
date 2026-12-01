@@ -9,7 +9,9 @@
 // - conversation_summaries.db (SQLite): per conversation its title, folder (workspace_uris), run status (CASCADE_RUN_STATUS_RUNNING or _IDLE), not_fully_idle (a command
 //   in the background or a sub-agent still at work) and parent_conversation_id. conversations/<id>.db: the steps again, each with a status number, 9 while a permission
 //   prompt waits on the person (then 3, done; 2 is running). Both are read with Node's own node:sqlite (22.13 and later: VS Code, the desktop app), and never in a way that
-//   writes: read-only while agy has the file open, as a file that does not change when it does not. Without node:sqlite every session is still shown, from its transcript,
+//   writes: read-only while agy has the file open, as a file that does not change when it does not. While agy writes an answer, its step is in conversations/<id>.db only
+//   (step_type 15, status 8), its step_payload (protobuf) growing every few hundred milliseconds: field 20 holds the answer so far (20.1) and the reasoning (20.3), field 5.1
+//   the time it started. The transcript gets the step once it is done. draft() reads it, so the call shows the answer as it is written. Without node:sqlite every session is still shown, from its transcript,
 //   with a guessed state, and the folder it was started in from cache/last_conversations.json (the last session of each folder only).
 // All Antigravity sessions are listed under one made-up project, PROJ, like Codex and Vibe ones.
 const fs = require('fs'), os = require('os'), path = require('path'), url = require('url');
@@ -81,6 +83,26 @@ function waitsOnYou(id) {
   const rows = query(f, 'select status from steps order by idx desc limit 12'), v = rows ? rows.some((r) => Number(r.status) === 9) : null;
   if (waitMemo.size > 300) waitMemo.delete(waitMemo.keys().next().value); waitMemo.set(id, { sig, v }); return v;
 }
+
+// ---- the answer agy is writing (see the top): read from its step in conversations/<id>.db, as protobuf. Numbers and length-delimited fields are kept (bytes as Buffers).
+function fields(b) {   // field number → its values (numbers, Buffers); null when the bytes are not a message
+  const out = new Map(); let i = 0; const vint = () => { let v = 0, m = 1; for (;;) { if (i >= b.length) throw 0; const x = b[i++]; v += (x & 0x7f) * m; if (!(x & 0x80)) return v; m *= 128; if (m > 2 ** 56) throw 0; } };
+  try { while (i < b.length) { const k = vint(), f = Math.floor(k / 8), w = k % 8; if (!f) return null; const add = (v) => { if (!out.has(f)) out.set(f, []); out.get(f).push(v); }; if (w === 0) add(vint()); else if (w === 1) i += 8; else if (w === 5) i += 4; else if (w === 2) { const n = vint(); if (i + n > b.length) return null; add(b.subarray(i, i + n)); i += n; } else return null; } } catch { return null; }
+  return i === b.length ? out : null;
+}
+const one = (m, f) => (m && m.get(f) ? m.get(f)[0] : null), buf = (m, f) => { const v = one(m, f); return Buffer.isBuffer(v) ? v : null; };
+const draftMemo = new Map();   // id → { sig, v }
+function draft(id) {   // { idx, ts, text, thinking } of the answer being written, or null
+  const h = home(); if (!h || !SAFE.test(String(id))) return null; const f = path.join(h, 'conversations', id + '.db'); if (!stat(f + '-wal')) return null;   // no -wal: no agy has the conversation open, nothing is being written
+  const sig = dbSig(f), hit = draftMemo.get(id); if (hit && hit.sig === sig) return hit.v;
+  let v = null; const rows = query(f, 'select idx, step_payload p from steps where step_type = 15 and status = 8 order by idx desc limit 1');
+  if (rows && rows[0] && rows[0].p) {
+    const top = fields(Buffer.from(rows[0].p)), pr = buf(top, 20) && fields(buf(top, 20)), meta = buf(top, 5) && fields(buf(top, 5)), at = buf(meta, 1) && fields(buf(meta, 1)), t = (b) => (b ? b.toString('utf8') : '');
+    if (pr) v = { idx: Number(rows[0].idx), ts: typeof one(at, 1) === 'number' ? one(at, 1) * 1000 : 0, text: t(buf(pr, 1)) || t(buf(pr, 8)), thinking: t(buf(pr, 3)) };
+  }
+  if (draftMemo.size > 300) draftMemo.delete(draftMemo.keys().next().value); draftMemo.set(id, { sig, v }); return v;
+}
+const upTo = (t) => { const k = t.lastIndexOf('\n\n'); return k > 0 ? t.slice(0, k).trimEnd() : ''; };   // what is written so far, to the end of its last whole paragraph: the voice never reads half a sentence
 
 // ---- the sub-agents a conversation started (brain/<id>/.system_generated/subagents/*.json)
 const kidMemo = new Map();   // folder → { sig, list }
@@ -178,13 +200,13 @@ function outcome(s) {
   if (code != null && code !== 0) text = 'Exit code ' + code + '\n' + text;
   return { start, end, err, out: text.trimEnd(), bg: s.status === 'RUNNING' && /^Tool is running as a background task/.test(text) };
 }
-// One conversation's steps → the events of one agent of the call. me: this conversation's id; lead: its lead's id, for a sub-agent.
-function build(stepsList, agent, me) {
+// One conversation's steps → the events of one agent of the call. me: this conversation's id; dr: the answer agy is writing in it (draft()), if any.
+function build(stepsList, agent, me, dr) {
   const { toolLabel, clip, resultMax } = helpers, st = { agent, raw: [], toolName: {}, msgUsage: new Map(), lastTs: 0 }, pending = [], spawns = new Map(), orders = new Map();
-  let th = '', n = 0; const push = (e) => { e.k = agent + ':' + n++; st.raw.push(e); if (e.ts > st.lastTs) st.lastTs = e.ts; return e; }, take = () => { const t = th; th = ''; return t ? { th: t } : {}; };
+  let th = '', n = 0, last = -1; const push = (e) => { e.k = agent + ':' + n++; st.raw.push(e); if (e.ts > st.lastTs) st.lastTs = e.ts; return e; }, take = () => { const t = th; th = ''; return t ? { th: t } : {}; };
   for (const s of stepsList) {
     try {
-      const ts = when(s.created_at), idx = Number.isInteger(s.step_index) ? s.step_index : -1;
+      const ts = when(s.created_at), idx = Number.isInteger(s.step_index) ? s.step_index : -1; if (idx > last) last = idx;
       if (s.type === 'USER_INPUT') { pending.length = 0; const t = request(s.content); if (t && agent === 'main') push({ ts, agent: 'user', kind: 'user', text: t }); continue; }
       if (s.type === 'PLANNER_RESPONSE') {
         pending.length = 0;
@@ -211,19 +233,23 @@ function build(stepsList, agent, me) {
       if (s.type === 'CHECKPOINT') push({ ts, agent, kind: 'compact' });   // agy folded the conversation into a summary
     } catch {}   // a step in a shape this reader does not expect is left out: it must never stop the rest, nor the sessions of the other tools
   }
+  const so = dr && dr.idx === last + 1 ? upTo(dr.text) : '';   // the answer being written, right after the last step written down (with a step missing in between, its place in the call would not be the one it gets once done)
+  if (so.length >= 120) { const think = str(dr.thinking).trim(); if (think) th = clip(think.replace(/[^\S\n]+/g, ' ').replace(/ ?\n[\n ]*/g, '\n').trim(), 900); push({ ts: dr.ts || st.lastTs, agent, kind: 'say', text: so, part: 1, ...take() }); }   // part: still being written. Its key is the one the answer gets once agy writes it down: the call updates the line instead of adding one
   return { st, spawns, orders };
 }
-// A conversation and its sub-agents, built again only when one of their transcripts changed
+// A conversation and its sub-agents, built again only when one of their transcripts or databases changed (an answer being written is only in its database)
 const callMemo = new Map();   // lead id → { sig, v }
+const convDb = (id) => path.join(home() || '', 'conversations', id + '.db');
 function call(r) {
-  const kids = children(r.dir), files = [r.file, ...kids.map((k) => { const kr = row(k.id); return kr ? kr.file : ''; })], sig = files.map((f) => { const s = f && stat(f); return s ? s.mtimeMs + ':' + s.size : ''; }).join('|');
+  const kids = children(r.dir), files = [r.file, ...kids.map((k) => { const kr = row(k.id); return kr ? kr.file : ''; })], sig = files.map((f) => { const s = f && stat(f); return s ? s.mtimeMs + ':' + s.size : ''; }).join('|') + '|' + [r.id, ...kids.map((k) => k.id)].map((id) => dbSig(convDb(id))).join('|');
   const hit = callMemo.get(r.id); if (hit && hit.sig === sig) return hit.v;
-  const lead = build(steps(r.file), 'main', r.id), s = summaries(), sv = s && s.get(r.id), out = [];
+  const s = summaries(), writing = (id) => { const v = s && s.get(id); return v && v.status !== 'running' ? null : draft(id); };   // a step left at 8 by an agy that stopped is not being written
+  const lead = build(steps(r.file), 'main', r.id, writing(r.id)), sv = s && s.get(r.id), out = [];
   const leadIdle = !!sv && sv.status === 'idle' && !sv.busy;
   for (const k of kids) {
     const kr = row(k.id); if (!kr) continue;
     const call0 = [...lead.spawns.values()].find((e) => e.cid === k.id) || [...lead.spawns.values()].find((e) => e.step === k.spawn) || null;
-    const ks = steps(kr.file), b = build(ks, k.id, k.id), kv = s && s.get(k.id), last = ks[ks.length - 1];
+    const ks = steps(kr.file), b = build(ks, k.id, k.id, writing(k.id)), kv = s && s.get(k.id), last = ks[ks.length - 1];
     const turnOver = !!last && last.type === 'PLANNER_RESPONSE' && !(Array.isArray(last.tool_calls) && last.tool_calls.length) && (!kv || kv.status !== 'running');   // its own turn is over: it has handed back
     const done = turnOver || leadIdle;
     if (done && call0) lead.st.raw.push({ ts: Math.max(b.st.lastTs, call0.ts + 1), agent: 'main', kind: 'agentdone', toolId: call0.toolId, k: 'main:done:' + k.id });
@@ -243,7 +269,7 @@ function subFiles(id) {
   return out;
 }
 const subCount = (id) => { const r = row(id); return r ? children(r.dir).length : 0; };
-const watch = (id) => { const h = home(); return h && SAFE.test(String(id)) ? [path.join(h, 'conversations', id + '.db-wal')] : []; };   // written when a step changes status: a permission prompt opens or is answered
+const watch = (id) => { const h = home(), r = h && SAFE.test(String(id)) ? row(id) : null; return r ? [r.id, ...children(r.dir).map((k) => k.id)].map((x) => convDb(x) + '-wal') : []; };   // written when a step changes status (a permission prompt opens or is answered) and as an answer is written, the lead's and its sub-agents'
 
 // ---- the board: is the agent in the middle of a turn, waiting on the person, or is it the person's turn?
 function boardRow(r, now) {

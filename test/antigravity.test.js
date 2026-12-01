@@ -88,7 +88,7 @@ test('the call: what the person asked, the commands and their exit codes, the ed
   assert.deepStrictEqual(subs[0].st.raw.map((e) => e.kind + (e.tool ? ':' + e.tool.name : '')), ['tool:Read', 'results', 'say', 'say']);
   assert.strictEqual(subs[0].st.raw[2].text, 'No typos in README.md.');   // send_message: the sub-agent's report
   assert.ok(subs.dirs[0].endsWith(path.join(LEAD, '.system_generated', 'subagents')));
-  assert.deepStrictEqual(agy.watch(LEAD), [path.join(HOME, 'conversations', LEAD + '.db-wal')]);
+  assert.deepStrictEqual(agy.watch(LEAD), [LEAD, KID].map((x) => path.join(HOME, 'conversations', x + '.db-wal')));   // the lead's database and its sub-agent's: a step changes status, an answer is written
 });
 
 test('only what was added is read; a transcript that got shorter is read again from the start', async () => {
@@ -162,4 +162,26 @@ test('nothing is ever written in agy\'s folder, whether agy has its databases op
   const during = list(); await tick();
   assert.strictEqual(agy.title(fresh()), 'Renamed'); agy.boardRow(fresh(), Date.now());   // its last writes, still in the -wal, are read
   assert.deepStrictEqual(list(), during); open.close();
+});
+
+test('an answer agy is still writing (its step at status 8 in conversations/<id>.db) is in the call as it grows, then becomes the answer agy writes down, under the same key', { skip: !Sqlite && 'this Node has no node:sqlite' }, async () => {
+  const W = 'wr170000-0000-4000-8000-000000000000', C = path.join(HOME, 'conversations', W + '.db'), vint = (n) => { const b = []; do { b.push((n & 0x7f) | (n >= 0x80 ? 0x80 : 0)); n = Math.floor(n / 128); } while (n); return Buffer.from(b); };
+  const msg = (o) => Buffer.concat(Object.entries(o).map(([f, v]) => (typeof v === 'number' ? Buffer.concat([vint(f * 8), vint(v)]) : (v = Buffer.isBuffer(v) ? v : Buffer.from(v, 'utf8'), Buffer.concat([vint(f * 8 + 2), vint(v.length), v])))));   // protobuf, as agy writes its steps
+  const payload = (text) => msg({ 1: 15, 4: 8, 5: msg({ 1: msg({ 1: Math.floor((T0 + 61000) / 1000), 2: 5 }) }), 20: msg({ 1: text, 3: 'Planning six parts.' }) });
+  const P1 = '## Part 1: Fire\n\nLong before towers, mariners relied on bonfires lit on headlands to mark the way home at night, and kept them burning until dawn.', P2 = '## Part 2: Stone\n\nThe Romans built towers of stone along their coasts.';
+  brain(W, [user(0, 60, 'Write the essay.')]); fs.mkdirSync(path.dirname(C), { recursive: true });
+  const db = new Sqlite(C); db.exec('pragma journal_mode=wal; CREATE TABLE `steps` (`idx` integer,`step_type` integer NOT NULL DEFAULT 0,`status` integer NOT NULL DEFAULT 0,`step_payload` blob,PRIMARY KEY (`idx`))');
+  const put = db.prepare('insert or replace into steps (idx, step_type, status, step_payload) values (?, ?, ?, ?)'); put.run(0, 14, 3, msg({ 1: 14 })); put.run(1, 15, 8, payload(P1.slice(0, 40)));
+  await tick(); const say = () => agy.state(W).raw.filter((e) => e.kind === 'say');
+  assert.deepStrictEqual(say(), []);   // no whole paragraph yet: nothing is said
+  put.run(1, 15, 8, payload(P1 + '\n\n' + P2.slice(0, 12))); await tick();
+  let s = say(); assert.strictEqual(s.length, 1); assert.strictEqual(s[0].text, P1); assert.strictEqual(s[0].part, 1); assert.strictEqual(s[0].th, 'Planning six parts.'); assert.strictEqual(s[0].ts, Math.floor((T0 + 61000) / 1000) * 1000); assert.ok(!s[0].end);
+  const key = s[0].k; assert.ok(agy.watch(W).includes(C + '-wal'));   // the server builds the call again when the database is written
+  put.run(1, 15, 8, payload(P1 + '\n\n' + P2 + '\n\n## Part 3')); await tick();
+  s = say(); assert.strictEqual(s[0].text, P1 + '\n\n' + P2); assert.strictEqual(s[0].k, key);
+  put.run(1, 15, 3, payload(P1 + '\n\n' + P2)); fs.appendFileSync(agy.fileOf(W), JSON.stringify(plan(1, 61, { content: P1 + '\n\n' + P2, thinking: 'Planning six parts.' })) + '\n'); await tick();   // done: agy writes it down
+  s = say(); assert.strictEqual(s.length, 1); assert.strictEqual(s[0].k, key); assert.strictEqual(s[0].part, undefined); assert.strictEqual(s[0].end, 1); assert.strictEqual(s[0].text, P1 + '\n\n' + P2);
+  put.run(2, 15, 8, payload('Garbage that a stopped agy left.\n\nAnd more of it, long enough to be said if it were believed, which it is not because the step before it is missing.')); await tick();
+  assert.strictEqual(say().length, 1);   // a step after one the transcript does not have yet is not shown: its place in the call would change
+  db.close(); fs.rmSync(path.join(HOME, 'brain', W), { recursive: true, force: true }); for (const x of ['', '-wal', '-shm']) fs.rmSync(C + x, { force: true });
 });
