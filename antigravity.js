@@ -235,6 +235,7 @@ function build(stepsList, agent, me, dr) {
   }
   const so = dr && dr.idx === last + 1 ? upTo(dr.text) : '';   // the answer being written, right after the last step written down (with a step missing in between, its place in the call would not be the one it gets once done)
   if (so.length >= 120) { const think = str(dr.thinking).trim(); if (think) th = clip(think.replace(/[^\S\n]+/g, ' ').replace(/ ?\n[\n ]*/g, '\n').trim(), 900); push({ ts: dr.ts || st.lastTs, agent, kind: 'say', text: so, part: 1, ...take() }); }   // part: still being written. Its key is the one the answer gets once agy writes it down: the call updates the line instead of adding one
+  else if (dr && dr.idx === last + 1 && str(dr.thinking).trim()) { const t = str(dr.thinking).trim(), tail = t.length > 700 ? t.slice(t.indexOf('\n', t.length - 700) + 1 || t.length - 700) : t; st.musing = { text: tail, ts: dr.ts || st.lastTs }; }   // still thinking, nothing written yet: its newest lines, which the page shows in the lead's bubble as they come (not an event: it is gone once the answer starts)
   return { st, spawns, orders };
 }
 // A conversation and its sub-agents, built again only when one of their transcripts or databases changed (an answer being written is only in its database)

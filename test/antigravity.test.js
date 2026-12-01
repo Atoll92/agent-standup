@@ -174,8 +174,9 @@ test('an answer agy is still writing (its step at status 8 in conversations/<id>
   const put = db.prepare('insert or replace into steps (idx, step_type, status, step_payload) values (?, ?, ?, ?)'); put.run(0, 14, 3, msg({ 1: 14 })); put.run(1, 15, 8, payload(P1.slice(0, 40)));
   await tick(); const say = () => agy.state(W).raw.filter((e) => e.kind === 'say');
   assert.deepStrictEqual(say(), []);   // no whole paragraph yet: nothing is said
+  assert.deepStrictEqual(agy.state(W).musing, { text: 'Planning six parts.', ts: Math.floor((T0 + 61000) / 1000) * 1000 });   // what it is thinking meanwhile: beside the events, for the lead's bubble
   put.run(1, 15, 8, payload(P1 + '\n\n' + P2.slice(0, 12))); await tick();
-  let s = say(); assert.strictEqual(s.length, 1); assert.strictEqual(s[0].text, P1); assert.strictEqual(s[0].part, 1); assert.strictEqual(s[0].th, 'Planning six parts.'); assert.strictEqual(s[0].ts, Math.floor((T0 + 61000) / 1000) * 1000); assert.ok(!s[0].end);
+  let s = say(); assert.strictEqual(agy.state(W).musing, undefined); assert.strictEqual(s.length, 1); assert.strictEqual(s[0].text, P1); assert.strictEqual(s[0].part, 1); assert.strictEqual(s[0].th, 'Planning six parts.'); assert.strictEqual(s[0].ts, Math.floor((T0 + 61000) / 1000) * 1000); assert.ok(!s[0].end);
   const key = s[0].k; assert.ok(agy.watch(W).includes(C + '-wal'));   // the server builds the call again when the database is written
   put.run(1, 15, 8, payload(P1 + '\n\n' + P2 + '\n\n## Part 3')); await tick();
   s = say(); assert.strictEqual(s[0].text, P1 + '\n\n' + P2); assert.strictEqual(s[0].k, key);

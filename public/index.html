@@ -3371,6 +3371,23 @@ function amend(e, was) {   // the server corrected an event the call already has
   }
   if (e.end && !was.end && (e._n != null || e._as || past)) { let k = S.events.length - 1; while (k > i && !(S.events[k].kind === 'user' || (S.events[k].agent === 'main' && /^(say|tools|order)$/.test(S.events[k].kind) && !S.events[k].wf))) k--; if (k === i) S.turnOver = true; }   // only if nothing came after it
 }
+// What an agent is thinking right now, before it has written anything (Antigravity sends it beside the events: d.musing): its newest whole sentence in its bubble, as the reasoning goes on
+function liveMusing(m) {
+  if (!m || typeof m !== 'object' || S.locked || S.recomputing || S.boost > 1 || !atTail()) return;
+  for (const [id, v] of Object.entries(m)) {
+    const t = $('#t-' + id); if (!S.agents[id] || !t || !v || typeof v.text !== 'string') continue;
+    let last = '', head = '';
+    for (const raw of v.text.split('\n')) {
+      const hm = raw.match(/^\s*\*\*([^*]{3,80})\*\*\s*$/); if (hm) { head = hm[1].trim(); last = ''; continue; }   // "**Structuring the Response**": what it turns to next
+      const l = plain(raw.replace(/^\s*(?:[-*•]|\d{1,2}[.)])\s+/, '')).replace(/\s+/g, ' ').trim(); if (!l) continue;
+      for (const x of l.split(/(?<=[.!?…]["”’»)]*)\s+(?=["“«(]?[A-ZÀ-ÖØ-Þ])/)) if (x.length >= 12 && /[.!?…]["”’»)]*$/.test(x)) last = x;   // a sentence still being written is not shown
+    }
+    const say = last || (head ? head + '…' : ''); if (!say) continue; const text = say.length > 140 ? say.slice(0, 140).replace(/\s+\S*$/, '') + '…' : say;
+    TH.next[id] = Date.now() + 20000;   // the bubble is its own reasoning now, not a made-up thought
+    if (t.classList.contains('musing') && t._live === text) { clearTimeout(t._thT); t._thT = setTimeout(() => endThought(id), 9000); continue; }   // still on it: the bubble stays
+    if (showThought(id, text)) t._live = text;
+  }
+}
 let polling = false, polledAt = 0;
 setInterval(async () => {
   if (!S.live || polling) return;
@@ -3382,6 +3399,7 @@ setInterval(async () => {
     const cur = S.cur, d = await (await fetch(`/api/session?proj=${encodeURIComponent(cur.proj)}&id=${cur.id}&after=${S.seq}&ep=${encodeURIComponent(S.ep)}`)).json();
     if (d.error || cur !== S.cur) return; if (d.resync) { S.cur = null; return; }   // the server no longer has our place (restarted, transcript rewritten): reload next tick
     if ('project' in d && (d.project || {}).key !== (leadProject || {}).key) { leadProject = d.project || null; clearTimeout(leadTimer); leadField(true); renameLead(); }   // the first cwd can arrive after the call opens, even without a new event
+    liveMusing(d.musing);
     S.seq = d.seq; if (d.marks) S.sawEnd = true; if (d.cost && (!S.cost || d.cost.usd !== S.cost.usd || d.cost.final !== S.cost.final)) { S.cost = d.cost; later('tok', renderTokens, 300); } if (!d.events || !d.events.length) return;
     for (const a of d.agents) if (a.born && S.agents[a.id] && !S.agents[a.id].born) S.agents[a.id].born = a.born;   /* seen before its first line was read: its start time now, for the next renaming */
     S.soon = d.agents.filter((x) => !S.agents[x.id]); for (const a of byBorn(S.soon)) { S.agents[a.id] = persona(twinOf(a)); addTile(S.agents[a.id]); } S.soon = null;   // several new at once: named in the order they started, as a reload names them
