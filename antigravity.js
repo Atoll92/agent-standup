@@ -1,7 +1,7 @@
 // Antigravity CLI sessions (Google's coding agent, the `agy` command) shown as the same call as Claude Code sessions. Nothing is ever written in Antigravity's folder.
 // Read from real sessions of agy 1.5.20 (2026-11-30). In its folder (~/.gemini/antigravity-cli):
-// - brain/<id>/.system_generated/logs/transcript.jsonl: one line per step of a conversation, only ever added to (a step written RUNNING stays so), large outputs cut
-//   (transcript_full.jsonl has the same lines whole). A step: { step_index, source (USER_EXPLICIT, MODEL, SYSTEM), type (USER_INPUT, PLANNER_RESPONSE, GENERIC, SYSTEM_MESSAGE,
+// - brain/<id>/.system_generated/logs/transcript_full.jsonl: one line per step of a conversation, only ever added to (a step written RUNNING stays so). It is the one read:
+//   transcript.jsonl has the same lines, but any field over about 4 KB keeps only its two ends around "<truncated N bytes>" (a long answer lost its middle). A step: { step_index, source (USER_EXPLICIT, MODEL, SYSTEM), type (USER_INPUT, PLANNER_RESPONSE, GENERIC, SYSTEM_MESSAGE,
 //   ERROR_MESSAGE…), status (DONE, RUNNING, ERROR), created_at, content, thinking, tool_calls [{ name, args }], model, input_tokens, cache_read_tokens, output_tokens, error }.
 //   The results of a response's tool calls are the MODEL steps after it, one per call, in the same order; each starts with "Created At:" and "Completed At:" lines.
 // - brain/<id>/.system_generated/subagents/<child id>.json: a sub-agent the session started (invoke_subagent), with its role, its type and the step of the call's result.
@@ -27,7 +27,8 @@ const SAFE = /^[\w][\w.\-]*$/;   // a conversation is known by the name of its f
 const stat = (f) => { try { return fs.statSync(f); } catch { return null; } };
 const str = (v) => (v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v));
 const fromUri = (u) => { try { return typeof u === 'string' && /^file:\/\//.test(u) ? url.fileURLToPath(u) : ''; } catch { return ''; } };
-const logFile = (dir) => path.join(dir, SYS, 'logs', 'transcript.jsonl');
+const logFile = (dir) => { const d = path.join(dir, SYS, 'logs'), full = path.join(d, 'transcript_full.jsonl'); return stat(full) ? full : path.join(d, 'transcript.jsonl'); };   // the whole lines when agy wrote them (always, in 1.5.20), else the cut ones
+const BIG = 256 * 1024, trim = (v) => (typeof v === 'string' && v.length > BIG ? v.slice(0, BIG / 2) + '\n…\n' + v.slice(-BIG / 2) : v);   // the whole file kept in memory: a command that printed megabytes keeps its two ends (its exit code is at the start, a test summary at the end)
 
 // ---- SQLite, read only
 let Sqlite;   // undefined: not looked for yet; null: this Node has none
@@ -132,7 +133,7 @@ function steps(file) {
   if (st.size > c.off) {
     let fd; try { fd = fs.openSync(file, 'r'); const n = Math.min(st.size - c.off, 64 * 1024 * 1024), buf = Buffer.alloc(n), got = fs.readSync(fd, buf, 0, n, c.off); c.off += got; c.rest += buf.subarray(0, got).toString('utf8'); } catch { return c.steps; } finally { if (fd != null) fs.closeSync(fd); }
     const lines = c.rest.split('\n'); c.rest = lines.pop();   // a last line still being written is read next time
-    for (const l of lines) { if (!l.trim()) continue; try { const j = JSON.parse(l); if (j && typeof j === 'object') c.steps.push(j); } catch {} }
+    for (const l of lines) { if (!l.trim()) continue; try { const j = JSON.parse(l); if (j && typeof j === 'object') { for (const f of ['content', 'thinking', 'error']) if (typeof j[f] === 'string' && j[f].length > BIG) j[f] = trim(j[f]); c.steps.push(j); } } catch {} }
   }
   logs.delete(file); if (logs.size >= 24) logs.delete(logs.keys().next().value); logs.set(file, c); return c.steps;   // the transcripts of the last few conversations looked at
 }

@@ -45,7 +45,7 @@ const KID_STEPS = [
 function brain(id, stepsList) {
   const logs = path.join(HOME, 'brain', id, '.system_generated', 'logs'); fs.mkdirSync(logs, { recursive: true });
   const text = stepsList.map((s) => JSON.stringify(s)).join('\n') + '\n'; fs.writeFileSync(path.join(logs, 'transcript.jsonl'), text); fs.writeFileSync(path.join(logs, 'transcript_full.jsonl'), text);
-  return path.join(logs, 'transcript.jsonl');
+  return path.join(logs, 'transcript_full.jsonl');   // the file read: transcript.jsonl has the same lines, long fields cut
 }
 fs.mkdirSync(WORK, { recursive: true });
 const LEAD_FILE = brain(LEAD, LEAD_STEPS); brain(KID, KID_STEPS);
@@ -117,6 +117,17 @@ test('a transcript that cannot be read costs only its own session', async () => 
   assert.ok(agy.sessions().some((r) => r.id === LEAD)); assert.ok(agy.sessions().some((r) => r.id === BAD));
   assert.doesNotThrow(() => { agy.state(BAD); agy.boardRow(agy.row(BAD), Date.now()); agy.title(agy.row(BAD)); agy.subFiles(BAD); });
   fs.rmSync(path.join(HOME, 'brain', BAD), { recursive: true, force: true }); await tick();
+});
+
+test('a long answer is read whole from transcript_full.jsonl, not cut as in transcript.jsonl; without it, transcript.jsonl is read', async () => {
+  const LONG = 'long0000-0000-4000-8000-000000000000', parts = Array.from({ length: 6 }, (_, i) => `## PART ${i + 1}\n` + 'Detail. '.repeat(400)).join('\n'), answer = plan(1, 1, { content: parts });
+  const f = brain(LONG, [user(0, 0, 'Sum up the audit.'), answer]), cut = { ...answer, content: parts.slice(0, 2000) + '\n<truncated ' + (parts.length - 4000) + ' bytes>\n' + parts.slice(-2000), truncated_fields: ['content'] };
+  fs.writeFileSync(path.join(path.dirname(f), 'transcript.jsonl'), [user(0, 0, 'Sum up the audit.'), cut].map((s) => JSON.stringify(s)).join('\n') + '\n'); await tick();
+  const say = (id) => agy.state(id).raw.filter((e) => e.kind === 'say').map((e) => e.text).join('');
+  assert.strictEqual(agy.fileOf(LONG), f); assert.strictEqual(say(LONG), parts.trim()); assert.ok(/## PART 3/.test(say(LONG)));
+  fs.rmSync(f); await tick();
+  assert.strictEqual(agy.fileOf(LONG), path.join(path.dirname(f), 'transcript.jsonl')); assert.ok(/<truncated \d+ bytes>/.test(say(LONG)));   // an agy that writes only the cut file still shows its sessions
+  fs.rmSync(path.join(HOME, 'brain', LONG), { recursive: true, force: true }); await tick();
 });
 
 test('with the summaries: title, folder, and a permission prompt that waits on you', { skip: !Sqlite && 'this Node has no node:sqlite' }, async () => {
