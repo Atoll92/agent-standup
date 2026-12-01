@@ -233,5 +233,9 @@
  "Sessions of Google’s Antigravity CLI (the <code>agy</code> command) now appear next to your Claude Code, Codex and Mistral Vibe sessions: in the session list, on the board and in the live call. Its commands with their output, the files it changes, its task list and its tokens are all there, and its sub-agents join the call under the role agy gives them.": "Google 的 Antigravity CLI（<code>agy</code> 命令）的会话现在会出现在你的 Claude Code、Codex 和 Mistral Vibe 会话旁边：在会话列表、看板和实时通话中。它的命令及输出、它修改的文件、任务列表和 token 都能看到，它的子代理也会以 agy 给的角色加入通话。",
  "<b>And it tells you when agy needs you:</b> a session whose permission prompt is open shows as “needs you”. Nothing to set up, and as for every other tool, its files are only read.": "<b>agy 需要你时也会告诉你：</b>权限提示打开着的会话会显示为“需要你”。无需任何设置，而且和其他工具一样，它的文件只会被读取。",
  "How it works": "工作原理",
- "A call on an Antigravity CLI session: the lead shares a test run that passes while its sub-agent proofreads the README": "Antigravity CLI 会话的通话：主代理分享一次通过的测试，同时它的子代理在校对 README"
+ "A call on an Antigravity CLI session: the lead shares a test run that passes while its sub-agent proofreads the README": "Antigravity CLI 会话的通话：主代理分享一次通过的测试，同时它的子代理在校对 README",
+ "New in 1.53": "1.53 新功能",
+ "Watch Antigravity write its answer": "看着 Antigravity 写出它的回答",
+ "No more waiting for the end. While agy thinks, its reasoning shows in the lead’s bubble, and its answer fills the shared screen as it is written. A long answer from any tool now goes up there too.": "不用再等到最后。agy 思考时，它的推理会显示在主代理的气泡里，它的回答边写边填满共享屏幕。任何工具的长回答现在也会显示在那里。",
+ "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Antigravity CLI 会话的通话：主代理的回答（一份深色模式计划）边写边填满共享屏幕"
 }
