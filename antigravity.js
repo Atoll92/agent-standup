@@ -30,7 +30,8 @@ const stat = (f) => { try { return fs.statSync(f); } catch { return null; } };
 const str = (v) => (v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v));
 const fromUri = (u) => { try { return typeof u === 'string' && /^file:\/\//.test(u) ? url.fileURLToPath(u) : ''; } catch { return ''; } };
 const logFile = (dir) => { const d = path.join(dir, SYS, 'logs'), full = path.join(d, 'transcript_full.jsonl'); return stat(full) ? full : path.join(d, 'transcript.jsonl'); };   // the whole lines when agy wrote them (always, in 1.5.20), else the cut ones
-const BIG = 256 * 1024, trim = (v) => (typeof v === 'string' && v.length > BIG ? v.slice(0, BIG / 2) + '\n…\n' + v.slice(-BIG / 2) : v);   // the whole file kept in memory: a command that printed megabytes keeps its two ends (its exit code is at the start, a test summary at the end)
+const lite = (r) => { const f = path.join(path.dirname(r.file), 'transcript.jsonl'); return f !== r.file && stat(f) ? f : r.file; };   // the cut transcript: enough for a title or the board's guess, and small (the board reads every session at each poll when agy's databases cannot be read)
+const BIG = 256 * 1024, OUT = 8 * 1024, trim = (v, n = BIG) => (typeof v === 'string' && v.length > n ? v.slice(0, n * 3 / 4) + '\n…\n' + v.slice(-n / 4) : v);   // the whole file is kept in memory: an answer keeps up to 256 KB, a tool's output 8 KB (the call shows its first 1,900 characters; its exit code is at the start, a test summary at the end)
 
 // ---- SQLite, read only
 let Sqlite;   // undefined: not looked for yet; null: this Node has none
@@ -155,7 +156,7 @@ function steps(file) {
   if (st.size > c.off) {
     let fd; try { fd = fs.openSync(file, 'r'); const n = Math.min(st.size - c.off, 64 * 1024 * 1024), buf = Buffer.alloc(n), got = fs.readSync(fd, buf, 0, n, c.off); c.off += got; c.rest += buf.subarray(0, got).toString('utf8'); } catch { return c.steps; } finally { if (fd != null) fs.closeSync(fd); }
     const lines = c.rest.split('\n'); c.rest = lines.pop();   // a last line still being written is read next time
-    for (const l of lines) { if (!l.trim()) continue; try { const j = JSON.parse(l); if (j && typeof j === 'object') { for (const f of ['content', 'thinking', 'error']) if (typeof j[f] === 'string' && j[f].length > BIG) j[f] = trim(j[f]); c.steps.push(j); } } catch {} }
+    for (const l of lines) { if (!l.trim()) continue; try { const j = JSON.parse(l); if (j && typeof j === 'object') { const n = j.type === 'PLANNER_RESPONSE' || j.type === 'USER_INPUT' ? BIG : OUT; for (const f of ['content', 'thinking', 'error']) if (typeof j[f] === 'string' && j[f].length > n) j[f] = trim(j[f], n); c.steps.push(j); } } catch {} }
   }
   logs.delete(file); if (logs.size >= 24) logs.delete(logs.keys().next().value); logs.set(file, c); return c.steps;   // the transcripts of the last few conversations looked at
 }
@@ -165,7 +166,7 @@ const brief = (s) => { const m = /^(.{8,70}?)[.!?](\s|$)/.exec(s); if (m) return
 const promptMemo = new Map();
 function firstPrompt(r) {
   const hit = promptMemo.get(r.file); if (hit != null) return hit;
-  let out = ''; for (const s of steps(r.file)) if (s.type === 'USER_INPUT') { out = request(s.content).replace(/\s+/g, ' ').slice(0, 90); if (out) break; }
+  let out = ''; for (const s of steps(lite(r))) if (s.type === 'USER_INPUT') { out = request(s.content).replace(/\s+/g, ' ').slice(0, 90); if (out) break; }
   if (out) { if (promptMemo.size > 2000) promptMemo.clear(); promptMemo.set(r.file, out); }
   return out;
 }
@@ -203,17 +204,17 @@ function outcome(s) {
 // One conversation's steps → the events of one agent of the call. me: this conversation's id; dr: the answer agy is writing in it (draft()), if any.
 function build(stepsList, agent, me, dr) {
   const { toolLabel, clip, resultMax } = helpers, st = { agent, raw: [], toolName: {}, msgUsage: new Map(), lastTs: 0 }, pending = [], spawns = new Map(), orders = new Map();
-  let th = '', n = 0, last = -1; const push = (e) => { e.k = agent + ':' + n++; st.raw.push(e); if (e.ts > st.lastTs) st.lastTs = e.ts; return e; }, take = () => { const t = th; th = ''; return t ? { th: t } : {}; };
+  let th = '', n = 0, last = -1; const idxs = new Set(), push = (e, key) => { e.k = key || agent + ':' + n++; st.raw.push(e); if (e.ts > st.lastTs) st.lastTs = e.ts; return e; }, take = () => { const t = th; th = ''; return t ? { th: t } : {}; };
   for (const s of stepsList) {
     try {
-      const ts = when(s.created_at), idx = Number.isInteger(s.step_index) ? s.step_index : -1; if (idx > last) last = idx;
+      const ts = when(s.created_at), idx = Number.isInteger(s.step_index) ? s.step_index : -1; if (idx > last) last = idx; idxs.add(idx);
       if (s.type === 'USER_INPUT') { pending.length = 0; const t = request(s.content); if (t && agent === 'main') push({ ts, agent: 'user', kind: 'user', text: t }); continue; }
       if (s.type === 'PLANNER_RESPONSE') {
         pending.length = 0;
         if (+s.input_tokens > 0 || +s.output_tokens > 0) st.msgUsage.set('g' + idx, { ts, u: { i: +s.input_tokens || 0, o: +s.output_tokens || 0, r: +s.cache_read_tokens || 0, w: 0 }, model: str(s.model) || 'gemini', ...(/^gemini/i.test(str(s.model)) ? { cw: 1048576 } : {}) });   // agy counts the cached part apart, as Claude does; Gemini's window is a million tokens (the page knows Claude's)
         const think = str(s.thinking).trim(); if (think) th = clip(think.replace(/[^\S\n]+/g, ' ').replace(/ ?\n[\n ]*/g, '\n').trim(), 900);
         const calls = (Array.isArray(s.tool_calls) ? s.tool_calls : []).filter((c) => c && typeof c === 'object' && c.name), text = str(s.content).trim();
-        if (text) { const e = push({ ts, agent, kind: 'say', text, ...take() }); if (!calls.length && agent === 'main') e.end = 1; }   // a plain answer closes the lead's turn
+        if (text) { const e = push({ ts, agent, kind: 'say', text, ...take() }, agent + ':g' + idx); if (!calls.length && agent === 'main') e.end = 1; }   // a plain answer closes the lead's turn
         calls.forEach((c, i) => {
           const id = me.slice(0, 8) + '_' + idx + '_' + i, a = c.args && typeof c.args === 'object' ? c.args : {}, name = str(c.name);
           if (name === 'invoke_subagent') { st.toolName[id] = 'Task'; spawns.set(id, push({ ts, agent, kind: 'agentcall', toolId: id, bg: true, text: str(a.Prompt), title: str(a.Role) || str(a.TypeName) || 'agent', ...(str(a.Role) ? { nm: str(a.Role) } : {}), ...take() })); pending.push({ id, name: 'Task', spawn: true }); return; }
@@ -233,24 +234,28 @@ function build(stepsList, agent, me, dr) {
       if (s.type === 'CHECKPOINT') push({ ts, agent, kind: 'compact' });   // agy folded the conversation into a summary
     } catch {}   // a step in a shape this reader does not expect is left out: it must never stop the rest, nor the sessions of the other tools
   }
-  const so = dr && dr.idx === last + 1 ? upTo(dr.text) : '';   // the answer being written, right after the last step written down (with a step missing in between, its place in the call would not be the one it gets once done)
-  if (so.length >= 120) { const think = str(dr.thinking).trim(); if (think) th = clip(think.replace(/[^\S\n]+/g, ' ').replace(/ ?\n[\n ]*/g, '\n').trim(), 900); push({ ts: dr.ts || st.lastTs, agent, kind: 'say', text: so, part: 1, ...take() }); }   // part: still being written. Its key is the one the answer gets once agy writes it down: the call updates the line instead of adding one
-  else if (dr && dr.idx === last + 1 && str(dr.thinking).trim()) { const t = str(dr.thinking).trim(), tail = t.length > 700 ? t.slice(t.indexOf('\n', t.length - 700) + 1 || t.length - 700) : t; st.musing = { text: tail, ts: dr.ts || st.lastTs }; }   // still thinking, nothing written yet: its newest lines, which the page shows in the lead's bubble as they come (not an event: it is gone once the answer starts)
-  return { st, spawns, orders };
+  const so = !dr ? '' : dr.gone ? (idxs.has(dr.idx) ? '' : str(dr.said)) : dr.idx === last + 1 ? upTo(dr.text) : '';   // gone: said while it was written, then done or dropped by agy before its transcript has it: it stays said   // the answer being written, right after the last step written down (with a step missing in between, its place in the call would not be the one it gets once done)
+  if (so.length >= 120) { const think = str(dr.thinking).trim(); if (think) th = clip(think.replace(/[^\S\n]+/g, ' ').replace(/ ?\n[\n ]*/g, '\n').trim(), 900); push({ ts: dr.ts || st.lastTs, agent, kind: 'say', text: so, ...(dr.gone ? {} : { part: 1 }), ...take() }, agent + ':g' + dr.idx); if (!dr.gone) { dr.said = so; st.until = (dr.walAt || Date.now()) + 91000; } }   // until: the server builds the call again then, even if nothing is written: a stopped agy's answer stops being "written"   // part: still being written. Its key (the step's number) is the one the answer gets once agy writes it down: the call updates the line instead of adding one
+  else if (dr && !dr.gone && dr.idx === last + 1 && str(dr.thinking).trim()) { const t = str(dr.thinking).trim(), tail = t.length > 700 ? t.slice(t.indexOf('\n', t.length - 700) + 1 || t.length - 700) : t; st.musing = { text: tail, ts: dr.ts || st.lastTs }; st.until = (dr.walAt || Date.now()) + 91000; }   // still thinking, nothing written yet: its newest lines, which the page shows in the lead's bubble as they come (not an event: it is gone once the answer starts)
+  return { st, spawns, orders, last, idxs };
 }
 // A conversation and its sub-agents, built again only when one of their transcripts or databases changed (an answer being written is only in its database)
-const callMemo = new Map();   // lead id → { sig, v }
+const callMemo = new Map(), kept = new Map();   // lead id → { sig, v } · conversation id → the last answer seen being written
 const convDb = (id) => path.join(home() || '', 'conversations', id + '.db');
 function call(r) {
-  const kids = children(r.dir), files = [r.file, ...kids.map((k) => { const kr = row(k.id); return kr ? kr.file : ''; })], sig = files.map((f) => { const s = f && stat(f); return s ? s.mtimeMs + ':' + s.size : ''; }).join('|') + '|' + [r.id, ...kids.map((k) => k.id)].map((id) => dbSig(convDb(id))).join('|');
+  const kids = children(r.dir), files = [r.file, ...kids.map((k) => { const kr = row(k.id); return kr ? kr.file : ''; })], sig = files.map((f) => { const s = f && stat(f); return s ? s.mtimeMs + ':' + s.size : ''; }).join('|') + '|' + [r.id, ...kids.map((k) => k.id)].map((id) => { const w = stat(convDb(id) + '-wal'); return dbSig(convDb(id)) + (w && Date.now() - w.mtimeMs > 90000 ? 'z' : ''); }).join('|');   // z: quiet for 90 s, an answer still at status 8 is no longer being written
   const hit = callMemo.get(r.id); if (hit && hit.sig === sig) return hit.v;
-  const s = summaries(), writing = (id) => { const v = s && s.get(id); return v && v.status !== 'running' ? null : draft(id); };   // a step left at 8 by an agy that stopped is not being written
-  const lead = build(steps(r.file), 'main', r.id, writing(r.id)), sv = s && s.get(r.id), out = [];
+  const s = summaries(), writing = (id) => {
+    const v = s && s.get(id), w = stat(convDb(id) + '-wal'), d = (v && (v.status !== 'running' || v.killed)) || !w || Date.now() - w.mtimeMs > 90000 ? null : draft(id);   // a step left at 8 by an agy that stopped (or was killed, or wrote nothing for 90 s) is not being written
+    if (d && (d.text || d.thinking)) { d.walAt = w.mtimeMs; const was = kept.get(id); if (was && was.idx === d.idx) d.said = was.said; kept.delete(id); if (kept.size > 300) kept.delete(kept.keys().next().value); kept.set(id, d); return d; }
+    const k = kept.get(id); return k && k.said ? Object.assign(k, { gone: true }) : null;   // done, or stopped, before the transcript has it: what was said stays said, under its key, until the step is written down (a line that vanished would make the call load again and read it twice)
+  };
+  const lead = build(steps(r.file), 'main', r.id, writing(r.id)), forget = (id, b) => { const k = kept.get(id); if (k && (b.idxs.has(k.idx) || b.last >= k.idx + 50)) kept.delete(id); }; forget(r.id, lead); const sv = s && s.get(r.id), out = [];   // forget: a kept answer written down at last (or long gone by)
   const leadIdle = !!sv && sv.status === 'idle' && !sv.busy;
   for (const k of kids) {
     const kr = row(k.id); if (!kr) continue;
     const call0 = [...lead.spawns.values()].find((e) => e.cid === k.id) || [...lead.spawns.values()].find((e) => e.step === k.spawn) || null;
-    const ks = steps(kr.file), b = build(ks, k.id, k.id, writing(k.id)), kv = s && s.get(k.id), last = ks[ks.length - 1];
+    const ks = steps(kr.file), b = build(ks, k.id, k.id, writing(k.id)); forget(k.id, b); const kv = s && s.get(k.id), last = ks[ks.length - 1];
     const turnOver = !!last && last.type === 'PLANNER_RESPONSE' && !(Array.isArray(last.tool_calls) && last.tool_calls.length) && (!kv || kv.status !== 'running');   // its own turn is over: it has handed back
     const done = turnOver || leadIdle;
     if (done && call0) lead.st.raw.push({ ts: Math.max(b.st.lastTs, call0.ts + 1), agent: 'main', kind: 'agentdone', toolId: call0.toolId, k: 'main:done:' + k.id });
@@ -285,11 +290,11 @@ function boardRow(r, now) {
     else if (v.busy) state = 'waiting';   // its turn is over but a command in the background or a sub-agent still works: it will go on by itself
     else state = 'turn';
   } else {   // no summaries to read (an older Node): the last step says
-    const st = steps(r.file), last = st[st.length - 1], closed = !!last && last.type === 'PLANNER_RESPONSE' && !(Array.isArray(last.tool_calls) && last.tool_calls.length);
+    const st = steps(lite(r)), last = st[st.length - 1], closed = !!last && last.type === 'PLANNER_RESPONSE' && !(Array.isArray(last.tool_calls) && last.tool_calls.length);
     state = age >= 30 * 60e3 ? 'idle' : closed ? 'turn' : age < 10 * 60e3 ? 'working' : 'idle';
   }
   const quiet = state === 'idle' || state === 'turn', live = quiet ? 0 : kidRows.filter((k) => { const kv = s && s.get(k.id); return kv ? kv.status === 'running' : now - k.mtime < 240000; }).length;
-  let asked = v && v.asked ? v.asked : 0; if (!asked) { const st = steps(r.file); for (let i = st.length - 1; i >= 0; i--) if (st[i].type === 'USER_INPUT') { asked = when(st[i].created_at); break; } }
+  let asked = v && v.asked ? v.asked : 0; if (!asked) { const st = steps(lite(r)); for (let i = st.length - 1; i >= 0; i--) if (st[i].type === 'USER_INPUT') { asked = when(st[i].created_at); break; } }
   return { proj: PROJ, id: r.id, title: title(r), mtime: newest, state, tool: '', ageMs: age, subActive: live, subTotal: kids.length, asked, dir: dirKey(cwd(r.id)), source: SOURCE, ...(sure ? { sure: 1 } : {}) };   /* sure: agy wrote that a step waits on the person, not a guess */
 }
 

@@ -1483,7 +1483,7 @@ const applyStatus = (ev) => {
 };
 function recomputeStatus(upTo) {
   S.files = new Map(); S.cands = new Map(); S.turnN = 0; S.turnSaid = ''; S.arts = new Map(); S.artCalls = new Map();
-  S.term = {}; S.todos = {}; S.run = {}; S.act = {}; S.usage = {}; S.errs = {}; S.tl = {}; S.evTs = 0; S.lastAct = {}; S.waitOn = {}; S.orderTs = {}; S.prevState = {}; S.lastTool = {}; S.mainBusyAt = 0; S.turnOver = false; S.th = {}; S.ctx = {}; S.model = {}; S.effort = {}; S.adv = {}; S.cw = {}; S.compacts = {}; S.ctxWarned = {}; S.rep = {}; S.loops = {}; S.wst = {}; S.errList = {}; S.callById = new Map(); S.recomputing = true; document.querySelectorAll('.tile').forEach((t) => { clearTimeout(t._byeT); t.classList.remove('bye'); }); hidePresent();
+  S.term = {}; S.msg = null; S.todos = {}; S.run = {}; S.act = {}; S.usage = {}; S.errs = {}; S.tl = {}; S.evTs = 0; S.lastAct = {}; S.waitOn = {}; S.orderTs = {}; S.prevState = {}; S.lastTool = {}; S.mainBusyAt = 0; S.turnOver = false; S.th = {}; S.ctx = {}; S.model = {}; S.effort = {}; S.adv = {}; S.cw = {}; S.compacts = {}; S.ctxWarned = {}; S.rep = {}; S.loops = {}; S.wst = {}; S.errList = {}; S.callById = new Map(); S.recomputing = true; document.querySelectorAll('.tile').forEach((t) => { clearTimeout(t._byeT); t.classList.remove('bye'); }); hidePresent();
   S.status = {}; S.tc = {}; S.doneAt = {}; S.gone.clear(); S.leaving.clear(); document.querySelectorAll('.tile.vanishing').forEach((t) => t.classList.remove('vanishing')); const doneIdx = {}; document.querySelectorAll('.ticker').forEach((x) => { x.classList.remove('on'); x.innerHTML = ''; });
   for (let i = 0; i < upTo; i++) {
     const e = S.events[i]; applyStatus(e); tally(e); if (e.kind === 'tools') S.tc[e.agent] = (S.tc[e.agent] || 0) + e.tools.length;
@@ -1503,7 +1503,7 @@ function syncUI() {
 
 // ---------- tool ticker, shared screen, flying messages ----------
 // ---------- what each agent is doing: tool calls with their real outputs ----------
-S.term = {}; S.todos = {}; S.run = {}; S.act = {}; S.usage = {}; S.errs = {}; S.tl = {}; S.evTs = 0; S.lastAct = {}; S.waitOn = {}; S.orderTs = {}; S.prevState = {}; S.ctx = {}; S.model = {}; S.effort = {}; S.adv = {}; S.cw = {}; S.compacts = {}; S.ctxWarned = {}; S.rep = {}; S.loops = {}; S.wst = {}; S.errList = {}; S.callById = new Map(); S.present = null; S.camFor = null; let presentTimer = null;
+S.term = {}; S.msg = null; S.todos = {}; S.run = {}; S.act = {}; S.usage = {}; S.errs = {}; S.tl = {}; S.evTs = 0; S.lastAct = {}; S.waitOn = {}; S.orderTs = {}; S.prevState = {}; S.ctx = {}; S.model = {}; S.effort = {}; S.adv = {}; S.cw = {}; S.compacts = {}; S.ctxWarned = {}; S.rep = {}; S.loops = {}; S.wst = {}; S.errList = {}; S.callById = new Map(); S.present = null; S.camFor = null; let presentTimer = null;
 S.files = new Map(); S.cands = new Map(); S.turnN = 0; S.turnSaid = ''; S.fgone = new Set(); S.fmade = new Map(); S.arts = new Map(); S.artCalls = new Map(); S.artOk = new Map(); S.artPin = null; S.artWhole = null; S.wholeSeen = new Set();   // files: path → the Write call that created it, in the order they were written · cands: the documents the commands name (see candFile) · turnN: how many orders you gave so far · turnSaid: what you and the lead said in this turn · fgone: the files found missing on a click · fmade: what the server answered about a document a command names
 const later = (k, fn, ms = 160) => { later.p = later.p || {}; if (later.p[k]) return; later.p[k] = setTimeout(() => { later.p[k] = 0; fn(); }, ms); };   // coalesce bursts of repaints
 const fmtTok = (n) => (n < 1000 ? String(n) : n < 1e6 ? (n / 1000).toFixed(n < 1e4 ? 1 : 0) + 'k' : (n / 1e6).toFixed(n < 1e7 ? 2 : 1) + 'M');
@@ -1927,13 +1927,13 @@ function statOf(e, id) {
 }
 const mediaUrl = (agent, tool, n) => `/api/media?proj=${encodeURIComponent(S.cur.proj)}&id=${encodeURIComponent(S.cur.id)}&agent=${encodeURIComponent(agent)}&tool=${encodeURIComponent(tool)}&n=${n}`;
 function termModel(id) {
+  if (msgOn(id)) return msgModel(S.msg, id);   // a long answer, as a page (shareMsg), until the lead does something else
   const buf = S.term[id] || [], last = buf[buf.length - 1], lines = [], more = (n) => ({ c: 'dim', t: `… +${n} ${L('lignes', 'lines')}` });
   const pic = S.cur && buf.slice(-12).reverse().find((e) => e.img), fresh = pic && performance.now() - pic.picAt < (S.live ? 8000 : 2500 / spd());   // a picture a tool returned (screenshot, image file) stays up for a few seconds whatever comes next, then for the next few calls: a screenshot is usually followed by a click or two
   const web = last && last.k === 'artifact' && last.art ? S.arts.get(last.art.url) : null; if (web) return artModel(web, id);   // a page that was just published: the browser window, until the agent does something else
   if (last && last.k === 'browser') return browserModel(buf, last, id);
   if (last && last.k === 'upic') return { view: 'image', title: `${nameOf('user')} — ${last.img} 🖼`, imgs: Array.from({ length: Math.min(last.img, 3) }, (_, n) => mediaUrl('user', last.id, n)), more: last.img - 3, lines, stat: last.say };   // the pictures you pasted in your message, shared from your own camera
   if (last && last.k === 'plan' && String((last.tool.d && last.tool.d.text) || '').trim()) return planModel(last, id);   /* a plan with no text: the terminal, not a blank page */
-  if (last && last.k === 'msg') return msgModel(last, id);   // a long answer, as a page (shareMsg)
   const sv = last && screenModel(buf, last, id);   // a board, a page, a test run or a diff takes the place of a picture once its first seconds are over
   const streams = S.live && !S.demo && pic && buf.slice(buf.indexOf(pic) + 1).some((e) => e.bg && !e.bgDone);   /* a command started after the picture still writes in the background: its live output takes the screen */
   if (pic && !streams && (fresh || (!sv && buf.length - buf.indexOf(pic) <= 4 && (pic === last || !/^(edit|write|read)$/.test(last.k))))) return { view: 'image', title: pic.k === 'read' ? base(pic.tool.d.file) : pic.tool.name.split('__').pop(), imgs: Array.from({ length: Math.min(pic.img, 3) }, (_, n) => mediaUrl(id, pic.id, n)), more: pic.img - 3, lines, stat: statOf(last, id) };
@@ -1951,7 +1951,6 @@ function termModel(id) {
   }
   let live = false, liveE = null; const now = performance.now();
   for (const e of buf.slice(-10)) {
-    if (e.k === 'msg') continue;   // an answer shown as a page is no command
     const d = e.tool.d || {}, git = e.k === 'cmd' && /\bgit\s+(diff|show|log\s+-p)\b/.test(d.text || ''), out = (n) => { if (e.out == null) return; const r = e.out.split('\n'), k = Math.min(n, revealed(e, r.length, now)); r.slice(0, k).forEach((t) => lines.push({ c: e.err ? 'err' : git ? gitClass(t) : 'out', t })); if (k < Math.min(n, r.length)) return; if (r.length > n) lines.push(more(r.length - n)); };   // git diff / git show: its + − @@ lines in colour
     if (e.k === 'cmd') { const c = d.text.split('\n').slice(0, 3).join('\n'), ty = typed(e, c, now); lines.push({ c: 'cmd', t: ty, typing: ty.length < c.length }); if (ty.length < c.length) continue; if (d.note) lines.push({ c: 'dim', t: '# ' + d.note }); if (!(e.bg && e.bgOut)) out(git ? 30 : 12);   /* in the background: its own output takes the place of Claude Code's 'running in background' notice */ if (e.end == null) lines.push({ c: 'run', t: L('en cours…', 'running…') }); }
     else { lines.push({ c: 'tool', t: `${e.tool.name}(${e.k === 'read' || e.k === 'edit' || e.k === 'write' ? base(d.file) : (e.tool.arg || '').slice(-70)})` }); if (e.k === 'grep' || e.k === 'glob' || e.k === 'web') out(6); if (e.end == null && e.k !== 'todo' && e.k !== 'task') lines.push({ c: 'run', t: '…' }); }
@@ -1990,7 +1989,7 @@ function boardModel(id, last) {
 }
 function msgModel(e, id) {   // the lead's long answer, as a page; one still being written (an Antigravity answer, read as it comes) grows, the window following its last lines
   const g = e.ev, t = String(g.text || ''), w = plain(t).split(' ').filter(Boolean).length;
-  return { view: 'msg', title: `${nameOf(id)} — ${L('Sa réponse', 'The answer')}`, html: `<div class="ppage"><article class="pdoc">${mdLite(t)}${g.part ? '<p class="pwr">▍</p>' : ''}</article></div>`, key: 'msg|' + g.k + '|' + t.length + '|' + (g.part ? 1 : 0) + '|' + prefs.lang, lines: t.split('\n').slice(0, 40).map((x) => ({ c: 'out', t: x })), stat: (g.part ? '✍ ' + L('Écrit sa réponse…', 'Writing the answer…') : '💬 ' + L('Sa réponse', 'The answer')) + ' · ' + L('{0} mots', '{0} words').replace('{0}', w), shape: 'pic', follow: !!g.part, badge: `💬 ${nameOf(id)} ${L('partage sa réponse', 'is sharing the answer')}` };
+  return { view: 'msg', title: `${nameOf(id)} — ${L('Sa réponse', 'The answer')}`, html: `<div class="ppage"><article class="pdoc">${mdLite(t, 3000)}${g.part ? '<p class="pwr">▍</p>' : ''}</article></div>`, key: 'msg|' + g.k + '|' + t.length + '|' + (g.part ? 1 : 0) + '|' + prefs.lang, lines: t.split('\n').slice(0, 40).map((x) => ({ c: 'out', t: x })), stat: (g.part ? '✍ ' + L('Écrit sa réponse…', 'Writing the answer…') : '💬 ' + L('Sa réponse', 'The answer')) + ' · ' + L('{0} mots', '{0} words').replace('{0}', w), shape: 'pic', follow: !!g.part, badge: `💬 ${nameOf(id)} ${L('partage sa réponse', 'is sharing the answer')}` };
 }
 function planModel(e, id) {
   const t = String((e.tool.d || {}).text || ''), h = (t.match(/^#{1,3}\s+(.+)$/m) || [])[1];
@@ -2022,10 +2021,10 @@ function diffModel(e, id) {   // the change as git shows it: its real line numbe
   return { view: 'editor', title: `${base(file)} — ${L('Éditeur', 'Editor')}`, tab: { file: base(file), path: e.k === 'cmd' ? '❯ ' + String(d.text || '').split('\n')[0].slice(0, 90) : file.split('/').slice(-4, -1).join(' › '), more: extra > 0 ? `+${extra} ${L('fichiers', 'files')}` : '' }, lines: shown, stat: statOf(e, id) };
 }
 // Markdown, a little of it, for a plan or a page read in reader mode: headings, lists, code blocks, `code` and **bold**. Everything is escaped first; only these few tags are added
-function mdLite(src) {
+function mdLite(src, max = 400) {
   const out = []; let code = null, list = false; const inl = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\([^)]*\)/g, '<u>$1</u>');
   const endList = () => { if (list) { out.push('</ul>'); list = false; } };
-  for (const ln of String(src).split('\n').slice(0, 400)) {
+  for (const ln of String(src).split('\n').slice(0, max)) {
     if (/^\s*```/.test(ln)) { if (code) { out.push(`<pre>${esc(code.join('\n'))}</pre>`); code = null; } else { endList(); code = []; } continue; }
     if (code) { code.push(ln); continue; }
     const h = ln.match(/^(#{1,6})\s+(.*)$/), li = ln.match(/^(\s*)(?:[-*+]|\d+[.)])\s+(.*)$/);
@@ -2129,7 +2128,7 @@ function showPresent(id, keep) {   // keep: the whole document that is being sho
 }
 function hidePresent() {
   clearTimeout(presentTimer); if (!S.present || S.artPin) return; S.artWhole = null; if ($('#pbody').dataset.art) { $('#pbody').innerHTML = ''; $('#pbody').dataset.img = $('#pbody').dataset.art = ''; }   /* the page of an artifact does not go on running behind a closed window */
-  S.present = null; $('#present').classList.remove('on'); document.body.classList.remove('presenting'); document.querySelectorAll('.tile.presenter').forEach((t) => t.classList.remove('presenter')); $('#pcap').textContent = ''; layout();
+  S.present = null; S.msg = null; $('#present').classList.remove('on'); document.body.classList.remove('presenting'); document.querySelectorAll('.tile.presenter').forEach((t) => t.classList.remove('presenter')); $('#pcap').textContent = ''; layout();
 }
 // The pictures you pasted in a message: shared from your own camera while your line is said, for a few seconds (the server serves them as /api/media of agent "user")
 function showYourPics(g) {
@@ -2139,14 +2138,19 @@ function showYourPics(g) {
 }
 // The lead's long answer (a summary with headings, a report): on the shared screen as a page while it is read, and as it is written when the tool lets the call see that (Antigravity: e.part)
 const LONG_MSG = 900;
+const msgOn = (id) => id === 'main' && !!S.msg && ((S.term.main || []).slice(-1)[0] || null) === S.msg.tip;   // tip: the lead's last call when the answer went up; a new one takes the screen back
 function shareMsg(g) {
-  if (!g || g.kind !== 'say' || g.agent !== 'main' || S.boost > 1) return; const t = String(g.text || ''); if (!g.part && t.length < LONG_MSG && (t.match(/^#{1,4}\s/gm) || []).length < 2) return;
-  const buf = (S.term.main = S.term.main || []); let e = buf.find((x) => x.k === 'msg' && x.ev === g);
-  if (!e) { e = { k: 'msg', id: 'msg:' + g.k, ev: g, ts: g.ts, end: g.ts, tool: { name: nameOf('main'), d: {} }, out: '', err: false }; buf.push(e); if (buf.length > 80) buf.shift(); }
-  else if (buf[buf.length - 1] !== e) return;   // the lead has done something since: that has the screen now
+  if (!g || g.kind !== 'say' || g.agent !== 'main' || S.boost > 1) return; const t = String(g.text || ''), big = t.length >= LONG_MSG || (t.length >= 500 && (t.match(/^#{1,4}\s/gm) || []).length >= 2);
+  const buf = S.term.main || [], tip = buf[buf.length - 1] || null;
+  if (S.msg && S.msg.ev === g) { if (!msgOn('main')) return; }   // already up (it grew, or is done): drawn again, whatever its length · the lead has done something since: that has the screen now
+  else {
+    if (!g.part && !big) return; const w = S.present === 'main' ? $('#present .pwin').className : '';
+    if (!g.part && (/\b(web|browser|bglive)\b/.test(w) || S.artPin || (S.live && buf.some((e) => e.bg && !e.bgDone)))) return;   // a page it just published, its browser, or a command still writing in the background: those stay on screen
+    S.msg = { ev: g, tip, at: Date.now() };
+  }
   if (S.present === 'main') { renderPresent(); armPresent(); } else showPresent('main');
 }
-const msgHeld = () => { const l = S.present && (S.term[S.present] || []).slice(-1)[0]; return !!l && l.k === 'msg' && (!!l.ev.part || S.speakers.has(S.present)); };   // up while it is written or read out
+const msgHeld = () => S.present === 'main' && msgOn('main') && ((!!S.msg.ev.part && Date.now() - S.msg.at < 180000) || S.speakers.has('main'));   // up while it is written (three minutes at most: an agy that stopped mid-answer) or read out
 // A command that went on in the background (run_in_background, Monitor): while its agent's terminal is on screen, live, what it writes is read every second from the server (GET /api/taskout, the file Claude Code writes it to on this computer), until it ends
 let taskPollBusy = false;
 setInterval(async () => {
@@ -3325,7 +3329,7 @@ async function loadSession(proj, id) {
   const data = await (await fetch(`/api/session?proj=${encodeURIComponent(proj)}&id=${id}`)).json();
   if (mine !== S.loadN || data.error) return false;
   leadProject = data.project || null; clearTimeout(leadTimer); leadField(true);
-  S.term = {}; S.camFor = null; S.focus = null; S.agents = {}; S.cost = data.cost || null; for (const k in nameBook) delete nameBook[k]; const all = [{ id: 'user' }, ...data.agents]; S.soon = all; for (const a of byBorn(all)) S.agents[a.id] = persona(twinOf(a)); S.soon = null; S.agents = Object.fromEntries(all.map((a) => [a.id, S.agents[a.id]]));   // named in the order they started, kept in the server's order
+  S.term = {}; S.msg = null; S.camFor = null; S.focus = null; S.agents = {}; S.cost = data.cost || null; for (const k in nameBook) delete nameBook[k]; const all = [{ id: 'user' }, ...data.agents]; S.soon = all; for (const a of byBorn(all)) S.agents[a.id] = persona(twinOf(a)); S.soon = null; S.agents = Object.fromEntries(all.map((a) => [a.id, S.agents[a.id]]));   // named in the order they started, kept in the server's order
   clearThoughts(); Object.assign(TH, { since: {}, next: {}, said: {}, last: 0 }); S.events = data.events; stampT(0); S.byK = new Map(data.events.map((e) => [e.k, e])); S.seq = data.seq || 0; S.ep = data.ep || ''; S.sawEnd = !!data.marks || data.events.some((e) => e.end); S.late = []; S.pos = 0; S.joinAt = Date.now(); S.idx = 0; S.status = {}; S.tc = {}; S.cur = { proj, id }; setTimeout(renderLimits, 300); S.logTo = 0; S.detail = null; $('#detail').classList.remove('on'); S.fgone = new Set(); S.fmade = new Map(); S.artOk = new Map(); S.artPin = null; S.artWhole = null; S.wholeSeen = new Set();
   const opt = $('#sessions').selectedOptions[0]; S.title = (S.live ? niceProj(proj) : opt && opt.dataset.title) || '';
   if (proj === '_demo') S.events.forEach((e) => { if (e.fr) trMem.set(baseText(e), e.fr, 'fr'); });   // the demo ships its own French
@@ -3364,7 +3368,7 @@ function liveStart() {
 function amend(e, was) {   // the server corrected an event the call already has: another tool call in the same message, a last line that turns out to be a report, the mark that closes the lead's turn
   const i = S.events.indexOf(e), row = $(`#log .row[data-i="${i}"]`); if (row) row.outerHTML = logRow(i);
   if (e.end) S.sawEnd = true; if (S.locked || S.recomputing || !S.live) return; const past = i < S.pos;   // at the door everything is worked out again on Join
-  if (e.kind === 'say' && (e._as || past)) shareMsg(e);   // an answer still being written has grown (or is done): the page on the screen follows it
+  if (e.kind === 'say' && (e._as || past)) { if (S.msg && S.msg.ev === e) S.msg.at = Date.now(); shareMsg(e); }   // an answer still being written has grown (or is done): the page on the screen follows it
   if (e.kind === 'tools') { const done = e._n != null ? e._n : past ? was.n : null; if (done != null && e.tools.length > done) { const more = { ...e, tools: e.tools.slice(done) }; e._n = e.tools.length; applyStatus(more); tickTools(more); noteFiles(more); } }
   if (e.kind === 'report' && was.kind === 'say' && (e._as === 'say' || past)) {   // it was read as an ordinary line: the report still counts (the agent is done, a ding, perhaps a word of thanks), without reading it again
     applyStatus(e); AUD.ding(); fly(e.agent, e.to, '✅'); popTile(e.agent); if (e._as === 'say') { e._as = 'report'; S.late.push(e); }

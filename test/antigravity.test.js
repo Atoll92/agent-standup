@@ -106,10 +106,11 @@ test('without the summaries, the board guesses from the last step', async () => 
   const now = Date.now(), r = agy.boardRow(fresh(), now);
   assert.strictEqual(r.state, 'turn'); assert.strictEqual(r.source, 'antigravity'); assert.strictEqual(r.proj, '_antigravity'); assert.strictEqual(r.subTotal, 1); assert.strictEqual(r.sure, undefined);
   assert.strictEqual(r.asked, Date.parse(at(0)));
-  fs.appendFileSync(LEAD_FILE, JSON.stringify(plan(15, 40, { tool_calls: [{ name: 'run_command', args: { CommandLine: 'npm test' } }] })) + '\n'); await tick();
+  const CUT = path.join(path.dirname(LEAD_FILE), 'transcript.jsonl'), line = JSON.stringify(plan(15, 40, { tool_calls: [{ name: 'run_command', args: { CommandLine: 'npm test' } }] })) + '\n';
+  fs.appendFileSync(LEAD_FILE, line); fs.appendFileSync(CUT, line); await tick();   // agy writes both; the board reads the cut one
   assert.strictEqual(agy.boardRow(fresh(), Date.now()).state, 'working');
   assert.strictEqual(agy.boardRow(fresh(), Date.now() + 40 * 60e3).state, 'idle');
-  fs.writeFileSync(LEAD_FILE, LEAD_STEPS.map((s) => JSON.stringify(s)).join('\n') + '\n'); await tick();
+  for (const f of [LEAD_FILE, CUT]) fs.writeFileSync(f, LEAD_STEPS.map((s) => JSON.stringify(s)).join('\n') + '\n'); await tick();
 });
 
 test('a transcript that cannot be read costs only its own session', async () => {
@@ -180,9 +181,24 @@ test('an answer agy is still writing (its step at status 8 in conversations/<id>
   const key = s[0].k; assert.ok(agy.watch(W).includes(C + '-wal'));   // the server builds the call again when the database is written
   put.run(1, 15, 8, payload(P1 + '\n\n' + P2 + '\n\n## Part 3')); await tick();
   s = say(); assert.strictEqual(s[0].text, P1 + '\n\n' + P2); assert.strictEqual(s[0].k, key);
+  put.run(1, 15, 3, payload(P1 + '\n\n' + P2)); await tick();   // done in the database, not yet in the transcript: what was said stays, no longer "being written" (a line that vanished would make the call load again)
+  s = say(); assert.strictEqual(s.length, 1); assert.strictEqual(s[0].k, key); assert.strictEqual(s[0].part, undefined); assert.strictEqual(s[0].text, P1 + '\n\n' + P2); assert.strictEqual(agy.state(W).musing, undefined);
   put.run(1, 15, 3, payload(P1 + '\n\n' + P2)); fs.appendFileSync(agy.fileOf(W), JSON.stringify(plan(1, 61, { content: P1 + '\n\n' + P2, thinking: 'Planning six parts.' })) + '\n'); await tick();   // done: agy writes it down
   s = say(); assert.strictEqual(s.length, 1); assert.strictEqual(s[0].k, key); assert.strictEqual(s[0].part, undefined); assert.strictEqual(s[0].end, 1); assert.strictEqual(s[0].text, P1 + '\n\n' + P2);
-  put.run(2, 15, 8, payload('Garbage that a stopped agy left.\n\nAnd more of it, long enough to be said if it were believed, which it is not because the step before it is missing.')); await tick();
+  put.run(3, 15, 8, payload('A paragraph long enough to be said if it were believed, which it is not, because step 2 is not in the transcript yet: its place in the call would change.\n\nMore.')); await tick();
   assert.strictEqual(say().length, 1);   // a step after one the transcript does not have yet is not shown: its place in the call would change
+  db.close(); fs.rmSync(path.join(HOME, 'brain', W), { recursive: true, force: true }); for (const x of ['', '-wal', '-shm']) fs.rmSync(C + x, { force: true });
+});
+
+test('an answer agy stopped writing (killed, or nothing written for 90 s) is no longer shown as being written, and keeps its key', { skip: !Sqlite && 'this Node has no node:sqlite' }, async () => {
+  const W = 'st0p0000-0000-4000-8000-000000000000', C = path.join(HOME, 'conversations', W + '.db'), vint = (n) => { const b = []; do { b.push((n & 0x7f) | (n >= 0x80 ? 0x80 : 0)); n = Math.floor(n / 128); } while (n); return Buffer.from(b); };
+  const msg = (o) => Buffer.concat(Object.entries(o).map(([f, v]) => (typeof v === 'number' ? Buffer.concat([vint(f * 8), vint(v)]) : (v = Buffer.isBuffer(v) ? v : Buffer.from(v, 'utf8'), Buffer.concat([vint(f * 8 + 2), vint(v.length), v])))));
+  const text = '## Part 1\n\nA paragraph long enough to be said in the call, about lighthouses and the keepers who tended them through the night.\n\n## Part 2';
+  brain(W, [user(0, 60, 'Write.')]); fs.mkdirSync(path.dirname(C), { recursive: true });
+  const db = new Sqlite(C); db.exec('pragma journal_mode=wal; CREATE TABLE `steps` (`idx` integer,`step_type` integer NOT NULL DEFAULT 0,`status` integer NOT NULL DEFAULT 0,`step_payload` blob,PRIMARY KEY (`idx`))');
+  db.prepare('insert into steps (idx, step_type, status, step_payload) values (?, ?, ?, ?)').run(1, 15, 8, msg({ 1: 15, 4: 8, 20: msg({ 1: text }) })); await tick();
+  const say = () => agy.state(W).raw.filter((e) => e.kind === 'say'); let s = say(); assert.strictEqual(s.length, 1); assert.strictEqual(s[0].part, 1); const key = s[0].k;
+  const old = (Date.now() - 120000) / 1000; fs.utimesSync(C + '-wal', old, old); await tick();   // agy wrote nothing for two minutes: it stopped
+  s = say(); assert.strictEqual(s.length, 1); assert.strictEqual(s[0].k, key); assert.strictEqual(s[0].part, undefined);
   db.close(); fs.rmSync(path.join(HOME, 'brain', W), { recursive: true, force: true }); for (const x of ['', '-wal', '-shm']) fs.rmSync(C + x, { force: true });
 });

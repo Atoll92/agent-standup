@@ -1171,6 +1171,7 @@ function buildTimeline(proj, id, files = []) {
   for (const run of Object.values(runs)) for (const a of run.done) finished.add(a);
   for (const st of states) if (st && st.agent !== 'main' && st.completed) finished.add(st.agent);
   let recentUntil = 0; for (const a of Object.values(agents)) if (a.id !== 'main' && a.mtime && now0 - a.mtime <= 240000) recentUntil = Math.max(recentUntil, a.mtime + 241000);
+  for (const st of states) if (st && st.until > now0) recentUntil = Math.max(recentUntil, st.until);   // a reader that wants the call built again at a given time without a file changing (an Antigravity answer that stopped being written)
   for (const a of Object.values(agents)) if (a.id !== 'main' && now0 - (a.mtime || 0) > 240000) finished.add(a.id);   // old transcripts without a completion record: silent for 4 min counts as finished
   const events = [], parent = {}, doneSeen = new Set(), lastTs = {}; for (const st of states) if (st) lastTs[st.agent] = st.lastTs || 0;
   for (const a of Object.values(agents)) if (a.parent && a.parent !== a.id && agents[a.parent]) parent[a.id] = a.parent;
