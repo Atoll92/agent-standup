@@ -499,5 +499,8 @@
  "The answer": "답변",
  "Writing the answer…": "답변 작성 중…",
  "{0} words": "{0}단어",
- "is sharing the answer": "님이 답변 공유 중"
+ "is sharing the answer": "님이 답변 공유 중",
+ "Agent Standup was updated to {0}.": "Agent Standup이 {0}(으)로 업데이트되었습니다.",
+ "Full changelog": "전체 변경 내역",
+ "The release notes are in English.": "릴리스 노트는 영어로 되어 있습니다."
 }

@@ -499,5 +499,8 @@
  "The answer": "回答",
  "Writing the answer…": "回答を書いています…",
  "{0} words": "{0}語",
- "is sharing the answer": "が回答を共有中"
+ "is sharing the answer": "が回答を共有中",
+ "Agent Standup was updated to {0}.": "Agent Standup が {0} に更新されました。",
+ "Full changelog": "変更履歴をすべて見る",
+ "The release notes are in English.": "リリースノートは英語です。"
 }

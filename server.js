@@ -912,7 +912,7 @@ const RATE_STORES = /^https:\/\/(marketplace\.visualstudio\.com|open-vsx\.org)\/
 function appKind() {
   const h = String(process.env.AGENT_STANDUP_HOST || ''), rate = String(process.env.AGENT_STANDUP_RATE || ''), lead = String(process.env.AGENT_STANDUP_LEAD_NAME || '').trim().slice(0, 100);
   const kind = h === 'desktop app' ? 'desktop' : h === 'command line' ? 'cli' : h === 'claude code plugin' ? 'plugin' : h ? 'editor' : '';
-  return { kind, rate: kind === 'editor' && RATE_STORES.test(rate) ? rate : GITHUB_REPO, track: !noTrack(), updates: !noUpdate(), ...(lead ? { lead } : {}) };   // track: false when DO_NOT_TRACK is set, and the page does not ask about usage. lead: the lead's name set in the editor (agentStandup.leadName), which the page cleans and prefers to its own setting
+  return { kind, rate: kind === 'editor' && RATE_STORES.test(rate) ? rate : GITHUB_REPO, track: !noTrack(), updates: !noUpdate(), version: VERSION, ...(lead ? { lead } : {}) };   // track: false when DO_NOT_TRACK is set, and the page does not ask about usage. lead: the lead's name set in the editor (agentStandup.leadName), which the page cleans and prefers to its own setting
 }
 // Usage, counted only for those who said yes, in the desktop app, the command line and the Claude Code plugin (the editor counts itself: extension.js, pingWeek). The page asks once
 // (prefs.shareUsage, which this server reads again in the settings file before it sends anything); when the call is opened it asks this server, which sends at most one empty request a week (weeks from Monday, UTC) for the 1-pixel file of its kind in the "stats"
@@ -944,6 +944,15 @@ function usageWeek(now = new Date()) {
 const UPDATE_KINDS = ['desktop', 'cli', 'plugin'], UPDATE_FILE = path.join(path.dirname(PREFS), 'update-check.json'), VER_RE = /^\d{1,4}\.\d{1,5}\.\d{1,6}$/;
 const noUpdate = () => noTrack() || /^(1|true|yes)$/i.test(String(process.env.NO_UPDATE_NOTIFIER || '').trim());
 const verParts = (v) => String(v || '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0);
+// What's new (the page says it once after an update): the entries of the app's own CHANGELOG.md, read from disk, nothing fetched. since: the version the person last saw; without it, this version's entry only.
+let changesMemo = null;
+function changes(since) {
+  if (!changesMemo) { let text = ''; for (const p of ['CHANGELOG.md', '../CHANGELOG.md']) { try { text = fs.readFileSync(path.join(__dirname, p), 'utf8'); break; } catch {} } changesMemo = [];
+    for (const part of text.split(/^## /m).slice(1)) { const nl = part.indexOf('\n'), v = part.slice(0, nl).trim(); if (/^\d+\.\d+\.\d+$/.test(v)) changesMemo.push({ version: v, md: part.slice(nl + 1).trim().slice(0, 20000) }); } }
+  const ok = /^\d+\.\d+\.\d+$/.test(since), out = [];
+  for (const e of changesMemo) { if (newerThan(e.version, VERSION)) continue; if (ok ? !newerThan(e.version, since) : e.version !== VERSION) { if (ok || out.length) break; continue; } out.push(e); if (out.length >= 6) break; }
+  return { version: VERSION, entries: out };
+}
 const newerThan = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 function updateHow(kind) {   // the step that updates this app: the desktop app is downloaded again, the plugin is updated by Claude Code, the command line by npx (it runs from npx's cache, a folder named _npx) or npm
   if (kind === 'desktop') return { how: 'download', url: GITHUB_REPO + '/releases/latest' };
@@ -1591,6 +1600,7 @@ function start(port = PORT) {
       if (a.id && now - a.seen > 6000) a = { id: null, seen: 0 };
       return json({ owner: a.id });
     }
+    if (url.pathname === '/api/changes') return json(changes(String(url.searchParams.get('since') || '')));
     if (url.pathname === '/api/health') return json({ claude: findClaude(), apiKey: !!process.env.ANTHROPIC_API_KEY, trError: lastTrError, platform: process.platform });
     if (url.pathname === '/api/warm') { const lang = trLang(url.searchParams.get('lang')); trWorkers.forEach((w) => { if (!w.p) w.start(lang); }); return json({ ok: true }); }
     if (url.pathname === '/api/voices') {

@@ -499,5 +499,8 @@
  "The answer": "Câu trả lời",
  "Writing the answer…": "Đang viết câu trả lời…",
  "{0} words": "{0} từ",
- "is sharing the answer": "đang chia sẻ câu trả lời"
+ "is sharing the answer": "đang chia sẻ câu trả lời",
+ "Agent Standup was updated to {0}.": "Agent Standup đã được cập nhật lên {0}.",
+ "Full changelog": "Toàn bộ nhật ký thay đổi",
+ "The release notes are in English.": "Ghi chú phát hành bằng tiếng Anh."
 }

@@ -499,5 +499,8 @@
  "The answer": "回答",
  "Writing the answer…": "正在寫回答…",
  "{0} words": "{0} 詞",
- "is sharing the answer": "正在分享回答"
+ "is sharing the answer": "正在分享回答",
+ "Agent Standup was updated to {0}.": "Agent Standup 已更新到 {0}。",
+ "Full changelog": "完整更新紀錄",
+ "The release notes are in English.": "版本說明為英文。"
 }

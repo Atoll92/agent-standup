@@ -499,5 +499,8 @@
  "The answer": "A resposta",
  "Writing the answer…": "Escrevendo a resposta…",
  "{0} words": "{0} palavras",
- "is sharing the answer": "está compartilhando a resposta"
+ "is sharing the answer": "está compartilhando a resposta",
+ "Agent Standup was updated to {0}.": "O Agent Standup foi atualizado para a {0}.",
+ "Full changelog": "Histórico completo",
+ "The release notes are in English.": "As notas da versão estão em inglês."
 }

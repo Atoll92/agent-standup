@@ -499,5 +499,8 @@
  "The answer": "Die Antwort",
  "Writing the answer…": "Schreibt die Antwort…",
  "{0} words": "{0} Wörter",
- "is sharing the answer": "teilt die Antwort"
+ "is sharing the answer": "teilt die Antwort",
+ "Agent Standup was updated to {0}.": "Agent Standup wurde auf {0} aktualisiert.",
+ "Full changelog": "Vollständiges Änderungsprotokoll",
+ "The release notes are in English.": "Die Versionshinweise sind auf Englisch."
 }

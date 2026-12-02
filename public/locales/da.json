@@ -498,5 +498,8 @@
  "The answer": "Svaret",
  "Writing the answer…": "Skriver svaret…",
  "{0} words": "{0} ord",
- "is sharing the answer": "deler svaret"
+ "is sharing the answer": "deler svaret",
+ "Agent Standup was updated to {0}.": "Agent Standup er opdateret til {0}.",
+ "Full changelog": "Hele ændringsloggen",
+ "The release notes are in English.": "Udgivelsesnoterne er på engelsk."
 }

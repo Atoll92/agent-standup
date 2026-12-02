@@ -368,6 +368,7 @@
   #updTip { position:fixed; z-index:13; max-width:340px; padding:10px 12px; border-radius:10px; background:#2b3352; border:1px solid var(--accent); box-shadow:0 10px 30px rgba(0,0,0,.5); font-size:12.5px; line-height:1.45; color:var(--text) } #updTip::before { content:''; position:absolute; top:-7px; right:var(--ax,14px); width:12px; height:12px; background:#2b3352; border-left:1px solid var(--accent); border-top:1px solid var(--accent); transform:rotate(45deg) } #updTip .rtb { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; margin-top:8px } #updCmd { display:block; margin-top:6px; padding:5px 7px; border-radius:6px; background:rgba(0,0,0,.28); font:11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap:anywhere; user-select:all } #updGo { border-color:var(--accent) }   /* a newer version, once per version (desktop app, command line, plugin) */
   a.artist { color:#f5c04a; text-underline-offset:2px } #menuShop:empty { display:none } #menuShop { margin:2px 0 8px; font-size:12px; line-height:1.5; color:#c3c6d4 }   /* a pack of the shop, for those who do not have it */
   #recap { position:fixed; inset:0; z-index:15; background:rgba(5,6,12,.88); display:none; overflow:auto; padding:28px 16px } #recap.on { display:block }
+  #recap .pdoc.news { max-width:none; padding:0; color:var(--text); font-size:13.5px } #recap .pdoc.news code { background:rgba(127,127,127,.18); color:inherit }
   #recap .box { max-width:860px; margin:0 auto; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px 26px }
   .cgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px } .ccard { display:block; padding:0; text-align:left; background:var(--bg); border:2px solid var(--line); border-radius:12px; overflow:hidden; color:inherit; font:inherit; cursor:pointer } .ccard:hover { border-color:#4a5070 } .ccard.on { border-color:var(--accent); box-shadow:0 0 0 3px rgba(124,156,255,.18) }   /* ⚙ → Characters: the window */
   .ccard .pv { position:relative; display:block; aspect-ratio:4/3; background:#1b1e2a; overflow:hidden } .ccard .pv > svg, .ccard .pv > img { display:block; width:100%; height:100%; object-fit:cover } .ccard .pics { display:flex; height:100%; align-items:flex-end; justify-content:center; gap:4px; padding:10px 10px 6px } .ccard .pics img { height:72%; max-width:33%; object-fit:contain } .ccard .pvx { display:grid; place-items:center; height:100%; font-size:38px }
@@ -2717,7 +2718,7 @@ function updAsk() {
   const r = $('#bMenu').getBoundingClientRect(); if (!r.width) return;
   noteAsk('update'); updTip.mode = 'ask';
   $('#updTipT').textContent = L('Être prévenu quand une nouvelle version d’Agent Standup sort ? Au plus une fois par jour, l’app demanderait à npm le numéro de la dernière version : rien sur vous ni sur vos sessions. npm voit votre adresse IP, comme pour tout téléchargement. Vous pouvez l’arrêter quand vous voulez dans ⚙ › Tous les réglages.', 'Get told when a new version of Agent Standup is out? At most once a day, the app would ask npm for the number of the latest version: nothing about you or your sessions. npm sees your IP address, as with any download. You can turn it off any time in ⚙ › All settings.');
-  $('#updCmd').style.display = 'none'; $('#updNotes').textContent = L('Confidentialité', 'Privacy policy'); $('#updLater').textContent = L('Non merci', 'No thanks'); $('#updGo').textContent = L('Oui, prévenez-moi', 'Yes, tell me');
+  $('#updCmd').style.display = 'none'; $('#updGo').style.display = ''; $('#updNotes').textContent = L('Confidentialité', 'Privacy policy'); $('#updLater').textContent = L('Non merci', 'No thanks'); $('#updGo').textContent = L('Oui, prévenez-moi', 'Yes, tell me');
   updPlace(t, r);
 }
 const updPlace = (t, r) => { t.style.display = ''; t.style.top = Math.round(r.bottom + 10) + 'px'; t.style.right = Math.max(8, Math.round(innerWidth - r.right - 6)) + 'px'; t.style.setProperty('--ax', Math.max(8, Math.round(r.width / 2 - 2)) + 'px'); };
@@ -2727,13 +2728,43 @@ function updTip(n) {
   const r = $('#bMenu').getBoundingClientRect(); if (!r.width) return; updTip.mode = 'tell';
   const step = u.how === 'download' ? L('Téléchargez la nouvelle app sur GitHub.', 'Download the new app from GitHub.') : u.how === 'plugin' ? L('Mettez le plugin à jour dans un terminal, puis redémarrez Claude Code :', 'Update the plugin in a terminal, then restart Claude Code:') : u.how === 'npx' ? L('La prochaine fois, lancez-le avec :', 'Next time, start it with:') : L('Mettez-le à jour avec :', 'Update it with:');
   $('#updTipT').textContent = L('Agent Standup {0} est sorti (vous avez la {1}).', 'Agent Standup {0} is out (you have {1}).').replace('{0}', () => u.latest).replace('{1}', () => u.current) + ' ' + step;
-  $('#updCmd').textContent = u.cmd || ''; $('#updCmd').style.display = u.cmd ? '' : 'none';
+  $('#updCmd').textContent = u.cmd || ''; $('#updCmd').style.display = u.cmd ? '' : 'none'; $('#updGo').style.display = '';
   $('#updNotes').textContent = L('Nouveautés', 'What’s new'); $('#updLater').textContent = L('Plus tard', 'Later'); $('#updGo').textContent = u.how === 'download' ? L('Télécharger', 'Download') : L('Copier', 'Copy');
   updPlace(t, r);
 }
+// What's new, once after an update, in every form of the app (the editor included): the app's own changelog (/api/changes), nothing fetched from elsewhere. A first install says nothing (its first day
+// notes the version); someone who used an earlier version before this was written down hears of this version only. prefs.seenVersion: the last version told, shared by every window.
+function verGt(a, b) { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; }
+function newsStart() {
+  const v = typeof APP.version === 'string' && /^\d+\.\d+\.\d+$/.test(APP.version) ? APP.version : ''; if (!v || S.demo || Q.get('demo')) return;
+  if (newsStart.e) return newsTip(0);   /* known already: told again in the language just chosen */
+  const seen = typeof prefs.seenVersion === 'string' ? prefs.seenVersion : '';
+  if (!seen && firstDay()) { prefs.seenVersion = v; savePrefs(); return; }   /* a first install: nothing is new to them */
+  if (seen && !verGt(v, seen)) return;   /* told already, or an older window that shares the settings */
+  if (newsStart.asked) return; newsStart.asked = true;
+  setTimeout(() => fetch('/api/changes' + (seen ? '?since=' + encodeURIComponent(seen) : '')).then((r) => r.json()).then((c) => { if (!c || !Array.isArray(c.entries) || !c.entries.length) { prefs.seenVersion = v; savePrefs(); return; } newsStart.v = v; newsStart.e = c.entries; newsTip(0); }).catch(() => {}), 4000);
+}
+function newsTip(n) {
+  const t = $('#updTip'), v = newsStart.v, e = newsStart.e; clearTimeout(newsTip.t); if (!v || !e || prefs.seenVersion === v) return;
+  if (tipsBusy() || (t.style.display !== 'none' && updTip.mode !== 'news')) { if (n < 40) newsTip.t = setTimeout(() => newsTip(n + 1), 15000); return; }   /* after the other tips by the menu */
+  const r = $('#bMenu').getBoundingClientRect(); if (!r.width) { if (n < 40) newsTip.t = setTimeout(() => newsTip(n + 1), 15000); return; } updTip.mode = 'news';
+  const head = (/\*\*(.+?)\*\*/.exec(e[0].md) || [])[1] || '';
+  $('#updTipT').textContent = L('Agent Standup est passé à la version {0}.', 'Agent Standup was updated to {0}.').replace('{0}', () => v) + (head ? ' ' + head.replace(/[`*]/g, '') : '');
+  $('#updCmd').style.display = 'none'; $('#updNotes').textContent = L('Nouveautés', 'What’s new'); $('#updLater').textContent = 'OK'; $('#updGo').style.display = 'none';
+  updPlace(t, r);
+}
+const newsEnd = () => { if (newsStart.v) prefs.seenVersion = newsStart.v; savePrefs(); $('#updTip').style.display = 'none'; };
+function openNews() {
+  const e = newsStart.e || []; newsEnd();
+  $('#recap .box').innerHTML = `<h1>${L('Nouveautés', 'What’s new')}</h1>${prefs.lang && prefs.lang !== 'en' ? `<p class="dim">${L('Les notes de version sont en anglais.', 'The release notes are in English.')}</p>` : ''}`
+    + e.map((x) => `<h3>${esc(x.version)}</h3><article class="pdoc news">${mdLite(x.md, 400)}</article>`).join('')
+    + `<p style="text-align:right;margin:18px 0 0"><button class="btn" id="newsAll">${L('Tout l’historique', 'Full changelog')}</button> <button class="cta" id="recapx">${L('Fermer', 'Close')}</button></p>`;
+  $('#newsAll').onclick = () => openExternal('https://github.com/Atoll92/agent-standup/blob/main/CHANGELOG.md');
+  $('#recapx').onclick = () => $('#recap').classList.remove('on'); $('#recap').classList.add('on');
+}
 const updEnd = () => { if (updStart.u) prefs.updSeen = updStart.u.latest; savePrefs(); $('#updTip').style.display = 'none'; };
 const updAnswer = (yes) => { prefs.updateNotice = yes; prefs.updateAsked = true; savePrefs(); $('#updTip').style.display = 'none'; syncSwitches(); document.querySelectorAll('.mi[data-t="updateNotice"] .sw').forEach((x) => x.classList.toggle('on', yes)); if (yes) { updStart.at = 0; setTimeout(updStart, 600); } };   /* yes: asked once the settings file says so (savePrefs waits 400 ms) */
-$('#updLater').onclick = () => (updTip.mode === 'ask' ? updAnswer(false) : updEnd()); $('#updNotes').onclick = () => (updTip.mode === 'ask' ? openExternal('https://agent-standup.com/privacy/') : updStart.u && openExternal(updStart.u.notes));
+$('#updLater').onclick = () => (updTip.mode === 'ask' ? updAnswer(false) : updTip.mode === 'news' ? newsEnd() : updEnd()); $('#updNotes').onclick = () => (updTip.mode === 'ask' ? openExternal('https://agent-standup.com/privacy/') : updTip.mode === 'news' ? openNews() : updStart.u && openExternal(updStart.u.notes));
 $('#updGo').onclick = async () => {
   if (updTip.mode === 'ask') return updAnswer(true);
   const u = updStart.u; if (!u) return; if (u.how === 'download') { openExternal(u.url); return updEnd(); }
@@ -3719,7 +3750,7 @@ async function exportVideo(from = 0, to = 0, clip = 0) {   // clip: length in ms
 //  UI wiring
 // =====================================================================
 function applyLang() {
-  renderCharInfo(); packNote(); menuTip(); rateDay(); coffeeDay(); usageStart(); updStart();
+  renderCharInfo(); packNote(); menuTip(); rateDay(); coffeeDay(); usageStart(); updStart(); newsStart();
   try { for (const id in S.act) { const b = S.term[id], t = b && b[b.length - 1]; if (t && t.tool) S.act[id] = activityLabel(t.tool); } if (S.live) fillProjects(); } catch {}   // what each agent is doing, and the list of projects, were written in the language before
   document.documentElement.lang = (LANGS.find((l) => l[0] === prefs.lang) || LANGS[0])[2];
   document.querySelectorAll('[data-fr]').forEach((el) => (el.textContent = FR() ? el.dataset.fr : tr(el.dataset.en)));
