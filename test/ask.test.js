@@ -67,7 +67,7 @@ test('vibe: the brief in a prompt file, told it cannot see the project, a cap on
   const r = ask(['Is add right?', '--with', 'vibe', '--file', 'math.js', '--budget', '0.2']); assert.strictEqual(r.status, 0, r.stderr); const a = r.call.argv;
   assert.strictEqual(a[a.indexOf('--max-price') + 1], '0.2'); assert.ok(!a.includes('--auto-approve') && !a.includes('--yolo') && !a.includes('--trust'));
   assert.strictEqual(a[a.indexOf('--approval-policy') + 1], 'ask');   // its default policy lets it write files, even headless; under "ask", a headless run refuses every tool
-  assert.deepStrictEqual(a.filter((x, i) => a[i - 1] === '--enabled-tools').sort(), ['file_system.grep', 'file_system.read_file']);
+  assert.deepStrictEqual(a.filter((x, i) => a[i - 1] === '--enabled-tools').sort(), ['grep', 'read_file']);
   assert.match(r.stdout, /Vibe says/); assert.match(r.stdout, /conversation vv000000-0000-4000-8000-000000000001/);
 });
 

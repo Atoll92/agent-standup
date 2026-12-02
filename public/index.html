@@ -2749,7 +2749,7 @@ function newsTip(n) {
   if (tipsBusy() || (t.style.display !== 'none' && updTip.mode !== 'news')) { if (n < 40) newsTip.t = setTimeout(() => newsTip(n + 1), 15000); return; }   /* after the other tips by the menu */
   const r = $('#bMenu').getBoundingClientRect(); if (!r.width) { if (n < 40) newsTip.t = setTimeout(() => newsTip(n + 1), 15000); return; } updTip.mode = 'news';
   const head = (/\*\*(.+?)\*\*/.exec(e[0].md) || [])[1] || '';
-  $('#updTipT').textContent = L('Agent Standup est passé à la version {0}.', 'Agent Standup was updated to {0}.').replace('{0}', () => v) + (head ? ' ' + head.replace(/[`*]/g, '') : '');
+  $('#updTipT').textContent = L('Agent Standup est passé à la version {0}.', 'Agent Standup was updated to {0}.').replace('{0}', () => v) + (head && (prefs.lang || 'en') === 'en' ? ' ' + head.replace(/[`*]/g, '') : '');   /* the changelog's headline is in English: told only in English */
   $('#updCmd').style.display = 'none'; $('#updNotes').textContent = L('Nouveautés', 'What’s new'); $('#updLater').textContent = 'OK'; $('#updGo').style.display = 'none';
   updPlace(t, r);
 }

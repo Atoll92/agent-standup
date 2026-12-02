@@ -63,8 +63,8 @@ const RECIPES = {
     },
   },
   vibe: {
-    label: 'Mistral Vibe', tool: 'vibe', bin: 'vibe', kind: 'brief', readOnly: 'no tools: run with the "ask" approval policy, which a headless run refuses every tool under, and only its reading tools loaded; it answers from the brief',
-    args: (o) => ['--prompt-file', o.promptFile, '--output', 'json', '--max-turns', '4', '--max-price', String(o.budget), '--time-limit', String(o.seconds), '--approval-policy', 'ask', '--enabled-tools', 'file_system.read_file', '--enabled-tools', 'file_system.grep',   // its default policy (accept-edits) lets it write files, even headless
+    label: 'Mistral Vibe', tool: 'vibe', bin: 'vibe', kind: 'brief', readOnly: 'no tools: under the "ask" approval policy a headless run refuses every tool call, so it answers from the brief',
+    args: (o) => ['--prompt-file', o.promptFile, '--output', 'json', '--max-turns', '4', '--max-price', String(o.budget), '--time-limit', String(o.seconds), '--approval-policy', 'ask', '--enabled-tools', 'read_file', '--enabled-tools', 'grep',   // its default policy (accept-edits) lets it write files, even headless: "ask" refuses every tool when no one can be asked
       ...(o.model ? ['--model', o.model] : []), ...(o.resume ? ['--resume', o.resume] : [])],
     parse: (out, err, code) => {
       let j = null; try { j = JSON.parse(String(out || '')); } catch {}
@@ -199,18 +199,21 @@ const ownHistory = (id) => { const f = ownFile(id); let out = ''; try { for (con
 // ---- running a reviewer
 function run(r, o) {
   return new Promise((resolve) => {
-    if (!r.stdin && Buffer.byteLength(o.prompt) > ARGV_MAX) o.prompt = clipTo(o.prompt, ARGV_MAX);   // given on the command line (agy, codex): a system's limit on one argument
+    if (!r.stdin && Buffer.byteLength(o.prompt) > ARGV_MAX) o.prompt = Buffer.from(o.prompt).subarray(0, ARGV_MAX - 200).toString('utf8').replace(/\uFFFD$/, '') + '\n… (cut: too long for a command line)';   // in bytes: that is what the limit counts   // given on the command line (agy, codex): a system's limit on one argument
     const args = r.own ? r.own.command.slice(1).map((x) => x.replace(/\{prompt\}/g, o.prompt).replace(/\{promptFile\}/g, o.promptFile).replace(/\{model\}/g, o.model || '')) : r.args(o);
     const viaShell = process.platform === 'win32' && /\.(cmd|bat)$/i.test(r.path);   // Windows starts a .cmd (what npm installs) only through cmd.exe, which would read a question as commands
     if (viaShell && args.some((a) => !/^[\w.\-\/\\:@=]+$/.test(a))) return resolve({ out: '', err: `On Windows, ${path.basename(r.path)} is a script that cannot be handed the question safely. Use a reviewer that takes it on its input (claude, vibe, llm).`, code: -1, ms: 0 });
     let child; try { child = spawn(r.path, args, { cwd: o.cwd, env: childEnv(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, shell: viaShell, detached: process.platform !== 'win32' }); } catch (e) { return resolve({ out: '', err: e.message, code: -1, ms: 0 }); }   // detached: a group of its own, so that the time limit stops what it started too
     let out = '', err = '', done = false; const t0 = Date.now();
     const stop = (sig) => { try { if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, sig); else child.kill(sig); } catch { try { child.kill(sig); } catch {} } };
-    const kill = setTimeout(() => { if (done) return; err += `\n(stopped after ${o.seconds} s)`; stop('SIGTERM'); setTimeout(() => { stop('SIGKILL'); if (!done) { done = true; resolve({ out, err, code: -1, ms: Date.now() - t0 }); } }, 3000); }, o.seconds * 1000);   // a process that keeps the pipes open is not waited for
+    const off = () => { for (const [g, h] of quit) process.removeListener(g, h); };
+    const kill = setTimeout(() => { if (done) return; err += `\n(stopped after ${o.seconds} s)`; stop('SIGTERM'); setTimeout(() => { stop('SIGKILL'); if (!done) { done = true; off(); try { child.stdout.destroy(); child.stderr.destroy(); } catch {} resolve({ out, err, code: -1, ms: Date.now() - t0 }); } }, 3000); }, o.seconds * 1000);   // a process that keeps the pipes open is not waited for
+    const quit = ['SIGINT', 'SIGTERM', 'SIGHUP'].map((g) => [g, () => { stop('SIGTERM'); setTimeout(() => stop('SIGKILL'), 1500).unref(); off(); process.exit(g === 'SIGINT' ? 130 : 143); }]);   // Ctrl-C on ask stops the reviewer too (it runs in a group of its own)
+    for (const [g, h] of quit) process.on(g, h);
     child.stdout.on('data', (d) => { out += d; if (out.length > 16 * 1024 * 1024) out = out.slice(-8 * 1024 * 1024); if (o.onOut) o.onOut(out); });
     child.stderr.on('data', (d) => { err += d; if (err.length > 1024 * 1024) err = err.slice(-512 * 1024); });
-    child.on('error', (e) => { if (done) return; done = true; clearTimeout(kill); resolve({ out, err: err + '\n' + e.message, code: -1, ms: Date.now() - t0 }); });
-    child.on('close', (code) => { if (done) return; done = true; clearTimeout(kill); resolve({ out, err, code, ms: Date.now() - t0 }); });
+    child.on('error', (e) => { if (done) return; done = true; clearTimeout(kill); off(); resolve({ out, err: err + '\n' + e.message, code: -1, ms: Date.now() - t0 }); });
+    child.on('close', (code) => { if (done) return; done = true; clearTimeout(kill); off(); resolve({ out, err, code, ms: Date.now() - t0 }); });
     child.stdin.on('error', () => {}); if (r.stdin || (r.own && r.stdin)) child.stdin.end(o.prompt); else child.stdin.end();
   });
 }
