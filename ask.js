@@ -327,7 +327,7 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}
   let id = p.id || noted || '';
   if (p.answer && (r.tool === 'own')) { id = r.name === 'llm' && p.id ? 'llm-' + p.id.replace(/[^\w.\-]/g, '_') : (resume && r.own ? resume : (id || r.name + '-' + crypto.randomUUID().slice(0, 8))); writeOwn(id, cwd, prompt, p.answer, p.model || model || r.label); }
-  if (id && SAFE.test(id)) { early(id); note({ ...base, id, done: Date.now(), ok: !!p.answer, model: p.model || model || '' }); }
+  if (id && SAFE.test(id)) { early(id); note({ ...base, id, done: Date.now(), ok: !!p.answer, model: p.model || model || '', ...(r.name === 'llm' && (p.model || model) ? { label: prettyModel(p.model || model) } : {}) }); }   // through llm, the reviewer is the model it reached: the call names it so
   if (p.answer && id) { state[skey] = { id: r.name === 'llm' && p.id ? p.id : id, at: Date.now() }; try { writeJson(file('state.json'), state); } catch {} }
   if (!p.answer) { io.err(`${r.label} could not answer: ${p.error || 'no answer'}\n`); if (o.json) io.out(JSON.stringify({ reviewer: name, label: r.label, ok: false, error: p.error || 'no answer', conversation: id || null }, null, 2) + '\n'); return 1; }
   const secs = Math.round(res.ms / 1000);
@@ -335,6 +335,7 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
   io.out(`── Second opinion from ${r.label}${p.model || model ? ' (' + (p.model || model) + ')' : ''} · ${secs} s · read-only${id ? ` · conversation ${id} (follow up with --continue)` : ''}\n\n${p.answer}\n`);
   return 0;
 }
+const prettyModel = (m) => String(m).split('/').pop().replace(/[-_:]+/g, ' ').replace(/\b([a-z])/g, (c) => c.toUpperCase()).replace(/\bGpt\b/g, 'GPT').slice(0, 30);   // gemini-3-pro → Gemini 3 Pro, gpt-5 → GPT 5
 const realCwd = (d) => { try { return fs.realpathSync(d); } catch { return d; } };
 
 module.exports = { main, links, isReviewer, ownFile, reviewers, brief, DIR, RECIPES, _parseArgs: parseArgs, _childEnv: childEnv };
