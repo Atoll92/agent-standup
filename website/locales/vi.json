@@ -237,5 +237,6 @@
  "New in 1.53": "Mới trong 1.53",
  "Watch Antigravity write its answer": "Xem Antigravity viết câu trả lời",
  "No more waiting for the end. While agy thinks, its reasoning shows in the lead’s bubble, and its answer fills the shared screen as it is written. A long answer from any tool now goes up there too.": "Không cần chờ đến cuối nữa. Khi agy suy nghĩ, lập luận của nó hiện trong bong bóng của agent chính, và câu trả lời lấp đầy màn hình chia sẻ ngay khi đang được viết. Câu trả lời dài từ bất kỳ công cụ nào giờ cũng hiện ở đó.",
- "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Một cuộc gọi trên phiên Antigravity CLI: câu trả lời của agent chính, một kế hoạch cho chế độ tối, lấp đầy màn hình chia sẻ ngay khi đang được viết"
+ "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Một cuộc gọi trên phiên Antigravity CLI: câu trả lời của agent chính, một kế hoạch cho chế độ tối, lấp đầy màn hình chia sẻ ngay khi đang được viết",
+ "A second opinion your agent asks another model for goes to that model, through its own tool.": "Ý kiến thứ hai mà agent của bạn hỏi một mô hình khác sẽ được gửi đến mô hình đó, qua công cụ riêng của nó."
 }

@@ -4,7 +4,7 @@
 
 Watch the Claude Code, Codex, Mistral Vibe and Cowork sessions on your computer as a live team call. Each agent is a small character at its desk: the lead gives orders, sub-agents join, share their screen with the real commands and diffs, and report back. You see at a glance who is working, who waits on whom, and who needs you.
 
-This plugin is a thin way in to the [Agent Standup](https://github.com/Atoll92/agent-standup) app. It adds four skills to Claude Code.
+This plugin is a thin way in to the [Agent Standup](https://github.com/Atoll92/agent-standup) app. It adds six skills to Claude Code.
 
 ## Install
 
@@ -24,6 +24,8 @@ In earlier versions, in two steps:
 - `/agent-standup:whiteboard` draws the day's standup on a Claude Whiteboard: one section per session, with what it was asked, what it did and what it waits on, and what needs you standing out. You can also ask "put today's standup on a whiteboard".
 - `/agent-standup:timesheet` fills a Claude Sheet with one row per session: start, end, project, time worked, time it waited for you, turns, commands, edits and files changed, with totals. You can also ask "make me a timesheet of my agents for this week".
 - `/agent-standup:credits` ends a pull request's description (or a commit message) with one small line: the cast's picture and "Built on an Agent Standup call by Margot, Remy and Iris · 1h12 of work · 48 commands · 12 edits in 9 files", the lead and sub-agents of this session named as your call names them. Only when you ask: "credit my agents on this PR".
+
+- `/agent-standup:second-opinion` asks another model what it thinks of a decision, a plan or a diff, and goes on with that conversation: Antigravity (Gemini), Codex, Mistral Vibe, Claude with another model, a model through [`llm`](https://llm.datasette.io) (OpenAI, Gemini, Ollama…) or a command of your own. It runs the one you already use and are signed in to, read-only (plan mode, a read-only sandbox, or no access to the project at all), with a time limit and at most ten asks per session. The reviewer then joins the call as a sub-agent of the session that asked, named after its tool. You can also say "ask Antigravity what it thinks" or "get a second opinion from Codex"; Claude asks only when you want it to.
 
 The whiteboard and the timesheet are artifacts on claude.ai: they need Claude Code signed in to claude.ai on a paid plan, and are private until you share them.
 
@@ -52,6 +54,7 @@ On your machine it keeps your settings in one small file, the list of sessions y
 Only these can leave your computer, each when you turn it on or start it yourself. The plugin turns none of them on.
 
 - **Whiteboard and timesheet:** when you ask for one, Claude puts on it what the day's report says of your sessions (their projects and titles, times and counts, and for the whiteboard a short summary of what each was asked and did, with file names), and creates it on claude.ai with your own Claude account. To do so Claude reads the day's report in your conversation, as it reads any command's output: for each session, its title, your first message of the day and the agent's last words. Nothing is sent until you ask, and only that one board or sheet.
+- **Second opinion:** when you ask, Claude runs the reviewer you chose, and that tool sends the question (with the diff or files Claude adds, and for Antigravity, Codex and Claude the project files it reads) to its own provider: Google, OpenAI, Mistral AI, Anthropic, or the service of your `llm` model or own command. Agent Standup itself sends nothing; it keeps a small record of each ask beside your settings so the call can show the reviewer.
 - **Credits:** when you ask, Claude adds the credits line to the pull request or commit you name: the lead's and sub-agents' names, the time worked and the counts of commands, edits and files, nothing else of the session. It is as public as that pull request. Its picture is the cast's, on agent-standup.com: whoever opens the pull request loads it from there (on GitHub, through GitHub's own image proxy).
 
 - **Translation and jokes:** with the interface in French, Spanish or Brazilian Portuguese (translation is on for those languages, and can be switched off for the last two), in German, Danish, Japanese, Korean, Vietnamese or Chinese once you answer Yes when the call asks, or with the jokes turned on, short lines of the session go to Anthropic through your own Claude Code login, or your own API key if you set one.

@@ -237,5 +237,6 @@
  "New in 1.53": "Nowość w 1.53",
  "Watch Antigravity write its answer": "Patrz, jak Antigravity pisze odpowiedź",
  "No more waiting for the end. While agy thinks, its reasoning shows in the lead’s bubble, and its answer fills the shared screen as it is written. A long answer from any tool now goes up there too.": "Koniec z czekaniem do końca. Gdy agy myśli, jego rozumowanie pojawia się w dymku prowadzącego, a odpowiedź wypełnia udostępniony ekran w miarę pisania. Długa odpowiedź z dowolnego narzędzia też się tam teraz pojawia.",
- "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Rozmowa o sesji Antigravity CLI: odpowiedź prowadzącego, plan trybu ciemnego, wypełnia udostępniony ekran w miarę pisania"
+ "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Rozmowa o sesji Antigravity CLI: odpowiedź prowadzącego, plan trybu ciemnego, wypełnia udostępniony ekran w miarę pisania",
+ "A second opinion your agent asks another model for goes to that model, through its own tool.": "Druga opinia, o którą twój agent prosi inny model, trafia do tego modelu przez jego własne narzędzie."
 }

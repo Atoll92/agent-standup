@@ -8,6 +8,7 @@ const os = require('os');
 const crypto = require('crypto');
 const codex = require('./codex.js');     // Codex sessions, read as the same call (see codex.js)
 const vibe = require('./vibe.js');       // Mistral Vibe sessions, the same way (see vibe.js)
+const ask = require('./ask.js');   // second opinions (ask.js): a reviewer's session joins the call of the session that asked, as a sub-agent, and is not listed on its own
 const antigravity = require('./antigravity.js');   // Antigravity CLI sessions, the same way (see antigravity.js)
 const limits = require('./limits.js');   // plan limits (5-hour and weekly windows), read from local files only (see limits.js)
 const steps = require('./steps.js');   // what kind of step each call was (read, test, delete…), and whether a command runs tests (see steps.js)
@@ -330,7 +331,36 @@ function subFiles(proj, id) {
   }
   return out;
 }
-const subFilesOf = (proj, id) => { const sx = sourceOf(proj); return sx && sx.subFiles ? guard(() => sx.subFiles(id), Object.assign([], { dirs: [], journals: [] })) : subFiles(proj, id); };   // Mistral Vibe keeps its sub-agents its own way
+const subFilesOf = (proj, id) => { const sx = sourceOf(proj); if (sx && sx.subFiles) return guard(() => sx.subFiles(id), Object.assign([], { dirs: [], journals: [] })); const out = subFiles(proj, id); for (const x of reviewerSubs(id)) out.push(x); return out; };   // Mistral Vibe keeps its sub-agents its own way; a Claude Code session also has the reviewers it asked (ask.js)
+// The reviewers a session asked for a second opinion (`agent-standup ask`, noted in ask.js's links): each one a sub-agent of its lead. A Claude Code reviewer, or one ask.js wrote the transcript of, is
+// read as any sub-agent; one of another tool is handed over whole by its reader (lazy: only when the call is built) and renamed (foreign). The last twelve of a session.
+const REVIEW_TOOL = { _codex: 'codex', _vibe: 'vibe', _antigravity: 'antigravity' }, reviewerIds = () => guard(() => ask.links().ids, new Set()), isReviewerOf = (ids, proj, id) => ids.size > 0 && ids.has((REVIEW_TOOL[proj] || 'claude') + ':' + id);
+function claudeFile(key, id) {   // a Claude Code reviewer's transcript: in the folder ask.js noted, else in any project folder
+  for (const p of [key, ...projects()]) { if (!p || !/^[\w.\-]+$/.test(String(p))) continue; const f = path.join(projDir(p, id), id + '.jsonl'); if (sizeOf(f) >= 0) return f; }
+  return '';
+}
+function reviewerSubs(lead) {
+  const list = guard(() => ask.links().byLead.get(lead), null), out = []; if (!list || !list.length) return out;
+  for (const l of list.slice(-12)) {
+    const aid = ('rv-' + l.tool + '-' + l.id).replace(/[^\w.\-]/g, '_').slice(0, 90), label = String(l.label || l.reviewer || 'Reviewer').slice(0, 40), meta = { description: 'Second opinion · ' + label, agentType: label, name: label, parent: 'main', startedAt: l.at }, question = (Array.isArray(l.questions) ? l.questions : []).filter((q) => q && typeof q.text === 'string');   // named after its tool; asked the questions (the first, then each follow-up), not the brief around them
+    if (l.tool === 'claude' || l.tool === 'own') { const f = l.tool === 'claude' ? claudeFile(l.proj, l.id) : guard(() => ask.ownFile(l.id), ''); if (f && sizeOf(f) >= 0) out.push({ file: f, aid, id0: aid, run: '', meta, question, done: l.doneAt || 0 }); continue; }
+    const m = l.tool === 'codex' ? codex : l.tool === 'vibe' ? vibe : l.tool === 'antigravity' ? antigravity : null, f = m && guard(() => m.fileOf(l.id), null); if (!f) continue;
+    out.push({ file: f, aid, id0: aid, run: '', meta, question, done: l.doneAt || 0, watch: m.watch ? guard(() => m.watch(l.id), []) || [] : [], lazy: () => foreign(m, l.id, aid) });
+  }
+  return out;
+}
+function foreign(m, id, aid) {   // a reviewer's session that its reader hands over as a lead ('main'): its lines under the reviewer's id, what it was asked as orders from the session that asked
+  let st = guard(() => (m === codex ? m.state(id, aid) : m.state(id)), null);
+  if (!st) { const f = guard(() => m.fileOf(id), null), rec = m === codex ? codexRecord : m === vibe ? vibeRecord : null; return f && rec ? readNew(f, aid, false, rec) : null; }   // a plain file, read line by line
+  if (st.agent === aid) return st;
+  const raw = [], prompts = []; let prompt = null;
+  for (const e of st.raw || []) {
+    if (e.agent === 'user' || e.kind === 'user') { const q = { ts: e.ts, text: String(e.text || '') }; if (!prompt) prompt = q; else prompts.push(q); continue; }
+    if (e.agent !== 'main' || /^(agentcall|agentdone|order|finish)$/.test(e.kind)) continue;   // its own sub-agents are not part of this call
+    const x = { ...e, agent: aid, k: aid + '/' + e.k }; delete x.end; raw.push(x);
+  }
+  return { ...st, agent: aid, raw, prompt, prompts };
+}
 function mediaFile(proj, sid, agent) {
   if (agent === 'main' || agent === 'user') return path.join(projDir(proj, sid), sid + '.jsonl');   // user: the pictures pasted with a message, in the lead's file
   const hit = subFiles(proj, sid).find((x) => x.aid === agent);
@@ -498,10 +528,11 @@ function listSessions() {
   const out = listSessions0(); sessionsMemo = { at: Date.now(), rows: out }; return out;
 }
 function listSessions0(since) {   // since: every session written since then, however many (the day report), instead of the most recent ones
-  const rows = [];
-  for (const m of SOURCES) for (const r of guard(() => m.sessions(since != null ? 2000 : 30), [])) rows.push({ proj: m.PROJ, id: r.id, mtime: r.mtime, size: r.size, agents: guard(() => (m.subCount ? m.subCount(r.id) : m.subFiles ? m.subFiles(r.id).length : 0), 0), cx: r, src: m });
+  const rows = [], rv = reviewerIds();   // rv: second-opinion reviewers, shown in the call of the session that asked them, not as sessions of their own
+  for (const m of SOURCES) for (const r of guard(() => m.sessions(since != null ? 2000 : 30), [])) if (!isReviewerOf(rv, m.PROJ, r.id)) rows.push({ proj: m.PROJ, id: r.id, mtime: r.mtime, size: r.size, agents: guard(() => (m.subCount ? m.subCount(r.id) : m.subFiles ? m.subFiles(r.id).length : 0), 0), cx: r, src: m });
   for (const proj of projects()) {
     for (const { id, file } of transcripts(proj)) {
+      if (isReviewerOf(rv, proj, id)) continue;
       let st; try { st = fs.statSync(file); } catch { continue; }   // a link to a transcript that is gone
       rows.push({ proj, id, mtime: st.mtimeMs, size: st.size, agents: subFiles(proj, id).length });
     }
@@ -522,7 +553,7 @@ function stamp(proj, id) {
   const add = (f) => { try { const s = fs.statSync(f); n += s.mtimeMs + s.size; } catch {} };
   const sx = sourceOf(proj); add(sx ? guard(() => sx.fileOf(id), '') || '' : path.join(base, id + '.jsonl')); if (sx && sx.watch) for (const f of guard(() => sx.watch(id), [])) add(f);
   const subs = subFilesOf(proj, id);   // the transcripts and the folders they are in (a folder changes when a file appears in it, e.g. an agent's meta file), not every file around them
-  for (const x of subs) add(x.file); for (const x of subs.journals) add(x.file); for (const d of subs.dirs) n += mtimeOf(d);
+  for (const x of subs) { add(x.file); for (const w of x.watch || []) add(w); } for (const x of subs.journals) add(x.file); for (const d of subs.dirs) n += mtimeOf(d);
   return n;
 }
 const tlCache = new Map();   // "proj/id" → { st (file stamp), tl, at, ms, files[], feed, sq, json?, gz?, idle? }
@@ -791,10 +822,10 @@ function bgAtWork(proj, id, bg, now) {   // bg: [agent id, launched at] or [work
   return false;
 }
 function boardRows0() {
-  const now = Date.now(), rows = [], live = liveStatus();
-  for (const m of SOURCES) for (const r of guard(() => m.sessions(), [])) if (now - r.mtime < 12 * 3600e3) rows.push({ proj: m.PROJ, id: r.id, st: { mtimeMs: r.mtime, size: r.size }, cx: r, src: m });
+  const now = Date.now(), rows = [], live = liveStatus(), rv = reviewerIds();
+  for (const m of SOURCES) for (const r of guard(() => m.sessions(), [])) if (now - r.mtime < 12 * 3600e3 && !isReviewerOf(rv, m.PROJ, r.id)) rows.push({ proj: m.PROJ, id: r.id, st: { mtimeMs: r.mtime, size: r.size }, cx: r, src: m });
   for (const proj of projects()) {
-    for (const { id, file } of transcripts(proj)) { try { const st = fs.statSync(file); if (now - st.mtimeMs < 12 * 3600e3) rows.push({ proj, id, st }); } catch {} }
+    for (const { id, file } of transcripts(proj)) { if (isReviewerOf(rv, proj, id)) continue; try { const st = fs.statSync(file); if (now - st.mtimeMs < 12 * 3600e3) rows.push({ proj, id, st }); } catch {} }
   }
   rows.sort((a, b) => b.st.mtimeMs - a.st.mtimeMs);
   const own = (r) => r.proj, folder = (r) => String(r.cx.key || r.cx.dir || '');   // a Claude Code session is listed under its folder; a Codex or Vibe one says which folder it was started in
@@ -1155,7 +1186,7 @@ function buildTimeline(proj, id, files = []) {
     if (m.parent) Object.assign(agents[aid], { parent: m.parent, name: m.name, startedAt: m.startedAt });   // Codex records the parent explicitly, even when its spawn prompt is encrypted
     if (x.run) { agents[aid].wf = x.run; if (m.workflowPhase) agents[aid].phase = m.workflowPhase; (runs[x.run] = runs[x.run] || { agents: {}, done: new Set() }).agents[x.id0] = aid; }   // launched by a workflow: no Agent call of the lead points at it
     agents[aid].mtime = x.mtime || mtimeOf(x.file) || undefined;
-    const st = x.st || (x.zst ? sx && sx.state && guard(() => sx.state(aid, aid), null) : readNew(x.file, aid, false, rec)); if (st) states.push(st); files.push(x.file);   // x.zst: a compressed Codex child, read whole here only
+    const st = x.st || (x.lazy ? guard(x.lazy, null) : x.zst ? sx && sx.state && guard(() => sx.state(aid, aid), null) : readNew(x.file, aid, false, rec)); if (st && x.done > 0) { st.completed = true; st.completedAt = x.done; } if (st && x.question && x.question.length) { st.prompt = { ts: (st.prompt && st.prompt.ts) || x.question[0].at, text: x.question[0].text }; st.prompts = x.question.slice(1).map((q) => ({ ts: q.at, text: q.text })); } if (st) states.push(st); files.push(x.file);   /* done: a reviewer that answered (ask.js noted it) */   // x.zst: a compressed Codex child, read whole here only
   }
   for (const j of subs.journals) { const st = readNew(j.file, 'wf:' + j.run, true), run = runs[j.run]; files.push(j.file); if (st && run) for (const e of st.raw) if (run.agents[e.child]) run.done.add(run.agents[e.child]); }
   const childByTool = {};   // Agent tool_use id → the sub-agent it created, so we know who ordered whom

@@ -237,5 +237,6 @@
  "New in 1.53": "1.53 新功能",
  "Watch Antigravity write its answer": "看着 Antigravity 写出它的回答",
  "No more waiting for the end. While agy thinks, its reasoning shows in the lead’s bubble, and its answer fills the shared screen as it is written. A long answer from any tool now goes up there too.": "不用再等到最后。agy 思考时，它的推理会显示在主代理的气泡里，它的回答边写边填满共享屏幕。任何工具的长回答现在也会显示在那里。",
- "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Antigravity CLI 会话的通话：主代理的回答（一份深色模式计划）边写边填满共享屏幕"
+ "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Antigravity CLI 会话的通话：主代理的回答（一份深色模式计划）边写边填满共享屏幕",
+ "A second opinion your agent asks another model for goes to that model, through its own tool.": "你的代理向另一个模型征求的第二意见，会通过该模型自己的工具发送给该模型。"
 }

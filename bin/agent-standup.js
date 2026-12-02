@@ -4,10 +4,12 @@
 //   agent-standup status [--here] [--json] [--titles]  counts of working / needs you / your turn
 //   agent-standup statusline                        same, one short line; reads Claude Code's statusLine JSON on stdin
 //   agent-standup report [--day D] [--here] [--json] [--titles]  what each session did that day: time worked, time it waited for you, calls (and their kinds: read, test, delete…), test runs, files (the plugin's whiteboard and timesheet skills read it)
+//   agent-standup ask [QUESTION] [--with NAME]      a second opinion from another model, read-only (ask.js)
 //   agent-standup credits [--session ID] [--here] [--json]  a line for a pull request: who was on the call (the lead and its sub-agents, named as the call names them) and what they did (the plugin's credits skill)
 // Everything reads the local session files Claude Code already writes. Nothing is sent anywhere unless the call is in French, Spanish or Brazilian Portuguese (or German, Danish, Japanese, Korean, Vietnamese or Chinese, once you say yes) or you turn on the jokes (they use your own Claude login or ANTHROPIC_API_KEY).
 const path = require('path'), { spawn } = require('child_process');
 const pkg = require('../package.json');
+if (process.argv[2] === 'ask') { require('../ask.js').main(process.argv.slice(3)).then((code) => { process.exitCode = code; }, (e) => { console.error(e && e.message ? e.message : String(e)); process.exitCode = 1; }); return; }   // a second opinion from another model (ask.js): its own options, read before the others
 const argv = process.argv.slice(2), flags = {}, rest = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i], val = () => { if (argv[i + 1] === undefined || argv[i + 1].startsWith('--') || argv[i + 1] === '-h' || argv[i + 1] === '-v') { console.error(`Missing value for ${a}.`); process.exit(2); } return argv[++i]; };
@@ -25,6 +27,7 @@ Usage
   agent-standup statusline                        one short line for a status bar (reads Claude Code's JSON on stdin)
   agent-standup report [--day D] [--json]         what each session did that day: time worked, waits for you, calls, test runs, files
   agent-standup credits [--session ID] [--here] [--json]   a credits line for a pull request: the lead and sub-agents of a session, its time and calls
+  agent-standup ask [QUESTION] [--with NAME]     a second opinion from another model (Antigravity, Codex, Mistral Vibe, Claude, llm…), read-only (ask --help)
 
 Options
   --port N          port of the local server (default 4747)

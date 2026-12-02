@@ -70,7 +70,7 @@ Eight characters drawn by hand by [Fabien Coupas](https://www.instagram.com/fabi
 
 ## Claude Code plugin
 
-You can also open the call from inside Claude Code. The [plugin](plugin/) adds two skills: `/agent-standup:open` starts the app and opens the call in your browser, and `/agent-standup:status` says in one line who is working and who needs you.
+You can also open the call from inside Claude Code. The [plugin](plugin/) adds skills: `/agent-standup:open` starts the app and opens the call in your browser, `/agent-standup:status` says in one line who is working and who needs you, and `/agent-standup:second-opinion` asks another model for its view (see [below](#a-second-opinion-from-another-model)); the others make a whiteboard, a timesheet or a credits line.
 
     /plugin install agent-standup --marketplace Atoll92/agent-standup
 
@@ -114,6 +114,18 @@ Sessions of the [Antigravity CLI](https://antigravity.google/docs/cli/install) (
 - **Turn it off or point it elsewhere:** in VS Code, the setting `agentStandup.antigravity`; anywhere else `AGENT_STANDUP_ANTIGRAVITY=off`, or `AGENT_STANDUP_ANTIGRAVITY=/path/to/antigravity-cli` (command line: `--antigravity off` or `--antigravity DIR`). With `--projects DIR`, Antigravity sessions are read only when asked for too.
 
 Checked against real sessions of agy 1.5.20 (with a sub-agent, a command in the background, and a permission waiting for you).
+## A second opinion from another model
+
+Your agent can ask another model what it thinks of a decision, a plan or a diff, and go on with that conversation: `agent-standup ask "QUESTION" [--with NAME] [--diff] [--file PATH]`, or the plugin's `/agent-standup:second-opinion` skill in Claude Code.
+
+- **Whichever model you use:** Antigravity (`agy`, Gemini), Codex, Mistral Vibe, Claude with another model (`--model opus`), any model [`llm`](https://llm.datasette.io) reaches (OpenAI, Gemini, Ollama and many more through its plugins), or a command of your own in `~/.config/agent-standup/ask/config.json`. It runs the command line you already installed and signed in to: no API key goes through Agent Standup. `agent-standup ask --list` shows what this computer has, `--default NAME` picks one.
+- **Read-only:** Antigravity and Claude in plan mode, Codex in its read-only sandbox, Mistral Vibe and `llm` with no access to the project (they get a brief: the question, and the diff and files sent with it). A command of your own runs only once you mark it read-only.
+- **Within limits:** ten minutes at most per answer, $0.50 at most where the tool can cap it (Claude, Vibe), ten asks per session unless you change it.
+- **In the call:** the reviewer joins as a sub-agent of the session that asked, named after its tool (“Claude”, “Mistral Vibe”, “Antigravity”): its question, what it reads, its answer, its model and tokens. It is not listed as a session of its own.
+- **Follow-ups:** `--continue` goes on with the last conversation with that reviewer in this folder.
+
+What leaves your computer is up to the reviewer's own tool: it sends what it is given and reads to its own provider. Checked with Claude Code 2.1.322 and Mistral Vibe 3.1.5; the Antigravity, Codex and `llm` recipes follow their documented options.
+
 ## Cowork sessions too
 
 Sessions of Cowork (a tab of the Claude desktop app) appear next to your Claude Code sessions: in the session list (project “Cowork”), on the board, and in the live call when one of them is the most recent. Nothing to set up: Cowork records its sessions in the format of Claude Code, in the desktop app's own folder (`local-agent-mode-sessions`). Agent Standup reads them there and never writes there.

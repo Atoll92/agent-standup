@@ -237,5 +237,6 @@
  "New in 1.53": "1.53 새 기능",
  "Watch Antigravity write its answer": "Antigravity가 답변을 쓰는 모습을 보세요",
  "No more waiting for the end. While agy thinks, its reasoning shows in the lead’s bubble, and its answer fills the shared screen as it is written. A long answer from any tool now goes up there too.": "이제 끝날 때까지 기다리지 않아도 됩니다. agy가 생각하는 동안 그 추론이 리드의 말풍선에 나타나고, 답변은 쓰이는 대로 공유 화면을 채웁니다. 어떤 도구의 긴 답변이든 이제 그곳에 표시됩니다.",
- "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Antigravity CLI 세션의 통화: 리드의 답변(다크 모드 계획)이 쓰이는 대로 공유 화면을 채운다"
+ "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Antigravity CLI 세션의 통화: 리드의 답변(다크 모드 계획)이 쓰이는 대로 공유 화면을 채운다",
+ "A second opinion your agent asks another model for goes to that model, through its own tool.": "에이전트가 다른 모델에게 구하는 두 번째 의견은 그 모델 자체의 도구를 통해 그 모델로 전송됩니다."
 }

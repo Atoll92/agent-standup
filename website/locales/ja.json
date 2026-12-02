@@ -237,5 +237,6 @@
  "New in 1.53": "1.53 の新機能",
  "Watch Antigravity write its answer": "Antigravity が回答を書くところを見る",
  "No more waiting for the end. While agy thinks, its reasoning shows in the lead’s bubble, and its answer fills the shared screen as it is written. A long answer from any tool now goes up there too.": "最後まで待つ必要はもうありません。agy が考えている間、その思考がリードの吹き出しに表示され、回答は書かれるそばから共有画面を埋めていきます。どのツールの長い回答も、今はそこに表示されます。",
- "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Antigravity CLI のセッションの通話：リードの回答（ダークモードの計画）が、書かれるそばから共有画面を埋めていく"
+ "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Antigravity CLI のセッションの通話：リードの回答（ダークモードの計画）が、書かれるそばから共有画面を埋めていく",
+ "A second opinion your agent asks another model for goes to that model, through its own tool.": "エージェントが別のモデルに求めるセカンドオピニオンは、そのモデル自身のツールを通じてそのモデルに送られます。"
 }
