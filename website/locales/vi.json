@@ -238,5 +238,9 @@
  "Watch Antigravity write its answer": "Xem Antigravity viết câu trả lời",
  "No more waiting for the end. While agy thinks, its reasoning shows in the lead’s bubble, and its answer fills the shared screen as it is written. A long answer from any tool now goes up there too.": "Không cần chờ đến cuối nữa. Khi agy suy nghĩ, lập luận của nó hiện trong bong bóng của agent chính, và câu trả lời lấp đầy màn hình chia sẻ ngay khi đang được viết. Câu trả lời dài từ bất kỳ công cụ nào giờ cũng hiện ở đó.",
  "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Một cuộc gọi trên phiên Antigravity CLI: câu trả lời của agent chính, một kế hoạch cho chế độ tối, lấp đầy màn hình chia sẻ ngay khi đang được viết",
- "A second opinion your agent asks another model for goes to that model, through its own tool.": "Ý kiến thứ hai mà agent của bạn hỏi một mô hình khác sẽ được gửi đến mô hình đó, qua công cụ riêng của nó."
+ "A second opinion your agent asks another model for goes to that model, through its own tool.": "Ý kiến thứ hai mà agent của bạn hỏi một mô hình khác sẽ được gửi đến mô hình đó, qua công cụ riêng của nó.",
+ "New in 1.54": "Mới trong 1.54",
+ "A second opinion from another model": "Ý kiến thứ hai từ một mô hình khác",
+ "Your agent can ask Antigravity, Codex, Mistral Vibe, another Claude or any model through llm what it thinks of a decision or a diff, and keep the conversation going. The reviewer runs read-only, with the tool you already use, and joins the call as a sub-agent.": "Agent của bạn có thể hỏi Antigravity, Codex, Mistral Vibe, một Claude khác hoặc bất kỳ mô hình nào qua llm nghĩ gì về một quyết định hay một diff, và tiếp tục cuộc trò chuyện. Người duyệt chỉ đọc, dùng công cụ bạn đã có, và tham gia cuộc gọi như một agent con.",
+ "A call where the lead waits on two reviewers: Claude Opus reads the code, Gemini 3 Pro answers from the brief": "Một cuộc gọi mà agent chính chờ hai người duyệt: Claude Opus đọc mã, Gemini 3 Pro trả lời dựa trên bản tóm tắt"
 }

@@ -238,5 +238,9 @@
  "Watch Antigravity write its answer": "看著 Antigravity 寫出它的回答",
  "No more waiting for the end. While agy thinks, its reasoning shows in the lead’s bubble, and its answer fills the shared screen as it is written. A long answer from any tool now goes up there too.": "不用再等到最後。agy 思考時，它的推理會顯示在主代理的對話框裡，它的回答一邊寫一邊填滿共享螢幕。任何工具的長回答現在也會顯示在那裡。",
  "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Antigravity CLI 工作階段的通話：主代理的回答（一份深色模式計畫）一邊寫一邊填滿共享螢幕",
- "A second opinion your agent asks another model for goes to that model, through its own tool.": "你的代理向另一個模型徵求的第二意見，會透過該模型自己的工具送到該模型。"
+ "A second opinion your agent asks another model for goes to that model, through its own tool.": "你的代理向另一個模型徵求的第二意見，會透過該模型自己的工具送到該模型。",
+ "New in 1.54": "1.54 新功能",
+ "A second opinion from another model": "來自另一個模型的第二意見",
+ "Your agent can ask Antigravity, Codex, Mistral Vibe, another Claude or any model through llm what it thinks of a decision or a diff, and keep the conversation going. The reviewer runs read-only, with the tool you already use, and joins the call as a sub-agent.": "你的代理可以詢問 Antigravity、Codex、Mistral Vibe、另一個 Claude，或透過 llm 的任何模型，對某個決定或 diff 有什麼看法，並延續對話。審閱者以唯讀方式執行，使用你已在用的工具，並以子代理身分加入通話。",
+ "A call where the lead waits on two reviewers: Claude Opus reads the code, Gemini 3 Pro answers from the brief": "主代理等待兩位審閱者的通話：Claude Opus 讀程式碼，Gemini 3 Pro 根據摘要回答"
 }

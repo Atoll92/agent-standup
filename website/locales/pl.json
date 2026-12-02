@@ -238,5 +238,9 @@
  "Watch Antigravity write its answer": "Patrz, jak Antigravity pisze odpowiedź",
  "No more waiting for the end. While agy thinks, its reasoning shows in the lead’s bubble, and its answer fills the shared screen as it is written. A long answer from any tool now goes up there too.": "Koniec z czekaniem do końca. Gdy agy myśli, jego rozumowanie pojawia się w dymku prowadzącego, a odpowiedź wypełnia udostępniony ekran w miarę pisania. Długa odpowiedź z dowolnego narzędzia też się tam teraz pojawia.",
  "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Rozmowa o sesji Antigravity CLI: odpowiedź prowadzącego, plan trybu ciemnego, wypełnia udostępniony ekran w miarę pisania",
- "A second opinion your agent asks another model for goes to that model, through its own tool.": "Druga opinia, o którą twój agent prosi inny model, trafia do tego modelu przez jego własne narzędzie."
+ "A second opinion your agent asks another model for goes to that model, through its own tool.": "Druga opinia, o którą twój agent prosi inny model, trafia do tego modelu przez jego własne narzędzie.",
+ "New in 1.54": "Nowość w 1.54",
+ "A second opinion from another model": "Druga opinia od innego modelu",
+ "Your agent can ask Antigravity, Codex, Mistral Vibe, another Claude or any model through llm what it thinks of a decision or a diff, and keep the conversation going. The reviewer runs read-only, with the tool you already use, and joins the call as a sub-agent.": "Twój agent może zapytać Antigravity, Codex, Mistral Vibe, innego Claude’a lub dowolny model przez llm, co sądzi o decyzji lub diffie, i kontynuować rozmowę. Recenzent działa tylko do odczytu, w narzędziu, którego już używasz, i dołącza do rozmowy jako subagent.",
+ "A call where the lead waits on two reviewers: Claude Opus reads the code, Gemini 3 Pro answers from the brief": "Rozmowa, w której prowadzący czeka na dwóch recenzentów: Claude Opus czyta kod, Gemini 3 Pro odpowiada na podstawie streszczenia"
 }

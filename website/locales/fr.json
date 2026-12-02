@@ -24,5 +24,6 @@
  "The characters of the Grove pack in their places, in a call": "Les personnages du pack Grove chez eux, dans un appel",
  "The eight characters of the Grove pack, each in its own place": "Les huit personnages du pack Grove, chacun dans son coin",
  "A call on an Antigravity CLI session: the lead shares a test run that passes while its sub-agent proofreads the README": "Un appel sur une session de l’Antigravity CLI : le chef partage une série de tests qui passe pendant que son sous-agent relit le README",
- "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Un appel sur une session de l’Antigravity CLI : la réponse du chef, un plan pour un mode sombre, remplit l’écran partagé à mesure qu’elle s’écrit"
+ "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Un appel sur une session de l’Antigravity CLI : la réponse du chef, un plan pour un mode sombre, remplit l’écran partagé à mesure qu’elle s’écrit",
+ "A call where the lead waits on two reviewers: Claude Opus reads the code, Gemini 3 Pro answers from the brief": "Un appel où le chef attend deux relecteurs : Claude Opus lit le code, Gemini 3 Pro répond à partir du résumé"
 }

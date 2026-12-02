@@ -238,5 +238,9 @@
  "Watch Antigravity write its answer": "Mira a Antigravity escribir su respuesta",
  "No more waiting for the end. While agy thinks, its reasoning shows in the lead’s bubble, and its answer fills the shared screen as it is written. A long answer from any tool now goes up there too.": "Se acabó esperar al final. Mientras agy piensa, su razonamiento aparece en la burbuja del líder, y su respuesta llena la pantalla compartida a medida que se escribe. Una respuesta larga de cualquier herramienta ahora también aparece allí.",
  "A call on an Antigravity CLI session: the lead’s answer, a plan for a dark mode, fills the shared screen as it is written": "Una llamada sobre una sesión de Antigravity CLI: la respuesta del líder, un plan para un modo oscuro, llena la pantalla compartida a medida que se escribe",
- "A second opinion your agent asks another model for goes to that model, through its own tool.": "Una segunda opinión que tu agente pide a otro modelo va a ese modelo, a través de su propia herramienta."
+ "A second opinion your agent asks another model for goes to that model, through its own tool.": "Una segunda opinión que tu agente pide a otro modelo va a ese modelo, a través de su propia herramienta.",
+ "New in 1.54": "Nuevo en 1.54",
+ "A second opinion from another model": "Una segunda opinión de otro modelo",
+ "Your agent can ask Antigravity, Codex, Mistral Vibe, another Claude or any model through llm what it thinks of a decision or a diff, and keep the conversation going. The reviewer runs read-only, with the tool you already use, and joins the call as a sub-agent.": "Tu agente puede preguntar a Antigravity, Codex, Mistral Vibe, otro Claude o cualquier modelo a través de llm qué opina de una decisión o de un diff, y seguir la conversación. El revisor trabaja en solo lectura, con la herramienta que ya usas, y se une a la llamada como subagente.",
+ "A call where the lead waits on two reviewers: Claude Opus reads the code, Gemini 3 Pro answers from the brief": "Una llamada en la que el líder espera a dos revisores: Claude Opus lee el código, Gemini 3 Pro responde a partir del resumen"
 }
