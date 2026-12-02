@@ -43,14 +43,14 @@ test('settings are kept in a file; cross-site writes are refused', async () => {
 });
 test('the page is told where it runs, for ⚙ › Rate: the store page the editor gave, a star on GitHub for the desktop app and the command line', async () => {
   const srv = require('../server.js').start(0); await new Promise((r) => srv.once('listening', r)); const port = srv.address().port, h0 = process.env.AGENT_STANDUP_HOST, r0 = process.env.AGENT_STANDUP_RATE;
-  const app = async () => JSON.parse((await get(port, '/api/prefs.js')).body.match(/window\.AS_APP = (.*);$/)[1]), GH = 'https://github.com/Atoll92/agent-standup', MP = 'https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup&ssr=false#review-details';
+  const app = async () => JSON.parse((await get(port, '/api/prefs.js')).body.match(/window\.AS_APP = (.*);$/)[1]), GH = 'https://github.com/Atoll92/agent-standup', V = require('../package.json').version, MP = 'https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup&ssr=false#review-details';
   try {
-    delete process.env.AGENT_STANDUP_HOST; delete process.env.AGENT_STANDUP_RATE; assert.deepEqual(await app(), { kind: '', rate: GH, track: true, updates: true });
-    process.env.AGENT_STANDUP_HOST = 'desktop app'; process.env.AGENT_STANDUP_RATE = MP; assert.deepEqual(await app(), { kind: 'desktop', rate: GH, track: true, updates: true });   // the desktop app has no store
-    process.env.AGENT_STANDUP_HOST = 'command line'; assert.deepEqual(await app(), { kind: 'cli', rate: GH, track: true, updates: true });
-    process.env.AGENT_STANDUP_HOST = 'claude code plugin'; assert.deepEqual(await app(), { kind: 'plugin', rate: GH, track: true, updates: true });   // the plugin's commands: agent-standup --from plugin
-    process.env.AGENT_STANDUP_HOST = 'Cursor 1.2'; assert.deepEqual(await app(), { kind: 'editor', rate: MP, track: true, updates: true });
-    process.env.AGENT_STANDUP_RATE = 'https://example.com/'; assert.deepEqual(await app(), { kind: 'editor', rate: GH, track: true, updates: true });   // only the two stores
+    delete process.env.AGENT_STANDUP_HOST; delete process.env.AGENT_STANDUP_RATE; assert.deepEqual(await app(), { kind: '', rate: GH, track: true, updates: true, version: V });
+    process.env.AGENT_STANDUP_HOST = 'desktop app'; process.env.AGENT_STANDUP_RATE = MP; assert.deepEqual(await app(), { kind: 'desktop', rate: GH, track: true, updates: true, version: V });   // the desktop app has no store
+    process.env.AGENT_STANDUP_HOST = 'command line'; assert.deepEqual(await app(), { kind: 'cli', rate: GH, track: true, updates: true, version: V });
+    process.env.AGENT_STANDUP_HOST = 'claude code plugin'; assert.deepEqual(await app(), { kind: 'plugin', rate: GH, track: true, updates: true, version: V });   // the plugin's commands: agent-standup --from plugin
+    process.env.AGENT_STANDUP_HOST = 'Cursor 1.2'; assert.deepEqual(await app(), { kind: 'editor', rate: MP, track: true, updates: true, version: V });
+    process.env.AGENT_STANDUP_RATE = 'https://example.com/'; assert.deepEqual(await app(), { kind: 'editor', rate: GH, track: true, updates: true, version: V });   // only the two stores
     process.env.AGENT_STANDUP_LEAD_NAME = '  Zoé</script> '; assert.equal((await app()).lead, 'Zoé</script>'); assert.doesNotMatch((await get(port, '/api/prefs.js')).body, /<\/script>/);   // the lead's name set in the editor (agentStandup.leadName): handed to the page, which cleans it
     process.env.AGENT_STANDUP_LEAD_NAME = '   '; assert.equal('lead' in (await app()), false);
   } finally {

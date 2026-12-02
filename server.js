@@ -336,7 +336,7 @@ const subFilesOf = (proj, id) => { const sx = sourceOf(proj); if (sx && sx.subFi
 // read as any sub-agent; one of another tool is handed over whole by its reader (lazy: only when the call is built) and renamed (foreign). The last twelve of a session.
 const REVIEW_TOOL = { _codex: 'codex', _vibe: 'vibe', _antigravity: 'antigravity' }, reviewerIds = () => guard(() => ask.links().ids, new Set()), isReviewerOf = (ids, proj, id) => ids.size > 0 && ids.has((REVIEW_TOOL[proj] || 'claude') + ':' + id);
 function claudeFile(key, id) {   // a Claude Code reviewer's transcript: in the folder ask.js noted, else in any project folder
-  for (const p of [key, ...projects()]) { if (!p || !/^[\w.\-]+$/.test(String(p))) continue; const f = path.join(projDir(p, id), id + '.jsonl'); if (sizeOf(f) >= 0) return f; }
+  for (const p of [key, ...projects()]) { if (!p || !/^[\w.\-]+$/.test(String(p)) || /^\.+$/.test(String(p))) continue;   /* a folder name, never . or .. */ const f = path.join(projDir(p, id), id + '.jsonl'); if (sizeOf(f) >= 0) return f; }
   return '';
 }
 function reviewerSubs(lead) {

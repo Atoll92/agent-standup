@@ -31,7 +31,7 @@ function which(bin) {
 // session that asked (and, whatever the tool, without that session's private channel)
 function childEnv() {
   const e = { ...process.env };
-  for (const k of Object.keys(e)) if (k === 'CLAUDECODE' || k.startsWith('CLAUDE_CODE_') || k === 'CLAUDE_PID' || k === 'CLAUDE_AGENT_SDK_VERSION' || k === 'CLAUDE_EFFORT') delete e[k];
+  for (const k of Object.keys(e)) if (/^(CLAUDECODE|CLAUDE_PID|CLAUDE_AGENT_SDK_VERSION|CLAUDE_EFFORT|CLAUDE_CODE_(ENTRYPOINT|SESSION_ID|CHILD_SESSION|SESSION_ATTENDED|MESSAGING_\w+|CHILD_NOTES_DIR|EXECPATH|STARTUP_\w+|EMIT_\w+|QUESTION_PREVIEW_FORMAT|ENABLE_SDK_FILE_CHECKPOINTING))$/.test(k)) delete e[k];   // the asking session's own; its sign-in settings (Bedrock, Vertex, a token) stay
   return e;
 }
 
@@ -44,7 +44,7 @@ const RECIPES = {
     parse: (out, err, code, o) => {
       const text = String(out || '').trim(), bad = /AGY_ERROR|quota reached|RESOURCE_EXHAUSTED/i.exec(String(err || '') + '\n' + text);
       if (code !== 0 || !text) return { error: lastLines(err || out, 4) || 'agy exited with code ' + code + (bad ? '' : ' and no answer') };
-      return { answer: text, id: o.resume || newAgyConversation(o) };
+      return { answer: text, id: o.resume || newAgyConversation(o, true) };
     },
   },
   codex: {
@@ -63,8 +63,8 @@ const RECIPES = {
     },
   },
   vibe: {
-    label: 'Mistral Vibe', tool: 'vibe', bin: 'vibe', kind: 'brief', readOnly: 'no tools: its headless mode refuses every tool call, so it answers from the brief',
-    args: (o) => ['--prompt-file', o.promptFile, '--output', 'json', '--max-turns', '3', '--max-price', String(o.budget), '--time-limit', String(o.seconds), '--trust',
+    label: 'Mistral Vibe', tool: 'vibe', bin: 'vibe', kind: 'brief', readOnly: 'no tools: run with the "ask" approval policy, which a headless run refuses every tool under, and only its reading tools loaded; it answers from the brief',
+    args: (o) => ['--prompt-file', o.promptFile, '--output', 'json', '--max-turns', '4', '--max-price', String(o.budget), '--time-limit', String(o.seconds), '--approval-policy', 'ask', '--enabled-tools', 'file_system.read_file', '--enabled-tools', 'file_system.grep',   // its default policy (accept-edits) lets it write files, even headless
       ...(o.model ? ['--model', o.model] : []), ...(o.resume ? ['--resume', o.resume] : [])],
     parse: (out, err, code) => {
       let j = null; try { j = JSON.parse(String(out || '')); } catch {}
@@ -104,16 +104,19 @@ const RECIPES = {
 };
 const ORDER = ['agy', 'codex', 'vibe', 'claude', 'llm'];   // the order in which installed reviewers are offered
 
+const ARGV_MAX = 100000;   // a brief on a command line: Linux takes 128 KB in one argument
 const lastLines = (s, n) => String(s || '').trim().split('\n').filter((l) => l.trim()).slice(-n).join('\n').slice(0, 800);
 
 // The conversation agy started: the brain folder that appeared while it ran (several at once: the one whose folder is ours, as agy noted it)
 function agyHome() { const v = process.env.AGENT_STANDUP_ANTIGRAVITY; return v && !/^(0|off|no|false)$/i.test(v) ? v : path.join(os.homedir(), '.gemini', 'antigravity-cli'); }
 const agyBrains = () => { try { return new Set(fs.readdirSync(path.join(agyHome(), 'brain')).filter((n) => SAFE.test(n))); } catch { return new Set(); } };
-function newAgyConversation(o) {
-  const now = agyBrains(), fresh = [...now].filter((n) => !o.agyBefore || !o.agyBefore.has(n));
-  if (fresh.length <= 1) return fresh[0] || '';
-  try { const agy = require('./antigravity.js'); const mine = fresh.filter((id) => { try { return path.resolve(agy.cwd(id)) === path.resolve(o.cwd); } catch { return false; } }); if (mine.length) return mine[0]; } catch {}
-  return fresh.sort((a, b) => mtime(path.join(agyHome(), 'brain', b)) - mtime(path.join(agyHome(), 'brain', a)))[0];
+function newAgyConversation(o, final) {   // final: agy is done; before that, only a conversation agy noted in our folder (another agy started meanwhile must not be taken for the reviewer)
+  const now = agyBrains(), fresh = [...now].filter((n) => !o.agyBefore || !o.agyBefore.has(n)); if (!fresh.length) return '';
+  let agy = null; try { agy = require('./antigravity.js'); } catch {}
+  const where = (id) => { try { return agy ? String(agy.cwd(id) || '') : ''; } catch { return ''; } }, here = realCwd(o.cwd);
+  const mine = fresh.filter((id) => { const c = where(id); return c && realCwd(c) === here; }); if (mine.length) return mine.sort((a, b) => mtime(path.join(agyHome(), 'brain', b)) - mtime(path.join(agyHome(), 'brain', a)))[0];
+  if (!final) return '';
+  const unknown = fresh.filter((id) => !where(id)); return unknown.length === 1 ? unknown[0] : '';   // its folder not noted (an agy without the summaries): only when it is the one new conversation
 }
 const mtime = (f) => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } };
 
@@ -137,7 +140,7 @@ function brief(o) {
   lines.push(`You are giving a second opinion to another AI coding agent${o.lead ? ` (${o.lead})` : ''}, working in ${o.cwd}.`);
   lines.push(o.kind === 'repo'
     ? 'You may read the project\'s files to check what you say. Do not change any file, and do not run anything that changes state.'
-    : 'You cannot see the project: everything you have is below. Do not ask to see more; say what you would need to be sure.');
+    : 'You cannot see the project and must not use any tool: everything you have is below. Do not ask to see more; say what you would need to be sure.');
   lines.push('Be direct and concrete: say what you agree with, what you would do differently and why, and any bug or risk you see. Under 300 words unless asked for more. Answer in the language of the question.');
   lines.push('', 'Question:', o.question.trim());
   if (o.context) lines.push('', 'Context:', clipTo(o.context, 60000));
@@ -145,6 +148,7 @@ function brief(o) {
   for (const f of o.files || []) lines.push('', `File ${f.name}:`, '```', clipTo(f.text, 40000), '```');
   return lines.join('\n');
 }
+const isRev = (v) => /^[\w./~^@{}-]{1,200}$/.test(v) && spawnSync('git', ['rev-parse', '--verify', '--quiet', v + '^{commit}'], { encoding: 'utf8', timeout: 5000 }).status === 0;
 function gitDiff(cwd, range) {
   const args = range && range !== true ? ['diff', String(range)] : ['diff', 'HEAD'];
   const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 20000 });
@@ -166,16 +170,20 @@ function links() {   // { byLead: Map(lead id → [link]), ids: Set('tool:id') }
     for (const l of text.split('\n')) {
       let j; try { j = JSON.parse(l); } catch { continue; }
       if (!j || typeof j !== 'object' || !SAFE.test(String(j.id || '')) || !/^(claude|antigravity|codex|vibe|own)$/.test(String(j.tool || ''))) continue;
-      const k = j.tool + ':' + j.id, was = byKey.get(k) || {};
+      const k = String(j.lead || '') + '|' + j.tool + ':' + j.id, was = byKey.get(k) || {};
       const qs = (was.questions || []).slice(); if (!j.done && typeof j.question === 'string' && j.question.trim() && !qs.some((q) => q.at === j.at)) qs.push({ at: j.at, text: j.question.trim() });   // each ask of this conversation: its first question, then the follow-ups
       byKey.set(k, { ...was, ...j, at: was.at || j.at, question: was.question || j.question, questions: qs, ...(j.done ? { doneAt: j.done } : {}), asks: qs.length });
     }
   }
   const byLead = new Map(), ids = new Set();
-  for (const [k, l] of byKey) { ids.add(k); if (!SAFE.test(String(l.lead || ''))) continue; if (!byLead.has(l.lead)) byLead.set(l.lead, []); byLead.get(l.lead).push(l); }
+  for (const l of byKey.values()) { if (!SAFE.test(String(l.lead || ''))) continue; ids.add(l.tool + ':' + l.id); if (!byLead.has(l.lead)) byLead.set(l.lead, []); byLead.get(l.lead).push(l); }
   linksMemo = { sig, v: { byLead, ids } }; return linksMemo.v;
 }
 const isReviewer = (tool, id) => links().ids.has(tool + ':' + id);
+function knownConversation(r, id, state) {   // a conversation ask itself had with this reviewer: in its links, or the last one of a folder
+  for (const v of Object.values(state || {})) if (v && v.id === id) return true;
+  try { const f = file('links.jsonl'); return fs.readFileSync(f, 'utf8').split('\n').some((l) => { try { const j = JSON.parse(l); return j && (j.id === id || j.id === 'llm-' + id) && j.reviewer === r.name; } catch { return false; } }); } catch { return false; }
+}
 
 // A reviewer with no session of its own: its exchange, written in Claude Code's transcript format (sessions/<id>.jsonl)
 function writeOwn(id, cwd, q, a, model) {
@@ -191,17 +199,19 @@ const ownHistory = (id) => { const f = ownFile(id); let out = ''; try { for (con
 // ---- running a reviewer
 function run(r, o) {
   return new Promise((resolve) => {
+    if (!r.stdin && Buffer.byteLength(o.prompt) > ARGV_MAX) o.prompt = clipTo(o.prompt, ARGV_MAX);   // given on the command line (agy, codex): a system's limit on one argument
     const args = r.own ? r.own.command.slice(1).map((x) => x.replace(/\{prompt\}/g, o.prompt).replace(/\{promptFile\}/g, o.promptFile).replace(/\{model\}/g, o.model || '')) : r.args(o);
     const viaShell = process.platform === 'win32' && /\.(cmd|bat)$/i.test(r.path);   // Windows starts a .cmd (what npm installs) only through cmd.exe, which would read a question as commands
     if (viaShell && args.some((a) => !/^[\w.\-\/\\:@=]+$/.test(a))) return resolve({ out: '', err: `On Windows, ${path.basename(r.path)} is a script that cannot be handed the question safely. Use a reviewer that takes it on its input (claude, vibe, llm).`, code: -1, ms: 0 });
-    const child = spawn(r.path, args, { cwd: o.cwd, env: childEnv(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, shell: viaShell });
+    let child; try { child = spawn(r.path, args, { cwd: o.cwd, env: childEnv(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, shell: viaShell, detached: process.platform !== 'win32' }); } catch (e) { return resolve({ out: '', err: e.message, code: -1, ms: 0 }); }   // detached: a group of its own, so that the time limit stops what it started too
     let out = '', err = '', done = false; const t0 = Date.now();
-    const kill = setTimeout(() => { if (done) return; err += `\n(stopped after ${o.seconds} s)`; try { child.kill('SIGTERM'); } catch {} setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 5000); }, o.seconds * 1000);
+    const stop = (sig) => { try { if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, sig); else child.kill(sig); } catch { try { child.kill(sig); } catch {} } };
+    const kill = setTimeout(() => { if (done) return; err += `\n(stopped after ${o.seconds} s)`; stop('SIGTERM'); setTimeout(() => { stop('SIGKILL'); if (!done) { done = true; resolve({ out, err, code: -1, ms: Date.now() - t0 }); } }, 3000); }, o.seconds * 1000);   // a process that keeps the pipes open is not waited for
     child.stdout.on('data', (d) => { out += d; if (out.length > 16 * 1024 * 1024) out = out.slice(-8 * 1024 * 1024); if (o.onOut) o.onOut(out); });
     child.stderr.on('data', (d) => { err += d; if (err.length > 1024 * 1024) err = err.slice(-512 * 1024); });
     child.on('error', (e) => { if (done) return; done = true; clearTimeout(kill); resolve({ out, err: err + '\n' + e.message, code: -1, ms: Date.now() - t0 }); });
     child.on('close', (code) => { if (done) return; done = true; clearTimeout(kill); resolve({ out, err, code, ms: Date.now() - t0 }); });
-    if (r.stdin || (r.own && r.stdin)) child.stdin.end(o.prompt); else child.stdin.end();
+    child.stdin.on('error', () => {}); if (r.stdin || (r.own && r.stdin)) child.stdin.end(o.prompt); else child.stdin.end();
   });
 }
 
@@ -244,7 +254,7 @@ function parseArgs(argv) {
     else if (a === '--model') o.model = next();
     else if (a === '--continue' || a === '-c') o.cont = true;
     else if (a === '--conversation') o.conversation = next();
-    else if (a === '--diff') { const v = argv[i + 1]; if (v != null && !v.startsWith('-') && /[.~^@]|\.\.\./.test(v)) { o.diff = v; i++; } else o.diff = true; }
+    else if (a === '--diff') { const v = argv[i + 1]; if (v != null && !v.startsWith('-') && (/\.\./.test(v) || isRev(v))) { o.diff = v; i++; } else o.diff = true; }   // --diff main, --diff main...HEAD; a question right after it is not a revision
     else if (a === '--file') o.files.push(next());
     else if (a === '--timeout') o.timeout = +next();
     else if (a === '--budget') o.budget = +next();
@@ -258,7 +268,11 @@ function parseArgs(argv) {
   }
   return o;
 }
-const readStdin = () => new Promise((res) => { if (process.stdin.isTTY) return res(''); let s = ''; process.stdin.setEncoding('utf8'); process.stdin.on('data', (d) => { s += d; if (s.length > 2e6) s = s.slice(0, 2e6); }); process.stdin.on('end', () => res(s)); setTimeout(() => res(s), 2000).unref(); });
+const readStdin = () => new Promise((res) => {   // what is piped in: up to 2 s for it to start (a harness that keeps stdin open without writing is not waited for), then until it ends, a minute at most
+  if (process.stdin.isTTY) return res(''); let s = '', got = false, over = false; const end = () => { if (over) return; over = true; clearTimeout(t1); clearTimeout(t2); process.stdin.pause(); res(s); };
+  process.stdin.setEncoding('utf8'); process.stdin.on('data', (d) => { got = true; s += d; if (s.length > 2e6) s = s.slice(0, 2e6); }); process.stdin.on('end', end); process.stdin.on('error', end);
+  const t1 = setTimeout(() => { if (!got) end(); }, 2000), t2 = setTimeout(end, 60000); t1.unref(); t2.unref();
+});
 
 async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) => process.stderr.write(s) }) {
   let o; try { o = parseArgs(argv); } catch (e) { io.err(e.message + '\n'); return 2; }
@@ -305,9 +319,11 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
   let resume = o.conversation || (o.cont && state[skey] && state[skey].id) || '';
   if (o.cont && !resume) io.err('(no earlier conversation with this reviewer in this folder: starting one)\n');
   if (resume && !SAFE.test(resume)) { io.err('That conversation id is not one.\n'); return 2; }
+  if (o.conversation && !knownConversation(r, o.conversation, state)) { io.err(`"${o.conversation}" is not a conversation agent-standup ask had with ${r.label} (ask --continue goes on with the last one in this folder).\n`); return 2; }   // so that ask never takes over a session of the person's own
   const kind = r.kind;
   let prompt = brief({ lead: process.env.CLAUDECODE ? 'Claude Code' : '', cwd, kind, question, context, diff, files });
-  if (resume && r.own) prompt += ownHistory(resume);   // a command of the person's keeps no conversation: what was said is sent again
+  if (resume && r.own) prompt += ownHistory(resume);
+  prompt = prompt.replace(/\u0000/g, '');   // a binary file sent along: a command line cannot carry it   // a command of the person's keeps no conversation: what was said is sent again
   const seconds = Number.isFinite(o.timeout) && o.timeout > 0 ? Math.min(o.timeout, 3600) : (+c.timeoutSeconds > 0 ? +c.timeoutSeconds : 600);
   const budget = Number.isFinite(o.budget) && o.budget > 0 ? o.budget : (+c.budgetUsd > 0 ? +c.budgetUsd : 0.5);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-standup-ask-')), promptFile = path.join(tmp, 'brief.md'), lastFile = path.join(tmp, 'last.txt');
@@ -318,16 +334,16 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
   const at = Date.now(), base = { at, lead, leadTool: process.env.CLAUDECODE ? 'claude' : '', cwd, reviewer: name, label: r.label, tool: r.tool, question: question.slice(0, 300) };
   let noted = '';
   const early = (id) => { if (!id || noted || !SAFE.test(id)) return; noted = id; note({ ...base, id, ...(r.tool === 'claude' ? { proj: dirKey(realCwd(cwd)) } : {}) }); };   // known before the answer: the call shows the reviewer while it works
-  if (id0 || resume) early(id0 || resume);
+  if (id0) early(id0);   // a conversation it goes on with is noted once the reviewer answered in it
   if (r.tool === 'codex') ro.onOut = (out) => { if (noted) return; const m = /"type"\s*:\s*"thread\.started"[^}]*"thread_id"\s*:\s*"([\w.\-]+)"/.exec(out); if (m) early(m[1]); };
-  let poll = null; if (r.tool === 'antigravity' && !resume) poll = setInterval(() => { const id = newAgyConversation(ro); if (id) { early(id); clearInterval(poll); } }, 1500);
+  let poll = null; if (r.tool === 'antigravity' && !resume) poll = setInterval(() => { const id = newAgyConversation(ro, false); if (id) { early(id); clearInterval(poll); } }, 1500);
 
-  const res = await run(r, ro); if (poll) clearInterval(poll);
+  let res; try { res = await run(r, ro); } finally { if (poll) clearInterval(poll); }
   const p = r.own ? { answer: String(res.out || '').trim(), error: res.code !== 0 || !String(res.out || '').trim() ? lastLines(res.err || res.out, 4) || 'exit code ' + res.code : '' } : r.parse(res.out, res.err, res.code, ro);
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}
   let id = p.id || noted || '';
   if (p.answer && (r.tool === 'own')) { id = r.name === 'llm' && p.id ? 'llm-' + p.id.replace(/[^\w.\-]/g, '_') : (resume && r.own ? resume : (id || r.name + '-' + crypto.randomUUID().slice(0, 8))); writeOwn(id, cwd, prompt, p.answer, p.model || model || r.label); }
-  if (id && SAFE.test(id)) { early(id); note({ ...base, id, done: Date.now(), ok: !!p.answer, model: p.model || model || '', ...(r.name === 'llm' && (p.model || model) ? { label: prettyModel(p.model || model) } : {}) }); }   // through llm, the reviewer is the model it reached: the call names it so
+  if (id && SAFE.test(id) && (p.answer || noted === id)) { early(id); note({ ...base, id, done: Date.now(), ok: !!p.answer, model: p.model || model || '', ...(r.name === 'llm' && (p.model || model) ? { label: prettyModel(p.model || model) } : {}) }); }   // through llm, the reviewer is the model it reached: the call names it so
   if (p.answer && id) { state[skey] = { id: r.name === 'llm' && p.id ? p.id : id, at: Date.now() }; try { writeJson(file('state.json'), state); } catch {} }
   if (!p.answer) { io.err(`${r.label} could not answer: ${p.error || 'no answer'}\n`); if (o.json) io.out(JSON.stringify({ reviewer: name, label: r.label, ok: false, error: p.error || 'no answer', conversation: id || null }, null, 2) + '\n'); return 1; }
   const secs = Math.round(res.ms / 1000);

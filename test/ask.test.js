@@ -39,10 +39,10 @@ test('the reviewers on this computer are listed; with several and none chosen, i
 });
 
 test('claude: plan mode, no MCP servers, a session id chosen ahead, the brief on stdin, none of the asking session\'s variables; --continue resumes it', () => {
-  const r = ask(['Is add right?', '--file', 'math.js'], { STDIN: '' }); assert.strictEqual(r.status, 0, r.stderr);
+  const r = ask(['Is add right?', '--file', 'math.js'], { STDIN: '', CLAUDE_CODE_USE_BEDROCK: '1' }); assert.strictEqual(r.status, 0, r.stderr);
   const a = r.call.argv; assert.deepStrictEqual([a.includes('-p'), a[a.indexOf('--permission-mode') + 1], a.includes('--strict-mcp-config'), a[a.indexOf('--model') + 1]], [true, 'plan', true, 'sonnet']);
   const id = a[a.indexOf('--session-id') + 1]; assert.match(id, /^[0-9a-f-]{36}$/);
-  assert.deepStrictEqual(r.call.env.filter((k) => /^CLAUDE(CODE|_CODE_)/.test(k)), []);
+  assert.deepStrictEqual(r.call.env.filter((k) => /^(CLAUDECODE|CLAUDE_CODE_(SESSION_ID|ENTRYPOINT|MESSAGING_\w+|CHILD_SESSION))$/.test(k)), []); assert.ok(r.call.env.includes('CLAUDE_CODE_USE_BEDROCK'));   // the asking session's markers go; its sign-in settings stay
   assert.match(r.call.stdin, /Question:\nIs add right\?/); assert.match(r.call.stdin, /File math\.js:\n```\nfunction add/); assert.match(r.call.stdin, /Do not change any file/);
   assert.match(r.stdout, /Second opinion from Claude \(claude-sonnet-x\)/); assert.match(r.stdout, /Claude says: add subtracts\./);
   const ln = links().filter((l) => l.id === id); assert.ok(ln.length >= 2); assert.strictEqual(ln[0].lead, LEAD); assert.strictEqual(ln[0].tool, 'claude'); assert.ok(ln.some((l) => l.done && l.ok));
@@ -65,7 +65,9 @@ test('codex: its read-only sandbox, the thread id from its JSON events, the answ
 
 test('vibe: the brief in a prompt file, told it cannot see the project, a cap on its price; its session id from its JSON', () => {
   const r = ask(['Is add right?', '--with', 'vibe', '--file', 'math.js', '--budget', '0.2']); assert.strictEqual(r.status, 0, r.stderr); const a = r.call.argv;
-  assert.strictEqual(a[a.indexOf('--max-price') + 1], '0.2'); assert.ok(!a.includes('--auto-approve') && !a.includes('--yolo'));
+  assert.strictEqual(a[a.indexOf('--max-price') + 1], '0.2'); assert.ok(!a.includes('--auto-approve') && !a.includes('--yolo') && !a.includes('--trust'));
+  assert.strictEqual(a[a.indexOf('--approval-policy') + 1], 'ask');   // its default policy lets it write files, even headless; under "ask", a headless run refuses every tool
+  assert.deepStrictEqual(a.filter((x, i) => a[i - 1] === '--enabled-tools').sort(), ['file_system.grep', 'file_system.read_file']);
   assert.match(r.stdout, /Vibe says/); assert.match(r.stdout, /conversation vv000000-0000-4000-8000-000000000001/);
 });
 
@@ -104,4 +106,23 @@ test('in the call: the reviewer is a sub-agent of the session that asked, named 
   const orders = tl.events.filter((e) => e.kind === 'order' && e.to === a.id).map((e) => e.text); assert.deepStrictEqual(orders, ['Is add right?', 'And the tests?']);   // the question, then the follow-up (--continue)
   assert.ok(tl.events.some((e) => e.agent === a.id && (e.kind === 'report' || e.kind === 'say') && /Claude says/.test(e.text)));
   const ids = server.sessionRows ? server.sessionRows().map((r) => r.id) : []; if (server.sessionRows) { assert.ok(ids.includes(LEAD)); assert.ok(!ids.includes(reviewer)); }
+});
+
+test('a conversation ask did not start cannot be taken over; a failed start or a process tree past its time ends the ask; an ask outside Claude Code hides nothing', () => {
+  setCfg({ default: 'claude', reviewers: { tree: { label: 'Tree', command: ['sh', '-c', 'sleep 30 & sleep 30; echo late'], readOnly: true } } });
+  let r = ask(['Q?', '--conversation', 'deadbeef-0000-4000-8000-000000000000', '--force']); assert.strictEqual(r.status, 2); assert.match(r.stderr, /not a conversation agent-standup ask had/); assert.strictEqual(r.calls.length, 0);
+  const t0 = Date.now(); r = ask(['Q?', '--with', 'tree', '--timeout', '1', '--force']); assert.strictEqual(r.status, 1); assert.ok(Date.now() - t0 < 12000, 'stopped with what it started');
+  fs.writeFileSync(path.join(WORK, 'bin.dat'), 'a\0b'); const t1 = Date.now(); r = ask(['Q?', '--with', 'agy', '--file', 'bin.dat', '--force']); assert.ok(Date.now() - t1 < 15000); assert.strictEqual(r.status, 0, r.stderr);   // the NUL byte is left out
+  const before = links().length; r = ask(['Q?', '--with', 'claude', '--force'], { CLAUDE_CODE_SESSION_ID: '', CLAUDECODE: '' }); assert.strictEqual(r.status, 0, r.stderr);
+  const lone = links().slice(before).find((l) => l.tool === 'claude'); assert.strictEqual(lone.lead, ''); delete require.cache[require.resolve('../ask.js')];
+  process.env.AGENT_STANDUP_ASK_DIR = ASK; const askm = require('../ask.js'); assert.strictEqual(askm.isReviewer('claude', lone.id), false);   // no call shows it: it stays a session of its own
+  setCfg({ default: 'claude' });
+});
+
+test('a follow-up from a second session keeps the reviewer in the first one\'s call too', () => {
+  const A = 'cccc1111-2222-4333-8444-555566667777', B = 'dddd1111-2222-4333-8444-555566667777';
+  let r = ask(['First?', '--with', 'claude', '--force'], { CLAUDE_CODE_SESSION_ID: A }); assert.strictEqual(r.status, 0, r.stderr); const id = r.call.argv[r.call.argv.indexOf('--session-id') + 1];
+  r = ask(['Second?', '--with', 'claude', '--continue', '--force'], { CLAUDE_CODE_SESSION_ID: B }); assert.strictEqual(r.status, 0, r.stderr);
+  delete require.cache[require.resolve('../ask.js')]; process.env.AGENT_STANDUP_ASK_DIR = ASK; const l = require('../ask.js').links();
+  assert.ok((l.byLead.get(A) || []).some((x) => x.id === id)); assert.ok((l.byLead.get(B) || []).some((x) => x.id === id));
 });
