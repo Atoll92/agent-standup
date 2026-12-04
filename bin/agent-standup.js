@@ -71,7 +71,8 @@ const server = require('../server.js'), steps = require('../steps.js');
 const projKey = (dir) => String(dir || '').replace(/[^a-zA-Z0-9]/g, '-'), fold = (k) => (process.platform === 'win32' ? String(k || '').toLowerCase() : k);   // Claude Code's project folder naming · fold: on Windows a folder is the same whatever its case (c: or C:)
 
 function snapshot(dir) {
-  const now = Date.now(), all = server.boardRows(), rows = dir ? all.filter((r) => fold(r.proj) === fold(projKey(dir)) || (!!r.dir && fold(r.dir) === fold(projKey(dir)))) : all;   // dir: the folder a Codex session was started in, named the same way
+  const dirs = Array.isArray(dir) ? dir : dir ? [dir] : [], keys = [...new Set(dirs.filter(Boolean).map((d) => fold(projKey(d))))];
+  const now = Date.now(), all = server.boardRows(), rows = keys.length ? all.filter((r) => keys.some((key) => fold(r.proj) === key || (!!r.dir && fold(r.dir) === key))) : all;   // dir: a folder or a list of folders whose sessions belong on this line ('' : every session); a Codex session's dir is the folder it was started in, named the same way
   const act = rows.filter((r) => r.state !== 'idle' || now - r.mtime < 15 * 60e3), n = (st) => act.filter((r) => r.state === st).length;
   const turn = act.filter((r) => r.state === 'turn'), free = turn.filter((r) => !r.limit && !r.auth), lim = turn.find((r) => r.limit);   // a session stopped on your usage limit, or on a login that is gone: not a turn you can take
   return { rows: act, needsYou: n('blocked'), working: n('working') + n('waiting'), yourTurn: free.length, idle: rows.length - act.length, limit: lim ? (turn.every((r) => !r.limit || r.limit.resets === lim.limit.resets) ? lim.limit.resets || '' : '') : null, auth: turn.some((r) => r.auth), free: !!free.length };
@@ -200,7 +201,7 @@ if (cmd === 'credits') {
   process.stdout.write(text + '\n', () => process.exit(0));   // the timelines leave timers behind: once written, it is done
   });
 } else if (cmd === 'statusline') {
-  let raw = ''; const go = () => { let dir = ''; try { const j = JSON.parse(raw); dir = (j.workspace && j.workspace.current_dir) || j.cwd || ''; server.saveLimits(j); } catch {} console.log(line(snapshot(dir), true)); process.exit(0); };
+  let raw = ''; const go = () => { let dir = ''; try { const j = JSON.parse(raw), dirs = [j.workspace && j.workspace.project_dir, (j.workspace && j.workspace.current_dir) || j.cwd].filter(Boolean); dir = dirs.length ? dirs : ''; server.saveLimits(j); } catch {} console.log(line(snapshot(dir), true)); process.exit(0); };   // both folders: Claude Code keeps a session's file under the folder it was launched in (project_dir), and current_dir follows a cd into a subfolder, whose own sessions count too
   if (process.stdin.isTTY) go(); else { process.stdin.setEncoding('utf8'); process.stdin.on('data', (d) => (raw += d)); process.stdin.on('end', go); setTimeout(go, 800); }
 } else if (cmd === 'serve') {
   const port = +process.env.PORT || 4747, srv = server.start(port);
