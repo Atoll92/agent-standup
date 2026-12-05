@@ -119,6 +119,22 @@ test('the command line says your usage limit and when it resets, ahead of your t
   assert.equal(JSON.parse(cli('status', '--json').stdout).yourTurn, 0);
 });
 
+test('statusline keeps showing a session after it moves into a subfolder: the folder Claude Code was launched in names its sessions; without project_dir (older versions) current_dir and cwd still count', () => {
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'as-stops-statusline-')), P = path.join(T, 'projects'), S = path.join(T, 'sessions'); fs.mkdirSync(S, { recursive: true });
+  write(path.join(P, '-work-app', id(8) + '.jsonl'), [user('Build it', 120e3), call('toolu_app', 'Bash', { command: 'npm run build' }, 30e3)], 30e3);
+  fs.writeFileSync(path.join(S, '308.json'), JSON.stringify({ pid: process.pid, sessionId: id(8), status: 'waiting', waitingFor: 'permission prompt', statusUpdatedAt: now - 25e3 }));
+  write(path.join(P, '-work-other', id(9) + '.jsonl'), [user('Ship it', 120e3), fail("You've hit your limit · resets 7:20pm", 40e3, 'rate_limit')], 40e3);
+  const env = { ...process.env, AGENT_STANDUP_PREFS: path.join(T, 'prefs.json'), AGENT_STANDUP_COWORK: 'off' }; for (const k of ['AGENT_STANDUP_CC_SESSIONS', 'AGENT_STANDUP_PROJECTS', 'AGENT_STANDUP_HOST']) delete env[k];
+  const cli = (input) => spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'agent-standup.js'), 'statusline', '--projects', P, '--codex', 'off', '--vibe', 'off', '--antigravity', 'off'], { env, encoding: 'utf8', input: JSON.stringify(input) });
+  assert.equal(cli({ cwd: '/work/app/sub', workspace: { current_dir: '/work/app/sub', project_dir: '/work/app' } }).stdout.trim(), '✋1');
+  assert.equal(cli({ cwd: '/work/app', workspace: { current_dir: '/work/app' } }).stdout.trim(), '✋1');
+  assert.equal(cli({ cwd: '/work/app' }).stdout.trim(), '✋1');
+  assert.equal(cli({ cwd: '/work/other', workspace: { current_dir: '/work/other', project_dir: '/work/other' } }).stdout.trim(), '⏳7:20pm');
+  write(path.join(P, '-work-app-sub', id(7) + '.jsonl'), [user('Test it', 60e3), call('toolu_sub', 'Bash', { command: 'npm test' }, 20e3)], 20e3);
+  assert.equal(cli({ cwd: '/work/app/sub', workspace: { current_dir: '/work/app/sub', project_dir: '/work/app' } }).stdout.trim(), '✋1 ⚙1');
+  assert.equal(cli({ cwd: '/work/app', workspace: { current_dir: '/work/app', project_dir: '/work/app' } }).stdout.trim(), '✋1');
+});
+
 test('an option given without its value says so and stops, instead of taking the next option as its value or reading your real sessions', () => {
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'as-stops-missing-')), env = { ...process.env, HOME: T, USERPROFILE: T, AGENT_STANDUP_PREFS: path.join(T, 'prefs.json'), AGENT_STANDUP_PROJECTS: path.join(T, 'projects'), AGENT_STANDUP_CC_SESSIONS: path.join(T, 'sessions'), AGENT_STANDUP_CODEX: 'off', AGENT_STANDUP_VIBE: 'off', AGENT_STANDUP_COWORK: 'off' };
   const cli = (...a) => spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'agent-standup.js'), ...a], { env, encoding: 'utf8' });
