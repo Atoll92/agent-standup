@@ -157,6 +157,32 @@ test('a Sheet drawn again: a delete takes away the rows and columns it names, th
   assert.equal((many.match(/<span /g) || []).length, 30, 'the picture shows 30 tabs'); assert.ok(Date.now() - t0 < 1000, '3,264 new sheets asked: ' + (Date.now() - t0) + ' ms');
 });
 
+test('a Sheet drawn again: clearing cells pulls the drawn extent back only when its last row or column becomes empty', () => {
+  const { _draw } = require('../boards.js'), w = (edits) => ({ op: 'write', i: { payload: { edits } } }), rows = () => Array.from({ length: 18 }, (_, n) => ['r' + (n + 1)]), cols = () => [Array.from({ length: 10 }, (_, n) => 'c' + (n + 1))];
+  const clearedLastRows = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: rows() }, { kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A16', rows: [[null], [null], [null]] }])]);
+  assert.match(clearedLastRows, /<th>15<\/th>/); assert.doesNotMatch(clearedLastRows, /<th>16<\/th>/);
+  const clearedLastColumns = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: cols() }, { kind: 'writeCells', sheet: 'Sheet1', topLeft: 'I1', rows: [[null, null]] }])]);
+  assert.match(clearedLastColumns, /<th style="width:104px">H<\/th><\/tr>/); assert.doesNotMatch(clearedLastColumns, /<th style="width:104px">I<\/th>/);
+  const clearedMiddle = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, r) => Array.from({ length: 10 }, (_, c) => `r${r + 1}c${c + 1}`)) }, { kind: 'writeCells', sheet: 'Sheet1', topLeft: 'E8', rows: [[null]] }])]);
+  assert.match(clearedMiddle, /<th>15<\/th>/); assert.match(clearedMiddle, /<th style="width:104px">J<\/th><\/tr>/);
+  const clearedThenFarther = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, n) => ['r' + (n + 1)]) }, { kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A14', rows: [[null], [null], [], [], ['farther']] }])]);
+  assert.match(clearedThenFarther, /<th>18<\/th><td>farther<\/td>/); assert.doesNotMatch(clearedThenFarther, /<th>19<\/th>/);
+  const oneLeftOnLastRow = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, n) => n === 14 ? ['left', 'kept'] : ['r' + (n + 1)]) }, { kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A15', rows: [[null]] }])]);
+  assert.match(oneLeftOnLastRow, /<th>15<\/th><td><\/td><td>kept<\/td>/);
+  const clearedEverything = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, (_, r) => Array.from({ length: 10 }, (_, c) => `r${r + 1}c${c + 1}`)) }, { kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: Array.from({ length: 15 }, () => Array(10).fill(null)) }])]);
+  assert.match(clearedEverything, /<th>12<\/th>/); assert.doesNotMatch(clearedEverything, /<th>13<\/th>/); assert.match(clearedEverything, /<th style="width:104px">F<\/th><\/tr>/); assert.doesNotMatch(clearedEverything, /<th style="width:104px">G<\/th>/);
+  const initial = [...Array.from({ length: 14 }, (_, r) => Array.from({ length: 20 }, (_, c) => `r${r + 1}c${c + 1}`)), [null, 'edge']], cellsAfterClear = 14 * 20, paddingSize = _draw.budget - initial.reduce((n, row) => n + row.length, 0) - 1 - cellsAfterClear;
+  const padding = Array.from({ length: Math.floor(paddingSize / 200) }, () => Array(200).fill(null)); if (paddingSize % 200) padding.push(Array(paddingSize % 200).fill(null));
+  const budgetStoppedScan = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: initial }, { kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A100', rows: padding }, { kind: 'writeCells', sheet: 'Sheet1', topLeft: 'B15', rows: [[null]] }])]);
+  assert.match(budgetStoppedScan, /<th>15<\/th>/, 'an unaffordable extent scan leaves the extent as it was');
+});
+
+test('a Sheet drawn again: repeated bottom-edge clears leave budget for a later write', () => {
+  const { _draw } = require('../boards.js'), w = (edits) => ({ op: 'write', i: { payload: { edits } } }), table = Array.from({ length: 2000 }, (_, r) => Array.from({ length: 10 }, (_, c) => `r${r + 1}c${c + 1}`)), clears = Array.from({ length: 25 }, (_, i) => ({ kind: 'writeCells', sheet: 'Sheet1', topLeft: `A${2000 - i}`, rows: [Array(10).fill(null)] }));
+  const drawn = _draw.sheet([w([{ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: table }, ...clears, { kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A1', rows: [['TITLE']] }])]);
+  assert.match(drawn, /<th>1<\/th><td>TITLE<\/td>/);
+});
+
 test('a Sheet drawn again: an insert grows the drawn rows and columns only when it moves cells inside them', () => {
   const { _draw } = require('../boards.js'), w = (edits) => ({ op: 'write', i: { payload: { edits } } });
   const filler = (top) => { const rows = Math.floor((_draw.budget - 4000) / 200), out = []; for (let i = 0; i < rows; i += 660) out.push({ kind: 'writeCells', sheet: 'Sheet1', topLeft: 'A' + top, rows: Array.from({ length: Math.min(660, rows - i) }, () => Array(200).fill(null)) }); return out; };   // 3,000 cells written and 3,000 to move: 1,000 left, so the replay reaches the insert and the insert runs out
