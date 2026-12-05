@@ -99,7 +99,7 @@ for (const [code, name, label, htmlLang, dir] of LANGS) {
     .replace(/\ssrc="[^"]*"\sdata-en-src="([^"]*)"\sdata-fr-src="([^"]*)"/g, (m, en, fr) => ` src="${code === 'fr' ? fr : en}"`)
     .replace(/\shref="[^"]*"\sdata-en-href="([^"]*)"\sdata-fr-href="([^"]*)"/g, (m, en, fr) => ` href="${code === 'fr' ? fr : en}"`)   // a link with a French page of its own (IT-Connect's article)
     .replace(/\{\{([^{}]+)\}\}/g, (m, en) => esc(t(en)))
-    .replace(/\b(href|src|poster)=(["'])(?!https?:|#|\/|mailto:|data:|__PAGE__|\.\/["']|shop\/)/g, (m, attr, q) => (slug ? m : `${attr}=${q}${up}`))   // a language page is one folder down; its shop is beside it (/fr/shop/)
+    .replace(/\b(href|src|poster)=(["'])(?!https?:|#|\/|mailto:|data:|__PAGE__|\.\/["']|shop\/|claude-code-monitoring-tools\/)/g, (m, attr, q) => (slug ? m : `${attr}=${q}${up}`))   // a language page is one folder down; its shop is beside it (/fr/shop/)
     .replace('<html lang="en">', `<html lang="${htmlLang}">`).replace(/__PAGE__/g, site + dir + slug).replace(/__HOME__/g, '/' + dir)
     .replace('<!--LOCALPRICE-->', LOCAL_PRICE[code] ? `<span class="local">${LOCAL_PRICE[code]}</span>` : '').replace('<!--HREFLANG-->', alternates).replace('<!--REDIRECT-->\n', redirect ? redirect + '\n' : '').replace('<!--LANGS-->', menu)
     .replace('__COPY__', () => JSON.stringify(COPY.map(([en, fr]) => t(en, fr))))
@@ -127,34 +127,48 @@ function markdown(md) {
   }
   return out.join('\n');
 }
-const pages = [], page = (file, slug, title, about) => pages.push({ slug, title, about }) && write(`${slug}/index.html`, `<!doctype html>
-<html lang="en">
+// A guide can have translations beside it: website/guides/<slug>.<code>.md (code as in LANGS), its first line "# title", its second "description: …".
+// Each is a page of its own at /<language folder>/<slug>/, with the hreflang links and a language menu between the versions, and is in the sitemap.
+const pages = [], translated = [];
+function page(file, slug, title, about) {
+  const versions = [['en', title, about, read(file).replace(/^# .+\n/, ''), LANGS[0]]];
+  for (const l of LANGS.slice(1)) { const f = file.replace(/\.md$/, `.${l[0]}.md`); if (file !== f && fs.existsSync(path.join(root, f))) { const m = /^# (.+)\ndescription: (.+)\n/.exec(read(f)); if (!m) throw new Error(f + ': the first line must be "# title", the second "description: …"'); versions.push([l[0], m[1], m[2], read(f).slice(m[0].length), l]); } }
+  pages.push({ slug, title, about });
+  const many = versions.length > 1, alternates = many ? versions.map(([c, , , , l]) => `<link rel="alternate" hreflang="${c}" href="${site}${l[4]}${slug}/">`).join('\n') + `\n<link rel="alternate" hreflang="x-default" href="${site}${slug}/">\n` : '';
+  for (const [code, t, ab, md, l] of versions) {
+    const dir = l[4], up = dir ? '../../' : '../';
+    if (dir) translated.push(dir + slug + '/');
+    const menu = many ? `<details class="langs"><summary aria-label="Language">${l[2]}</summary><div>${versions.map(([c, , , , v]) => `<a href="${up}${v[4]}${slug}/" hreflang="${c}" lang="${v[3]}"${c === code ? ' aria-current="true"' : ''}>${v[1]}</a>`).join('')}</div></details>` : '';
+    write(`${dir}${slug}/index.html`, `<!doctype html>
+<html lang="${l[3]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} — Agent Standup</title>
-<meta name="description" content="${esc(about)}">
+<title>${esc(t)} — Agent Standup</title>
+<meta name="description" content="${esc(ab)}">
 <meta name="theme-color" content="#0e2328">
-<link rel="canonical" href="${site}${slug}/">
-<link rel="icon" href="../brand/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../style.css">
+<link rel="canonical" href="${site}${dir}${slug}/">
+${alternates}<link rel="icon" href="${up}brand/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${up}style.css">
 ${analytics}
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="../"><img src="../brand/icon.png" alt="" width="36" height="36"> Agent Standup</a>
-    <nav><a href="../">Home</a><a href="https://github.com/Atoll92/agent-standup" rel="noopener">GitHub</a></nav>
+    <a class="brand" href="../"><img src="${up}brand/icon.png" alt="" width="36" height="36"> Agent Standup</a>
+    <nav>${dir ? '' : '<a href="../">Home</a>'}<a href="https://github.com/Atoll92/agent-standup" rel="noopener">GitHub</a>${menu}</nav>
   </header>
   <main class="doc">
-    <h1>${esc(title)}</h1>
-${markdown(read(file).replace(/^# .+\n/, ''))}
+    <h1>${esc(t)}</h1>
+${markdown(md)}
   </main>
 </div>
-<footer><div class="wrap"><nav><a href="../">Agent Standup</a><a href="../privacy/">Privacy</a><a href="../name-and-logo/">Name and logo</a><a href="../claude-code-subagents/">Claude Code sub-agents</a><a href="../codex-sessions/">Codex sessions</a><a href="../mistral-vibe-sessions/">Mistral Vibe sessions</a><a href="../claude-code-notifications/">Claude Code notifications</a><a href="../codex-notifications/">Codex notifications</a><a href="../claude-code-multiple-sessions/">Multiple Claude Code sessions</a><a href="../claude-code-monitoring-tools/">Claude Code monitoring tools</a><a href="https://github.com/Atoll92/agent-standup" rel="noopener">GitHub</a></nav></div></footer>
+<footer><div class="wrap"><nav><a href="../">Agent Standup</a><a href="${up}privacy/">Privacy</a><a href="${up}name-and-logo/">Name and logo</a><a href="${up}claude-code-subagents/">Claude Code sub-agents</a><a href="${up}codex-sessions/">Codex sessions</a><a href="${up}mistral-vibe-sessions/">Mistral Vibe sessions</a><a href="${up}claude-code-notifications/">Claude Code notifications</a><a href="${up}codex-notifications/">Codex notifications</a><a href="${up}claude-code-multiple-sessions/">Multiple Claude Code sessions</a><a href="${up}${dir}claude-code-monitoring-tools/">Claude Code monitoring tools</a><a href="https://github.com/Atoll92/agent-standup" rel="noopener">GitHub</a></nav></div></footer>
 </body>
 </html>
 `);
+  }
+}
 page('PRIVACY.md', 'privacy', 'Privacy', 'What Agent Standup reads, what it keeps on your computer, and what can leave it.');
 page('TERMS.md', 'terms', 'Terms of sale', 'The terms of sale of the Agent Standup shop: the seller, the price, the delivery, the right of withdrawal, the licence of the pictures.');
 page('website/guides/claude-code-subagents.md', 'claude-code-subagents', 'Claude Code sub-agent monitor', 'See which Claude Code sub-agent is working, stuck, waiting on another or burning tokens, live, from the session files Claude Code already writes. Free, local, zero tokens.');
@@ -176,8 +190,9 @@ page('TRADEMARKS.md', 'name-and-logo', 'Name and logo', 'The code of Agent Stand
   write('review/index.html', read('website/src/review.html').replace('/*ART_CSS*/', () => app.slice(cssStart, cssEnd)).replace('/*ART_JS*/', () => app.slice(jsStart, jsEnd)).replace('/*STATS_JS*/', () => stats).replace('/*LINES_JS*/', () => lines)
     .replace(/__SITE__/g, site).replace('<!--ANALYTICS-->', () => analytics));
 }
+for (const l of LANGS.slice(1)) if (!fs.existsSync(path.join(dist, l[4], 'claude-code-monitoring-tools', 'index.html'))) throw new Error(`website/guides/claude-code-monitoring-tools.${l[0]}.md is missing: the ${l[1]} home page links to it`);   // see the href rule of the language pages
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}sitemap.xml\n`);
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...LANGS.map((l) => l[4]), ...LANGS.map((l) => l[4] + 'shop/'), ...LANGS.map((l) => l[4] + 'shop/grove/'), 'claude-code-subagents/', 'codex-sessions/', 'mistral-vibe-sessions/', 'claude-code-session-files/', 'claude-code-notifications/', 'codex-notifications/', 'claude-code-multiple-sessions/', 'claude-code-monitoring-tools/', 'review/', 'privacy/', 'terms/', 'name-and-logo/'].map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...LANGS.map((l) => l[4]), ...LANGS.map((l) => l[4] + 'shop/'), ...LANGS.map((l) => l[4] + 'shop/grove/'), 'claude-code-subagents/', 'codex-sessions/', 'mistral-vibe-sessions/', 'claude-code-session-files/', 'claude-code-notifications/', 'codex-notifications/', 'claude-code-multiple-sessions/', 'claude-code-monitoring-tools/', 'review/', 'privacy/', 'terms/', 'name-and-logo/', ...translated].map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
 // /llms.txt (llmstxt.org): the site in plain Markdown for AI assistants and their search crawlers: what the app is, how to install it, the guides, the questions of the home page.
 {
   const qa = JSON.parse(/"@type":"FAQPage"[\s\S]*?"mainEntity":(\[[\s\S]*?\])\}\]\}<\/script>/.exec(fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace(/\\u003c/g, '<'))[1]);
