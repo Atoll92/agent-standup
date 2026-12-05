@@ -23,7 +23,7 @@ const HELP = `Agent Standup ${pkg.version} — your Claude Code, Codex and Mistr
 
 Usage
   agent-standup [serve] [--port 4747] [--open]   start the local server (http://localhost:4747)
-  agent-standup status [--here] [--json]          what is going on right now (--here: only the current folder)
+  agent-standup status [--here] [--json]          what is going on right now (--here: this folder; inside Claude Code, also the folder it was launched in)
   agent-standup statusline                        one short line for a status bar (reads Claude Code's JSON on stdin)
   agent-standup report [--day D] [--json]         what each session did that day: time worked, waits for you, calls, test runs, files
   agent-standup credits [--session ID] [--here] [--json]   a credits line for a pull request: the lead and sub-agents of a session, its time and calls
@@ -45,12 +45,13 @@ Options
   --characters DIR  folder with your own pixel-art characters (default ~/.agent-standup/characters)
   --from plugin     how the Claude Code plugin starts it (its usage, if you agree to share it, is counted apart); also AGENT_STANDUP_FROM=plugin,
                     which older versions ignore instead of refusing
-  --here            status, report, credits: only sessions of the current folder (matched on its real path, as Claude Code names it)
+  --here            status, report, credits: only sessions of the current folder (matched on its real path, as Claude Code names it);
+                    inside Claude Code, the folder it was launched in counts too
   --json            status, report, credits: machine-readable output
   --day D           report: the day to tell, YYYY-MM-DD, today (the default) or yesterday, in local time
   --titles          include session titles, questions, commands and errors
   --session ID      credits: the session to credit (default: the Claude Code session it runs in, $CLAUDE_CODE_SESSION_ID;
-                    with --here and no id, the current folder's latest session)
+                    with --here and no id, the latest session in the folders matched by --here)
 `;
 if (flags.help || cmd === 'help') { process.stdout.write(HELP); process.exit(0); }
 if (flags.version || cmd === 'version') { console.log(pkg.version); process.exit(0); }
@@ -69,9 +70,14 @@ if (flags.port !== undefined) {   // a real port number or nothing: no silent fa
 process.env.AGENT_STANDUP_HOST = (flags.from || process.env.AGENT_STANDUP_FROM) === 'plugin' ? 'claude code plugin' : 'command line';   // named in a problem report (⚙ › Report a problem), and what the usage count counts (--from plugin or AGENT_STANDUP_FROM=plugin: the Claude Code plugin's commands; the plugin uses the variable, since a version without --from refuses the flag)
 const server = require('../server.js'), steps = require('../steps.js');
 const projKey = (dir) => String(dir || '').replace(/[^a-zA-Z0-9]/g, '-'), fold = (k) => (process.platform === 'win32' ? String(k || '').toLowerCase() : k);   // Claude Code's project folder naming · fold: on Windows a folder is the same whatever its case (c: or C:)
+const folderKeys = (dir) => [...new Set((Array.isArray(dir) ? dir : dir ? [dir] : []).filter(Boolean).map((d) => fold(projKey(d))))];
+function hereDirs() {
+  const id = process.env.CLAUDE_CODE_SESSION_ID, cwd = process.cwd(); if (!process.env.CLAUDECODE || !id || !/^[\w-]+$/.test(id)) return [cwd];
+  try { const fs = require('fs'); let d = cwd, launch = ''; for (;;) { if (fs.existsSync(server.transcriptFile(projKey(d), id))) { launch = projKey(d); break; } const parent = path.dirname(d); if (parent === d) break; d = parent; } if (!launch) { const r = server.sessionRows().find((x) => x.id === id && !x.source && x.proj !== '_cowork'); launch = r && r.proj; } return launch ? [launch, cwd] : [cwd]; } catch { return [cwd]; }   // the transcript path avoids the capped, title-building session list
+}
 
 function snapshot(dir) {
-  const dirs = Array.isArray(dir) ? dir : dir ? [dir] : [], keys = [...new Set(dirs.filter(Boolean).map((d) => fold(projKey(d))))];
+  const keys = folderKeys(dir);
   const now = Date.now(), all = server.boardRows(), rows = keys.length ? all.filter((r) => keys.some((key) => fold(r.proj) === key || (!!r.dir && fold(r.dir) === key))) : all;   // dir: a folder or a list of folders whose sessions belong on this line ('' : every session); a Codex session's dir is the folder it was started in, named the same way
   const act = rows.filter((r) => r.state !== 'idle' || now - r.mtime < 15 * 60e3), n = (st) => act.filter((r) => r.state === st).length;
   const turn = act.filter((r) => r.state === 'turn'), free = turn.filter((r) => !r.limit && !r.auth), lim = turn.find((r) => r.limit);   // a session stopped on your usage limit, or on a login that is gone: not a turn you can take
@@ -99,13 +105,14 @@ const TOOLS = { codex: 'Codex', vibe: 'Mistral Vibe', antigravity: 'Antigravity'
 const CALLS = { cmd: 'commands', edit: 'edits', write: 'edits', read: 'reads', web: 'web', browser: 'browser', artifact: 'artifacts' };
 async function report(day, dir, titles) {
   const [from, to] = dayRange(day);
+  const keys = folderKeys(dir);
   if (server.sessionsSince) { server.sessionsSince(from); for (let i = 0; i < 600 && server.codexPending && server.codexPending(); i++) await new Promise((r) => setTimeout(r, 100)); }   // Codex's compressed threads are read in the background: wait for them (a minute at most) before listing
   const live = new Map(server.boardRows().map((r) => [r.proj + '/' + r.id, r])), home = require('os').homedir(), short = (f) => (f.startsWith(home + path.sep) ? '~' + f.slice(home.length) : f), rows = [];
   for (const r of (server.sessionsSince ? server.sessionsSince(from) : server.sessionRows())) {   // every session written since that day began, not only the most recent ones
     if (r.mtime < from) continue;
     if (!r.source && r.proj !== '_demo') { try { const fs = require('fs'), fd = fs.openSync(server.transcriptFile(r.proj, r.id), 'r'), b = Buffer.alloc(32768), n = fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd); const m = /"timestamp":"([^"]{10,40})"/.exec(b.toString('utf8', 0, n)), t0 = m ? Date.parse(m[1]) : NaN; if (t0 >= to) continue; } catch {} }   // a Claude Code session whose first record is after that day has nothing of it (its first record says when it began; a copied file's dates do not)
     const b = live.get(r.proj + '/' + r.id);
-    if (dir && !(fold(r.proj) === fold(projKey(dir)) || (r.dir && fold(r.dir) === fold(projKey(dir))) || (b && b.dir && fold(b.dir) === fold(projKey(dir))))) continue;
+    if (keys.length && !keys.some((key) => fold(r.proj) === key || (r.dir && fold(r.dir) === key) || (b && b.dir && fold(b.dir) === key))) continue;
     let tl; try { tl = server.timeline(r.proj, r.id); } catch { continue; }   // a session that cannot be read costs that session only
     const ev = tl.events.filter((e) => e.ts >= from && e.ts < to).sort((x, y) => x.ts - y.ts); if (!ev.length) continue;
     let work = 0, wait = 0, turns = 0, asked = '', said = ''; const calls = {}, files = new Set(), subs = new Set(), arts = new Map(), kinds = {}, runs = [], answers = new Map();
@@ -156,7 +163,7 @@ function castOf(agents, prefs, key) {
 }
 const SITE = 'https://agent-standup.com';
 function credits(id, dir, ccOnly) {   // ccOnly: Claude Code sessions only (run inside Claude Code, see below)
-  const want = (r) => (id ? r.id === id : (!ccOnly || !r.source) && (!dir || fold(r.proj) === fold(projKey(dir)) || (!ccOnly && r.dir && fold(r.dir) === fold(projKey(dir)))));
+  const keys = folderKeys(dir), want = (r) => (id ? r.id === id : (!ccOnly || !r.source) && (!keys.length || keys.some((key) => fold(r.proj) === key || (!ccOnly && r.dir && fold(r.dir) === key))));
   let r = server.sessionRows().filter(want).sort((a, b) => b.mtime - a.mtime)[0];
   if (!r && server.sessionsSince) r = server.sessionsSince(0).filter(want).sort((a, b) => b.mtime - a.mtime)[0];   // an older session than the recent list holds
   if (!r) return null;
@@ -181,7 +188,7 @@ if (cmd === 'credits') {
   if (!id && !flags.here) { console.error('No session to credit: run it from inside a Claude Code session, or pass --session <id> or --here (the current folder\'s latest session).'); process.exit(2); }
   // Inside Claude Code (CLAUDECODE is set), --here credits that folder's latest Claude Code session: the plugin's credits skill falls back to it when an older Claude Code gives no session id, and a Codex or Vibe session of the same folder must not take the credit.
   // Codex's compressed threads are read in the background: credits waits for them only when the session may be one of them, i.e. a --session not found at once, or --here outside Claude Code (a newer Codex thread may be the latest).
-  const ccOnly = !id && !!process.env.CLAUDECODE, pick = () => { try { return credits(id, flags.here ? process.cwd() : '', ccOnly); } catch (e) { console.error('Could not read that session: ' + (e && e.message)); process.exit(1); } };
+  const ccOnly = !id && !!process.env.CLAUDECODE, pick = () => { try { return credits(id, flags.here ? hereDirs() : '', ccOnly); } catch (e) { console.error('Could not read that session: ' + (e && e.message)); process.exit(1); } };
   (async () => {
     let c = id || ccOnly ? pick() : null;
     if (!c && !ccOnly && server.sessionsSince) { server.sessionsSince(0); for (let i = 0; i < 600 && server.codexPending && server.codexPending(); i++) await new Promise((r) => setTimeout(r, 100)); c = pick(); }
@@ -189,11 +196,11 @@ if (cmd === 'credits') {
     process.stdout.write((flags.json ? JSON.stringify(c, null, 2) : c.markdown) + '\n', () => process.exit(0));
   })();
 } else if (cmd === 'status') {
-  const s = snapshot(flags.here ? process.cwd() : '');
+  const s = snapshot(flags.here ? hereDirs() : '');
   if (flags.json) console.log(JSON.stringify({ needsYou: s.needsYou, working: s.working, yourTurn: s.yourTurn, idle: s.idle, sessions: s.rows.map((r) => ({ project: r.proj, id: r.id, state: r.state, tool: r.tool, ageMs: Math.round(r.ageMs), subAgentsActive: r.subActive, subAgents: r.subTotal, ...(r.since ? { since: r.since } : {}), ...(r.ran ? { ran: r.ran } : {}), ...(r.limit ? { limit: r.limit } : {}), ...(r.auth ? { auth: 1 } : {}), ...(flags.titles ? { title: r.title, ...(r.ask ? { ask: r.ask } : {}), ...(r.menu && r.menu.about ? { about: r.menu.about } : {}), ...(r.gave ? { gave: r.gave } : {}) } : {}) })) }, null, 2));   // since: when it started to wait, ran: how long it worked before · with --titles only, what the sessions say (it can hold a path, a command or a secret): ask, the question or command that waits for you, about, what that command is for, gave, the error it stopped on
   else console.log(line(s, false));
 } else if (cmd === 'report') {
-  report(flags.day, flags.here ? process.cwd() : '', flags.titles).then((rep) => {
+  report(flags.day, flags.here ? hereDirs() : '', flags.titles).then((rep) => {
   const callLine = (c) => Object.entries(c).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n} ${n === 1 ? k.replace(/s$/, '') : k}`).join(' · ');
   const testLine = (t) => (!t ? '' : ` · ${t.runs} test run${t.runs === 1 ? '' : 's'}${t.failed ? ` (${t.failed} failed)` : ''}, last ${t.last === 'pass' ? 'passed' + (t.total ? ` ${t.pass}/${t.pass + t.fail}` : '') : t.last === 'fail' ? 'failed' + (t.fail ? ` (${t.fail})` : '') : t.last === 'running' ? 'still running' : 'outcome unknown'}`);
   const text = flags.json ? JSON.stringify(rep, null, 2) : [`${rep.day} · ${rep.sessions} session${rep.sessions === 1 ? '' : 's'} · ${dur(rep.workMin)} worked · ${dur(rep.waitMin)} waited for you`,
