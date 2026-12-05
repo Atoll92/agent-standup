@@ -29,7 +29,7 @@ function trackClicks() {
     if (u.origin === location.origin) {
       if (u.pathname === location.pathname && u.hash) return ['Jump', u.hash];
       const p = u.pathname.replace(/^\/[a-z]{2}(-[a-z]{2,4})?\//i, '/');
-      return /^\/shop\//.test(p) ? ['Shop', u.searchParams.get('ref') || ''] : /^\/(claude-code-subagents|codex-sessions|mistral-vibe-sessions|claude-code-session-files|claude-code-notifications|codex-notifications|claude-code-multiple-sessions)\//.test(p) ? ['Guide', p.split('/')[1]] : null;
+      return /^\/shop\//.test(p) ? ['Shop', u.searchParams.get('ref') || ''] : /^\/(claude-code-subagents|codex-sessions|mistral-vibe-sessions|claude-code-session-files|claude-code-notifications|codex-notifications|claude-code-multiple-sessions|claude-code-monitoring-tools)\//.test(p) ? ['Guide', p.split('/')[1]] : null;
     }
     if (/marketplace\.visualstudio\.com$/.test(u.hostname)) return ['Install VS Code', ''];
     if (/open-vsx\.org$/.test(u.hostname)) return ['Install Open VSX', ''];
@@ -76,6 +76,16 @@ const pick = "(ls) => { for (const l of ls) { const s = String(l).toLowerCase(),
 // The price in the visitor's own money, beside the 2 € of a shop page (<!--LOCALPRICE-->). Stripe charges euros and the card's bank converts, so it is only "about".
 // Rounded from the rates of 30 November 2026 (open.er-api.com), updated by hand. French and German readers pay in euros: nothing shown.
 const LOCAL_PRICE = { en: '≈ US$2.20', es: '≈ US$2.20', 'zh-TW': '≈ NT$72', 'zh-CN': '≈ ¥15', da: '≈ 15 kr.', 'pt-BR': '≈ R$ 12', ja: '≈ 350円', ko: '≈ 2,900원', pl: '≈ 9 zł', vi: '≈ 56.000 ₫' };
+// <!--LD--> in a page: what search engines and AI assistants read about it, in the page's own language. The app (SoftwareApplication) with the page's description,
+// and its questions (FAQPage), taken from the cards of the "questions" section as the page shows them, so a question added there is in it too.
+function structured(html, lang) {
+  const text = (s) => decode(s.replace(/<a\b[\s\S]*?<\/a>/g, '').replace(/<[^>]+>/g, ' ')).replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  const about = decode((/<meta name="description" content="([^"]*)"/.exec(html) || [])[1] || ''), part = (/<section id="questions">([\s\S]*?)<\/section>/.exec(html) || [])[1] || '';
+  const faq = [...part.matchAll(/<div class="card"><h3>([\s\S]*?)<\/h3>([\s\S]*?)<\/div>/g)].map((m) => ({ '@type': 'Question', name: text(m[1]), acceptedAnswer: { '@type': 'Answer', text: text(m[2]) } }));
+  const app = { '@type': 'SoftwareApplication', name: 'Agent Standup', description: about, url: site, image: site + 'brand/icon.png', applicationCategory: 'DeveloperApplication', operatingSystem: 'macOS, Windows, Linux', softwareVersion: version, license: 'https://opensource.org/licenses/MIT', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, downloadUrl: 'https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup', sameAs: ['https://github.com/Atoll92/agent-standup', 'https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup', 'https://open-vsx.org/extension/DoubleGeste/agent-standup', 'https://www.npmjs.com/package/@double_geste/agent-standup'] };
+  const graph = [app].concat(faq.length ? [{ '@type': 'FAQPage', inLanguage: lang, mainEntity: faq }] : []);
+  return '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c') + '</script>';
+}
 // slug: '' for the home page, whose links are relative, or 'shop/' for the shop, whose links all start with /
 function languages(source, slug) {
 for (const [code, name, label, htmlLang, dir] of LANGS) {
@@ -84,7 +94,7 @@ for (const [code, name, label, htmlLang, dir] of LANGS) {
   const alternates = LANGS.map(([c, , , , d]) => `<link rel="alternate" hreflang="${c}" href="${site}${d}${slug}">`).join('\n') + `\n<link rel="alternate" hreflang="x-default" href="${site}${slug}">`;
   // on the English pages only: a visitor who chose another language before, or whose browser asks for one the site has, goes to that page
   const redirect = code !== 'en' ? '' : `<script>try { const to = ${JSON.stringify(Object.fromEntries(LANGS.slice(1).map((l) => [l[0], slug ? '/' + l[4] + slug : l[4]])))}, want = localStorage.getItem('as.site.lang') || (${pick})(navigator.languages || [navigator.language || '']); if (to[want]) location.replace(to[want] + location.search + location.hash); } catch {}</script>`;
-  write(dir + slug + 'index.html', source
+  const html = source
     .replace(/<([a-z0-9]+)((?:\s[^<>]*?)?)\sdata-en="([^"]*)"\sdata-fr="([^"]*)"([^<>]*)>[\s\S]*?<\/\1>/g, (m, tag, a, en, fr, b) => `<${tag}${a}${b}>${t(decode(en), decode(fr))}</${tag}>`)
     .replace(/\ssrc="[^"]*"\sdata-en-src="([^"]*)"\sdata-fr-src="([^"]*)"/g, (m, en, fr) => ` src="${code === 'fr' ? fr : en}"`)
     .replace(/\shref="[^"]*"\sdata-en-href="([^"]*)"\sdata-fr-href="([^"]*)"/g, (m, en, fr) => ` href="${code === 'fr' ? fr : en}"`)   // a link with a French page of its own (IT-Connect's article)
@@ -93,7 +103,8 @@ for (const [code, name, label, htmlLang, dir] of LANGS) {
     .replace('<html lang="en">', `<html lang="${htmlLang}">`).replace(/__PAGE__/g, site + dir + slug).replace(/__HOME__/g, '/' + dir)
     .replace('<!--LOCALPRICE-->', LOCAL_PRICE[code] ? `<span class="local">${LOCAL_PRICE[code]}</span>` : '').replace('<!--HREFLANG-->', alternates).replace('<!--REDIRECT-->\n', redirect ? redirect + '\n' : '').replace('<!--LANGS-->', menu)
     .replace('__COPY__', () => JSON.stringify(COPY.map(([en, fr]) => t(en, fr))))
-    .replace(/\{people\}/g, people).replace(/\{coffees\}/g, coffees).replace(/\{stars\}/g, stars));
+    .replace(/\{people\}/g, people).replace(/\{coffees\}/g, coffees).replace(/\{stars\}/g, stars);
+  write(dir + slug + 'index.html', html.replace('<!--LD-->', () => structured(html, htmlLang)));
 }
 }
 languages(home, '');
@@ -116,7 +127,7 @@ function markdown(md) {
   }
   return out.join('\n');
 }
-const page = (file, slug, title, about) => write(`${slug}/index.html`, `<!doctype html>
+const pages = [], page = (file, slug, title, about) => pages.push({ slug, title, about }) && write(`${slug}/index.html`, `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -140,7 +151,7 @@ ${analytics}
 ${markdown(read(file).replace(/^# .+\n/, ''))}
   </main>
 </div>
-<footer><div class="wrap"><nav><a href="../">Agent Standup</a><a href="../privacy/">Privacy</a><a href="../name-and-logo/">Name and logo</a><a href="../claude-code-subagents/">Claude Code sub-agents</a><a href="../codex-sessions/">Codex sessions</a><a href="../mistral-vibe-sessions/">Mistral Vibe sessions</a><a href="../claude-code-notifications/">Claude Code notifications</a><a href="../codex-notifications/">Codex notifications</a><a href="../claude-code-multiple-sessions/">Multiple Claude Code sessions</a><a href="https://github.com/Atoll92/agent-standup" rel="noopener">GitHub</a></nav></div></footer>
+<footer><div class="wrap"><nav><a href="../">Agent Standup</a><a href="../privacy/">Privacy</a><a href="../name-and-logo/">Name and logo</a><a href="../claude-code-subagents/">Claude Code sub-agents</a><a href="../codex-sessions/">Codex sessions</a><a href="../mistral-vibe-sessions/">Mistral Vibe sessions</a><a href="../claude-code-notifications/">Claude Code notifications</a><a href="../codex-notifications/">Codex notifications</a><a href="../claude-code-multiple-sessions/">Multiple Claude Code sessions</a><a href="../claude-code-monitoring-tools/">Claude Code monitoring tools</a><a href="https://github.com/Atoll92/agent-standup" rel="noopener">GitHub</a></nav></div></footer>
 </body>
 </html>
 `);
@@ -153,6 +164,7 @@ page('website/guides/claude-code-session-files.md', 'claude-code-session-files',
 page('website/guides/claude-code-notifications.md', 'claude-code-notifications', 'Claude Code notifications: when it\'s done or waiting for you', 'Get a desktop notification or a sound when Claude Code finishes or needs your permission: the built-in setting, hooks for macOS, Linux and Windows, fixes when nothing shows, and a view of every session.');
 page('website/guides/codex-notifications.md', 'codex-notifications', 'Codex notifications: know when Codex is done or needs you', 'Get notified when the Codex CLI finishes a turn or waits for your approval: tui.notifications, the notify program (with a script to copy), and a view of every Codex session.');
 page('website/guides/claude-code-multiple-sessions.md', 'claude-code-multiple-sessions', 'Run several Claude Code sessions in parallel', 'How to run several Claude Code sessions at once without them stepping on each other (worktrees, background sessions, agent teams), and how to see which one needs you.');
+page('website/guides/claude-code-monitoring-tools.md', 'claude-code-monitoring-tools', 'Tools to monitor Claude Code agents, compared', 'Claude Code agent view, Agent Standup, Claude Squad, CCManager, Conductor, Nimbalyst, Vibe Kanban, opcode, ccusage and more: which ones watch your sessions, which ones run them, which ones track cost, and which fits.');
 page('TRADEMARKS.md', 'name-and-logo', 'Name and logo', 'The code of Agent Standup is MIT licensed. What you may and may not do with its name, its logo and its characters.');
 // ---- /review/: the agents give the person their performance review, read from their Claude Code sessions in their own browser (website/src/review-stats.js); nothing is sent.
 // The cast is the app's own drawing code, cut out of public/index.html as the landing page does (scripts/build-landing.js).
@@ -165,6 +177,40 @@ page('TRADEMARKS.md', 'name-and-logo', 'Name and logo', 'The code of Agent Stand
     .replace(/__SITE__/g, site).replace('<!--ANALYTICS-->', () => analytics));
 }
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}sitemap.xml\n`);
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...LANGS.map((l) => l[4]), ...LANGS.map((l) => l[4] + 'shop/'), ...LANGS.map((l) => l[4] + 'shop/grove/'), 'claude-code-subagents/', 'codex-sessions/', 'mistral-vibe-sessions/', 'claude-code-session-files/', 'claude-code-notifications/', 'codex-notifications/', 'claude-code-multiple-sessions/', 'review/', 'privacy/', 'terms/', 'name-and-logo/'].map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...LANGS.map((l) => l[4]), ...LANGS.map((l) => l[4] + 'shop/'), ...LANGS.map((l) => l[4] + 'shop/grove/'), 'claude-code-subagents/', 'codex-sessions/', 'mistral-vibe-sessions/', 'claude-code-session-files/', 'claude-code-notifications/', 'codex-notifications/', 'claude-code-multiple-sessions/', 'claude-code-monitoring-tools/', 'review/', 'privacy/', 'terms/', 'name-and-logo/'].map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+// /llms.txt (llmstxt.org): the site in plain Markdown for AI assistants and their search crawlers: what the app is, how to install it, the guides, the questions of the home page.
+{
+  const qa = JSON.parse(/"@type":"FAQPage"[\s\S]*?"mainEntity":(\[[\s\S]*?\])\}\]\}<\/script>/.exec(fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace(/\\u003c/g, '<'))[1]);
+  const guides = pages.filter((p) => !['privacy', 'terms', 'name-and-logo'].includes(p.slug));
+  write('llms.txt', `# Agent Standup
+
+> Agent Standup shows every AI coding agent session on your computer (Claude Code, Codex, Mistral Vibe, the Antigravity CLI and Claude Cowork) as a live team video call with drawn characters: who is working, who is stuck, who waits on another agent, and who needs you. Free and open source (MIT), runs locally, costs no tokens. Version ${version}.
+
+It only reads the session files those tools already write (for Claude Code, \`~/.claude/projects\`); it never starts, stops or drives an agent and sends nothing by default. Sub-agents appear as their own characters beside their lead. A shared screen shows what each agent is doing (commands and their output, file edits, artifacts), and voices read the call aloud if you want. In VS Code, counts in the status bar turn red when a session waits for your answer; the desktop app has a menu bar indicator and a notification. There is also a board of every session, a replay of past sessions that jumps to the first error, and a one-line status for the Claude Code status line or tmux. The interface speaks 11 languages.
+
+## Install
+
+- VS Code: https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup (Cursor, Windsurf, VSCodium: https://open-vsx.org/extension/DoubleGeste/agent-standup)
+- Any terminal, no install (Node 18+): \`npx @double_geste/agent-standup@latest --open\`
+- Claude Code plugin: \`/plugin install agent-standup --marketplace Atoll92/agent-standup\`
+- Desktop app for macOS, Windows and Linux: https://github.com/Atoll92/agent-standup/releases/latest
+
+## Guides
+
+${guides.map((p) => `- [${p.title}](${site}${p.slug}/): ${p.about}`).join('\n')}
+
+## Questions
+
+${qa.map((q) => `**${q.name}** ${q.acceptedAnswer.text}`).join('\n\n')}
+
+## More
+
+- [Home page](${site}), also in French, Chinese, Spanish, German, Danish, Portuguese, Japanese, Korean, Polish and Vietnamese
+- [Source code, MIT](https://github.com/Atoll92/agent-standup)
+- [Changelog](https://github.com/Atoll92/agent-standup/blob/main/CHANGELOG.md)
+- [Privacy](${site}privacy/)
+- [Character packs](${site}shop/grove/): optional, 2 € each
+`);
+}
 const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
 console.log(`website built for ${site} in website/dist (v${version}, ${(size(dist) / 1048576).toFixed(1)} MB${waitlist ? ', waitlist on' : ', no waitlist form yet'}, ${people} supporter(s))`);

@@ -242,5 +242,12 @@
  "New in 1.54": "Novo na 1.54",
  "A second opinion from another model": "Uma segunda opinião de outro modelo",
  "Your agent can ask Antigravity, Codex, Mistral Vibe, another Claude or any model through llm what it thinks of a decision or a diff, and keep the conversation going. The reviewer runs read-only, with the tool you already use, and joins the call as a sub-agent.": "Seu agente pode perguntar ao Antigravity, Codex, Mistral Vibe, outro Claude ou qualquer modelo via llm o que ele acha de uma decisão ou de um diff, e continuar a conversa. O revisor roda só em leitura, com a ferramenta que você já usa, e entra na chamada como subagente.",
- "A call where the lead waits on two reviewers: Claude Opus reads the code, Gemini 3 Pro answers from the brief": "Uma chamada em que o líder espera dois revisores: Claude Opus lê o código, Gemini 3 Pro responde a partir do resumo"
+ "A call where the lead waits on two reviewers: Claude Opus reads the code, Gemini 3 Pro answers from the brief": "Uma chamada em que o líder espera dois revisores: Claude Opus lê o código, Gemini 3 Pro responde a partir do resumo",
+ "Which agents does it work with?": "Com quais agentes ele funciona?",
+ "Claude Code (in a terminal, VS Code or the desktop app), Codex (CLI and desktop app), Mistral Vibe, the Antigravity CLI and Claude Cowork. Sessions of every tool sit side by side in the same call, sub-agents included.": "Claude Code (no terminal, no VS Code ou no app de desktop), Codex (CLI e app de desktop), Mistral Vibe, a Antigravity CLI e o Claude Cowork. As sessões de todas essas ferramentas ficam lado a lado na mesma chamada, subagentes incluídos.",
+ "Do I need VS Code?": "Preciso do VS Code?",
+ "No. It is a VS Code extension, also for Cursor, Windsurf and VSCodium through Open VSX, but it runs just as well from any terminal with one npx command, as a desktop app for macOS, Windows and Linux, or as a Claude Code plugin.": "Não. É uma extensão do VS Code, também para Cursor, Windsurf e VSCodium pelo Open VSX, mas roda igualmente bem em qualquer terminal com um único comando npx, como app de desktop para macOS, Windows e Linux, ou como plugin do Claude Code.",
+ "Is it free?": "É grátis?",
+ "Yes. It is free and open source (MIT), with no account and no sign-up. The only things for sale are optional character packs, 2 € each.": "Sim. É grátis e de código aberto (MIT), sem conta e sem cadastro. As únicas coisas à venda são pacotes de personagens opcionais, a 2 € cada.",
+ "Claude Code monitoring tools": "Ferramentas para monitorar o Claude Code"
 }

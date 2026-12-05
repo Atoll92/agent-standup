@@ -1,0 +1,27 @@
+name: IndexNow
+# After a push to main that changes the website, waits for Vercel to serve it, then tells Bing and the other IndexNow engines which pages exist (scripts/indexnow.js).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - 'scripts/build-website.js'
+      - 'scripts/site-locales.js'
+      - 'PRIVACY.md'
+      - 'TERMS.md'
+      - 'TRADEMARKS.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Give Vercel time to deploy
+        run: sleep 180
+      - name: Submit the pages
+        run: node scripts/indexnow.js

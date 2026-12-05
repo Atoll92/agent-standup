@@ -242,5 +242,12 @@
  "New in 1.54": "1.54 新功能",
  "A second opinion from another model": "來自另一個模型的第二意見",
  "Your agent can ask Antigravity, Codex, Mistral Vibe, another Claude or any model through llm what it thinks of a decision or a diff, and keep the conversation going. The reviewer runs read-only, with the tool you already use, and joins the call as a sub-agent.": "你的代理可以詢問 Antigravity、Codex、Mistral Vibe、另一個 Claude，或透過 llm 的任何模型，對某個決定或 diff 有什麼看法，並延續對話。審閱者以唯讀方式執行，使用你已在用的工具，並以子代理身分加入通話。",
- "A call where the lead waits on two reviewers: Claude Opus reads the code, Gemini 3 Pro answers from the brief": "主代理等待兩位審閱者的通話：Claude Opus 讀程式碼，Gemini 3 Pro 根據摘要回答"
+ "A call where the lead waits on two reviewers: Claude Opus reads the code, Gemini 3 Pro answers from the brief": "主代理等待兩位審閱者的通話：Claude Opus 讀程式碼，Gemini 3 Pro 根據摘要回答",
+ "Which agents does it work with?": "它支援哪些代理？",
+ "Claude Code (in a terminal, VS Code or the desktop app), Codex (CLI and desktop app), Mistral Vibe, the Antigravity CLI and Claude Cowork. Sessions of every tool sit side by side in the same call, sub-agents included.": "Claude Code（在終端機、VS Code 或桌面應用程式中）、Codex（CLI 和桌面應用程式）、Mistral Vibe、Antigravity CLI 和 Claude Cowork。所有工具的工作階段都並排出現在同一場通話中，子代理也包含在內。",
+ "Do I need VS Code?": "一定要用 VS Code 嗎？",
+ "No. It is a VS Code extension, also for Cursor, Windsurf and VSCodium through Open VSX, but it runs just as well from any terminal with one npx command, as a desktop app for macOS, Windows and Linux, or as a Claude Code plugin.": "不用。它是 VS Code 擴充功能，也能透過 Open VSX 用在 Cursor、Windsurf 和 VSCodium，但同樣可以在任何終端機用一行 npx 指令執行，或作為 macOS、Windows 和 Linux 的桌面應用程式，或作為 Claude Code 外掛。",
+ "Is it free?": "免費嗎？",
+ "Yes. It is free and open source (MIT), with no account and no sign-up. The only things for sale are optional character packs, 2 € each.": "是的。它免費且開源（MIT），不需要帳號，也不用註冊。唯一販售的是選購的角色包，每個 2 €。",
+ "Claude Code monitoring tools": "Claude Code 監控工具"
 }

@@ -242,5 +242,12 @@
  "New in 1.54": "Neu in 1.54",
  "A second opinion from another model": "Eine zweite Meinung von einem anderen Modell",
  "Your agent can ask Antigravity, Codex, Mistral Vibe, another Claude or any model through llm what it thinks of a decision or a diff, and keep the conversation going. The reviewer runs read-only, with the tool you already use, and joins the call as a sub-agent.": "Dein Agent kann Antigravity, Codex, Mistral Vibe, ein anderes Claude oder jedes Modell über llm fragen, was es von einer Entscheidung oder einem Diff hält, und das Gespräch fortsetzen. Der Prüfer arbeitet nur lesend, mit dem Tool, das du schon nutzt, und kommt als Sub-Agent in den Call.",
- "A call where the lead waits on two reviewers: Claude Opus reads the code, Gemini 3 Pro answers from the brief": "Ein Call, in dem die Leitung auf zwei Prüfer wartet: Claude Opus liest den Code, Gemini 3 Pro antwortet aus der Zusammenfassung"
+ "A call where the lead waits on two reviewers: Claude Opus reads the code, Gemini 3 Pro answers from the brief": "Ein Call, in dem die Leitung auf zwei Prüfer wartet: Claude Opus liest den Code, Gemini 3 Pro antwortet aus der Zusammenfassung",
+ "Which agents does it work with?": "Mit welchen Agenten funktioniert es?",
+ "Claude Code (in a terminal, VS Code or the desktop app), Codex (CLI and desktop app), Mistral Vibe, the Antigravity CLI and Claude Cowork. Sessions of every tool sit side by side in the same call, sub-agents included.": "Claude Code (im Terminal, in VS Code oder in der Desktop-App), Codex (CLI und Desktop-App), Mistral Vibe, die Antigravity CLI und Claude Cowork. Die Sitzungen aller Tools sitzen nebeneinander im selben Call, Sub-Agenten inklusive.",
+ "Do I need VS Code?": "Brauche ich VS Code?",
+ "No. It is a VS Code extension, also for Cursor, Windsurf and VSCodium through Open VSX, but it runs just as well from any terminal with one npx command, as a desktop app for macOS, Windows and Linux, or as a Claude Code plugin.": "Nein. Es ist eine VS-Code-Erweiterung, über Open VSX auch für Cursor, Windsurf und VSCodium, läuft aber genauso gut in jedem Terminal mit einem einzigen npx-Befehl, als Desktop-App für macOS, Windows und Linux oder als Claude-Code-Plugin.",
+ "Is it free?": "Ist es kostenlos?",
+ "Yes. It is free and open source (MIT), with no account and no sign-up. The only things for sale are optional character packs, 2 € each.": "Ja. Es ist kostenlos und Open Source (MIT), ohne Konto und ohne Anmeldung. Zu kaufen gibt es nur optionale Charakter-Packs für je 2 €.",
+ "Claude Code monitoring tools": "Tools zum Überwachen von Claude Code"
 }
