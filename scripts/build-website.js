@@ -133,9 +133,9 @@ const GUIDES = ['claude-code-subagents', 'codex-sessions', 'mistral-vibe-session
 // A guide can have translations beside it: website/guides/<slug>.<code>.md (code as in LANGS), its first line "# title", its second "description: …".
 // Each is a page of its own at /<language folder>/<slug>/, with the hreflang links and a language menu between the versions, and is in the sitemap.
 const pages = [], translated = [];
-function page(file, slug, title, about) {
+function page(file, slug, title, about, own = {}) {   // own: { code: [title, description, markdown] }, a version the repository already holds in another form
   const versions = [['en', title, about, read(file).replace(/^# .+\n/, ''), LANGS[0]]];
-  for (const l of LANGS.slice(1)) { const f = file.startsWith('website/guides/') ? file.replace(/\.md$/, `.${l[0]}.md`) : `website/pages/${slug}.${l[0]}.md`; if (file !== f && fs.existsSync(path.join(root, f))) { const m = /^# (.+)\ndescription: (.+)\n/.exec(read(f)); if (!m) throw new Error(f + ': the first line must be "# title", the second "description: …"'); versions.push([l[0], m[1], m[2], read(f).slice(m[0].length), l]); } }
+  for (const l of LANGS.slice(1)) { if (own[l[0]]) { versions.push([l[0], ...own[l[0]], l]); continue; } const f = file.startsWith('website/guides/') ? file.replace(/\.md$/, `.${l[0]}.md`) : `website/pages/${slug}.${l[0]}.md`; if (file !== f && fs.existsSync(path.join(root, f))) { const m = /^# (.+)\ndescription: (.+)\n/.exec(read(f)); if (!m) throw new Error(f + ': the first line must be "# title", the second "description: …"'); versions.push([l[0], m[1], m[2], read(f).slice(m[0].length), l]); } }
   pages.push({ slug, title, about });
   const many = versions.length > 1, alternates = many ? versions.map(([c, , , , l]) => `<link rel="alternate" hreflang="${c}" href="${site}${l[4]}${slug}/">`).join('\n') + `\n<link rel="alternate" hreflang="x-default" href="${site}${slug}/">\n` : '';
   for (const [code, t, ab, md, l] of versions) {
@@ -173,7 +173,8 @@ ${dir ? markdown(md).replace(/\ssrc="\.\.\//g, ' src="../../').replace(new RegEx
   }
 }
 page('PRIVACY.md', 'privacy', 'Privacy', 'What Agent Standup reads, what it keeps on your computer, and what can leave it.');
-page('TERMS.md', 'terms', 'Terms of sale', 'The terms of sale of the Agent Standup shop: the seller, the price, the delivery, the right of withdrawal, the licence of the pictures.');
+// the terms are written in English and French in TERMS.md: /fr/terms/ shows its French part as it is, the other languages are translations of its English part (website/pages/terms.<code>.md)
+page('TERMS.md', 'terms', 'Terms of sale', 'The terms of sale of the Agent Standup shop: the seller, the price, the delivery, the right of withdrawal, the licence of the pictures.', { fr: ['Conditions générales de vente', 'Les conditions générales de vente de la boutique Agent Standup : le vendeur, le prix, la livraison, le droit de rétractation, la licence des images.', 'Dernière mise à jour : 14 octobre 2026.\n\n' + read('TERMS.md').split('\n## En français\n')[1]] });
 page('website/guides/claude-code-subagents.md', 'claude-code-subagents', 'Claude Code sub-agent monitor', 'See which Claude Code sub-agent is working, stuck, waiting on another or burning tokens, live, from the session files Claude Code already writes. Free, local, zero tokens.');
 page('website/guides/codex-sessions.md', 'codex-sessions', 'Codex session viewer', 'Follow and replay your OpenAI Codex sessions (desktop app and CLI) as a live call: prompts, commands with their output, file changes. Free, local, zero tokens.');
 page('website/guides/mistral-vibe-sessions.md', 'mistral-vibe-sessions', 'Mistral Vibe session viewer', 'Follow and replay your Mistral Vibe sessions and sub-agents as a live call, in both of Vibe\'s log formats. Free, local, zero tokens.');
@@ -193,7 +194,7 @@ page('TRADEMARKS.md', 'name-and-logo', 'Name and logo', 'The code of Agent Stand
   write('review/index.html', read('website/src/review.html').replace('/*ART_CSS*/', () => app.slice(cssStart, cssEnd)).replace('/*ART_JS*/', () => app.slice(jsStart, jsEnd)).replace('/*STATS_JS*/', () => stats).replace('/*LINES_JS*/', () => lines)
     .replace(/__SITE__/g, site).replace('<!--ANALYTICS-->', () => analytics));
 }
-for (const l of LANGS.slice(1)) for (const g of [...GUIDES, 'privacy']) if (!fs.existsSync(path.join(dist, l[4], g, 'index.html'))) throw new Error(`${g === 'privacy' ? 'website/pages' : 'website/guides'}/${g}.${l[0]}.md is missing: the ${l[1]} home page and guides link to it`);   // see the href rule of the language pages
+for (const l of LANGS.slice(1)) for (const g of [...GUIDES, 'privacy', 'terms']) if (!fs.existsSync(path.join(dist, l[4], g, 'index.html'))) throw new Error(`${g === 'privacy' || g === 'terms' ? 'website/pages' : 'website/guides'}/${g}.${l[0]}.md is missing: the ${l[1]} home page and guides link to it`);   // see the href rule of the language pages
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}sitemap.xml\n`);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...LANGS.map((l) => l[4]), ...LANGS.map((l) => l[4] + 'shop/'), ...LANGS.map((l) => l[4] + 'shop/grove/'), 'claude-code-subagents/', 'codex-sessions/', 'mistral-vibe-sessions/', 'claude-code-session-files/', 'claude-code-notifications/', 'codex-notifications/', 'claude-code-multiple-sessions/', 'claude-code-monitoring-tools/', 'review/', 'privacy/', 'terms/', 'name-and-logo/', ...translated].map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
 // /llms.txt (llmstxt.org): the site in plain Markdown for AI assistants and their search crawlers: what the app is, how to install it, the guides, the questions of the home page.
