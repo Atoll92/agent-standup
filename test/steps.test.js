@@ -91,3 +91,13 @@ test('a test runner is the program a part of the line runs, not a word in it; a 
   assert.equal(out({ err: false, out: 'exit=0', pexit: 0 }), 'pass');
   assert.equal(out({ err: false, out: 'EXIT=1', pexit: 1 }), 'fail');
 });
+
+test('xargs options that take a value are skipped to the program xargs runs', () => {
+  for (const [c, want] of [
+    ['ls | xargs -J % rm %', 'delete'], ['xargs -R 2 -I % rm %', 'delete'], ['xargs -S 1024 -I % rm %', 'delete'], ['git ls-files | xargs -J % cp % ../backup', 'write'],
+    ['xargs -a files.txt rm', 'delete'], ['xargs --arg-file files.txt rm', 'delete'], ['xargs --delimiter , rm', 'delete'], ['xargs --max-args 1 rm', 'delete'], ['xargs --max-procs 2 rm', 'delete'], ['xargs --max-chars 1024 rm', 'delete'], ['xargs --process-slot-var SLOT rm', 'delete'],
+    ['xargs --max-args=1 rm', 'delete'], ['xargs -l rm', 'delete'], ['xargs -i rm {}', 'delete'], ['xargs -n 1 rm', 'delete'], ['xargs -I {} rm {}', 'delete'], ['xargs -0 rm', 'delete'],
+    ['find . -print0 | xargs -0I {} rm {}', 'delete'], ['xargs -0n 1 rm', 'delete'], ['xargs -tL 1 rm', 'delete'], ['xargs -n1 rm', 'delete'], ['xargs -J% rm %', 'delete'], ['xargs -0t rm', 'delete'],
+  ]) assert.equal(shellStep(c).step, want, c);
+  assert.equal(shellStep('ls test/*.test.js | xargs node --test').tr, 2, 'xargs still finds the test runner after a pipe');
+});
