@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.54.1
+- **`status`, `report` and `credits --here`, and the status line, keep finding a Claude Code session after it moves into a subfolder** of the folder it was launched in: they count that launch folder as well as the current one. By leninworld (#36, #37).
+- **A command run through `xargs` gets its own step** after options that take a value (`-J %`, `-R`, `-S`, `-a file`, `--max-args 1`, `-0I {}`): `ls | xargs -J % rm %` shows as a delete, not a search. By leninworld (#38).
+- **A redrawn Claude Sheet no longer draws empty rows and columns after its last cells are cleared.** By leninworld (#35).
+
 ## 1.54.0
 - **A second opinion from another model.** Your agent can ask another model what it thinks of a decision, a plan or a diff, and go on with that conversation: `agent-standup ask "QUESTION" [--with NAME] [--diff] [--file PATH]`, or the plugin's new `/agent-standup:second-opinion` skill in Claude Code ("ask Antigravity what it thinks"). It runs the command line you already use and are signed in to: Antigravity (`agy`), Codex, Mistral Vibe, Claude with another model, any model [`llm`](https://llm.datasette.io) reaches (OpenAI, Gemini, Ollama…), or a command of your own. Every reviewer is read-only (Antigravity and Claude in plan mode, Codex in its read-only sandbox, Vibe and `llm` with no access to the project: they get the question with the diff and files sent along), with a time limit, a price cap where the tool has one, and at most ten asks per session. `agent-standup ask --list` shows what your computer has; `--default NAME` picks one.
 - **The reviewer joins the call** as a sub-agent of the session that asked, named after its tool ("Claude", "Mistral Vibe", "Antigravity"): the question it was asked, what it reads, its answer, its model and tokens, and each follow-up. It is not listed as a session of its own.
