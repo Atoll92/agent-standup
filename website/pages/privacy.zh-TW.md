@@ -3,7 +3,7 @@ description: Agent Standup 讀取哪些內容、在你的電腦上保存哪些�
 
 本頁為翻譯版本。若與英文版本有出入，以英文版本為準：https://agent-standup.com/privacy/
 
-最後更新：2026年11月15日。
+最後更新：2026年12月8日。
 
 本頁適用於 Agent Standup 的所有形式（VS Code 擴充功能、`agent-standup` 指令、桌面應用程式、Claude Code 外掛）及其網站。Agent Standup 由個人開發者 Double Geste 發布。這是一個非官方的社群專案，與 Anthropic、OpenAI 和 Mistral AI 皆無關聯。
 
@@ -18,6 +18,7 @@ Agent Standup 在你自己的電腦上執行。它讀取電腦上原本就有的
 - **工作階段在背景執行的指令的輸出**，僅在指令執行期間：Claude Code 把它寫入自己暫存資料夾中的一個檔案（`/tmp` 或系統暫存資料夾中的 `claude-<your user number>`，`…/tasks/`），通話的共享螢幕會隨著輸出產生顯示它的最後幾行。僅限通話正在跟隨的那個工作階段的指令，且僅在它們執行期間：某個指令顯示在螢幕上時每秒讀取一次；沒有人在共享螢幕時讀取一次，以確認它是否仍在寫入。不保存也不傳送任何內容。
 - **你自己的角色圖片**，如果你在它的角色資料夾中放了一些。
 - **正在執行的程式清單**（`ps`，在 macOS 和 Linux 上），僅在你點擊一個需要你的工作階段時讀取，用來找出該工作階段所在的編輯器、終端機或 Claude 應用程式。接著該應用程式會被帶到最前面，或開啟一個本機連結（例如 `vscode://…`），就像你點擊它一樣；不傳送任何內容。
+- **你安裝的 Claude Code 外掛版本**，來自 Claude Code 的已安裝外掛清單（`~/.claude/plugins/installed_plugins.json`，只使用 Agent Standup 那一項），以及**已安裝的審閱者指令**（`agy`、`codex`、`vibe`、`claude`、`llm`：各自是否在你的電腦上），用於負責人的「第二意見」卡片，並在外掛太舊時提醒你一次。
 
 ## 它在你的電腦上保存什麼
 

@@ -3,7 +3,7 @@ description: Co Agent Standup czyta, co przechowuje na twoim komputerze i co mo�
 
 Ta strona jest tłumaczeniem. Jeśli różni się od wersji angielskiej, obowiązuje wersja angielska: https://agent-standup.com/privacy/
 
-Ostatnia aktualizacja: 15 listopada 2026 r.
+Ostatnia aktualizacja: 8 grudnia 2026 r.
 
 Ta strona dotyczy Agent Standup we wszystkich jego postaciach (rozszerzenie VS Code, polecenie `agent-standup`, aplikacja desktopowa, plugin Claude Code) oraz jego strony internetowej. Agent Standup jest wydawany przez Double Geste, niezależnego programistę. To nieoficjalny projekt społecznościowy, niepowiązany z Anthropic, OpenAI ani Mistral AI.
 
@@ -18,6 +18,7 @@ Agent Standup działa na twoim własnym komputerze. Czyta pliki, które już tam
 - **Wynik polecenia, które sesja uruchamia w tle**, dopóki ono działa: Claude Code zapisuje go do pliku we własnym folderze tymczasowym (`claude-<your user number>` w `/tmp` lub w folderze tymczasowym systemu, `…/tasks/`), a udostępniony ekran rozmowy pokazuje jego ostatnie linijki w miarę ich pojawiania się. Tylko polecenia sesji, którą śledzi rozmowa, i tylko gdy działają: czytane co sekundę, gdy jedno z nich jest na ekranie, i raz, aby sprawdzić, czy nadal coś zapisuje, gdy nikt nie udostępnia ekranu. Nic nie jest przechowywane ani wysyłane.
 - **Twoje własne obrazy postaci**, jeśli umieścisz jakieś w jego folderze postaci.
 - **Lista uruchomionych programów** (`ps`, na macOS i Linuksie), tylko gdy klikniesz sesję, która cię potrzebuje, aby znaleźć edytor, terminal lub aplikację Claude, w której ona działa. Ta aplikacja zostaje wtedy przeniesiona na pierwszy plan albo otwierany jest lokalny link, taki jak `vscode://…`, tak jak zrobiłoby to kliknięcie w niego; nic nie jest wysyłane.
+- **Którą wersję jego wtyczki do Claude Code masz zainstalowaną**, z listy zainstalowanych wtyczek Claude Code (`~/.claude/plugins/installed_plugins.json`, używany jest tylko wpis Agent Standup), oraz **które polecenia recenzentów są zainstalowane** (`agy`, `codex`, `vibe`, `claude`, `llm`: czy każde jest na twoim komputerze), dla karty „Druga opinia” lidera i by raz powiedzieć, gdy wtyczka jest na nią za stara.
 
 ## Co przechowuje na twoim komputerze
 

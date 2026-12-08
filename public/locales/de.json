@@ -502,5 +502,17 @@
  "is sharing the answer": "teilt die Antwort",
  "Agent Standup was updated to {0}.": "Agent Standup wurde auf {0} aktualisiert.",
  "Full changelog": "Vollständiges Änderungsprotokoll",
- "The release notes are in English.": "Die Versionshinweise sind auf Englisch."
+ "The release notes are in English.": "Die Versionshinweise sind auf Englisch.",
+ "and": "und",
+ "another model": "einem anderen Modell",
+ "Ask another model what it thinks of a plan or a diff. It reads without changing anything and joins the call as a sub-agent.": "Frag ein anderes Modell, was es von einem Plan oder einem Diff hält. Es liest nur, ändert nichts und kommt als Sub-Agent in den Call.",
+ "Get a second opinion from {0} on your plan.": "Hol dir eine zweite Meinung von {0} zu deinem Plan.",
+ "No reviewer is installed. Agent Standup can ask Antigravity, Codex, Mistral Vibe, Claude and llm.": "Kein Prüfer installiert. Agent Standup kann Antigravity, Codex, Mistral Vibe, Claude und llm fragen.",
+ "not installed": "nicht installiert",
+ "Second opinion": "Zweite Meinung",
+ "Then tell {0}, for example:": "Dann sag es {0}, zum Beispiel:",
+ "This needs the Agent Standup plugin in Claude Code. In a terminal:": "Dafür braucht es das Agent-Standup-Plugin in Claude Code. In einem Terminal:",
+ "Who to ask (several: at once):": "Wen fragen (mehrere: gleichzeitig):",
+ "Your Agent Standup plugin ({0}) does not have second opinions yet. Update it in a terminal, then restart Claude Code:": "Dein Agent-Standup-Plugin ({0}) kann noch keine zweite Meinung. Aktualisiere es in einem Terminal und starte Claude Code neu:",
+ "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Dein Agent-Standup-Plugin für Claude Code ist auf {0}, die App auf {1}: Aktualisiere es für seine neuen Skills, etwa eine zweite Meinung von einem anderen Modell. Führ das in einem Terminal aus und starte Claude Code neu:"
 }

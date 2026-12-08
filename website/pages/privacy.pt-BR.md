@@ -3,7 +3,7 @@ description: O que o Agent Standup lê, o que ele guarda no seu computador e o q
 
 Esta página é uma tradução. Se ela divergir da versão em inglês, vale a versão em inglês: https://agent-standup.com/privacy/
 
-Última atualização: 15 de novembro de 2026.
+Última atualização: 8 de dezembro de 2026.
 
 Esta página abrange o Agent Standup em todas as suas formas (a extensão do VS Code, o comando `agent-standup`, o aplicativo de desktop, o plugin do Claude Code) e o seu site. O Agent Standup é publicado pela Double Geste, um desenvolvedor individual. É um projeto comunitário não oficial, sem vínculo com a Anthropic, a OpenAI ou a Mistral AI.
 
@@ -18,6 +18,7 @@ O Agent Standup roda no seu próprio computador. Ele lê arquivos que já estão
 - **A saída de um comando que uma sessão executa em segundo plano**, enquanto ele roda: o Claude Code a grava em um arquivo na sua própria pasta temporária (`claude-<your user number>` em `/tmp` ou na pasta temporária do sistema, `…/tasks/`), e a tela compartilhada da chamada mostra as últimas linhas à medida que chegam. Apenas os comandos da sessão que a chamada acompanha, enquanto rodam: lidos a cada segundo enquanto um deles está na tela, e uma vez para ver se ele ainda grava quando ninguém está compartilhando. Nada é guardado nem enviado.
 - **As suas próprias imagens de personagens**, se você colocar algumas na pasta de personagens dele.
 - **A lista de programas em execução** (`ps`, no macOS e no Linux), apenas quando você clica em uma sessão que precisa de você, para encontrar o editor, o terminal ou o aplicativo do Claude em que ela roda. Esse aplicativo é então trazido para a frente, ou um link local como `vscode://…` é aberto, como faria um clique nele; nada é enviado.
+- **Qual versão do plugin do Claude Code você instalou**, da lista de plugins instalados do Claude Code (`~/.claude/plugins/installed_plugins.json`, só a entrada do Agent Standup é usada), e **quais comandos de revisores estão instalados** (`agy`, `codex`, `vibe`, `claude`, `llm`: se cada um está no seu computador), para o cartão "Segunda opinião" do líder e para avisar uma vez quando o plugin é antigo demais para ele.
 
 ## O que ele guarda no seu computador
 

@@ -3,7 +3,7 @@ description: Ce qu’Agent Standup lit, ce qu’il garde sur votre ordinateur, e
 
 Cette page est une traduction. Si elle diffère de la version anglaise, c’est la version anglaise qui s’applique : https://agent-standup.com/privacy/
 
-Dernière mise à jour : 15 novembre 2026.
+Dernière mise à jour : 8 décembre 2026.
 
 Cette page couvre Agent Standup sous toutes ses formes (l’extension VS Code, la commande `agent-standup`, l’application de bureau, le plugin Claude Code) et son site web. Agent Standup est publié par Double Geste, un développeur indépendant. C’est un projet communautaire non officiel, sans lien avec Anthropic, OpenAI ou Mistral AI.
 
@@ -18,6 +18,7 @@ Agent Standup tourne sur votre propre ordinateur. Il lit des fichiers qui s’y 
 - **La sortie d’une commande qu’une session exécute en arrière-plan**, pendant qu’elle s’exécute : Claude Code l’écrit dans un fichier de son propre dossier temporaire (`claude-<your user number>` dans `/tmp` ou dans le dossier temporaire du système, `…/tasks/`), et l’écran partagé de l’appel en montre les dernières lignes à mesure qu’elles arrivent. Seulement les commandes de la session que suit l’appel, pendant qu’elles s’exécutent : lue chaque seconde tant que l’une d’elles est à l’écran, et une fois pour voir si elle écrit encore quand personne ne partage. Rien n’est gardé ni envoyé.
 - **Vos propres images de personnages**, si vous en mettez dans son dossier de personnages.
 - **La liste des programmes en cours** (`ps`, sur macOS et Linux), seulement quand vous cliquez sur une session qui a besoin de vous, pour trouver l’éditeur, le terminal ou l’application Claude dans lequel elle tourne. Cette application est alors mise au premier plan, ou un lien local comme `vscode://…` est ouvert, comme le ferait un clic dessus ; rien n’est envoyé.
+- **La version de son plugin Claude Code que vous avez installée**, lue dans la liste des plugins installés de Claude Code (`~/.claude/plugins/installed_plugins.json`, seule l’entrée d’Agent Standup sert), et **les commandes de relecteurs installées** (`agy`, `codex`, `vibe`, `claude`, `llm` : si chacune est sur votre ordinateur), pour la carte « Deuxième avis » du chef et pour vous dire une fois quand le plugin est trop ancien pour elle.
 
 ## Ce qu’il garde sur votre ordinateur
 

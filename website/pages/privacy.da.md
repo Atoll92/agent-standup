@@ -3,7 +3,7 @@ description: Hvad Agent Standup læser, hvad det gemmer på din computer, og hva
 
 Denne side er en oversættelse. Hvis den afviger fra den engelske version, gælder den engelske version: https://agent-standup.com/privacy/
 
-Senest opdateret: 15. november 2026.
+Senest opdateret: 8. december 2026.
 
 Denne side dækker Agent Standup i alle dets former (VS Code-udvidelsen, kommandoen `agent-standup`, desktopappen, Claude Code-pluginnet) og dets website. Agent Standup udgives af Double Geste, en enkeltperson, der udvikler. Det er et uofficielt fællesskabsprojekt, der ikke er tilknyttet Anthropic, OpenAI eller Mistral AI.
 
@@ -18,6 +18,7 @@ Agent Standup kører på din egen computer. Det læser filer, der allerede ligge
 - **Output fra en kommando, som en session kører i baggrunden**, mens den kører: Claude Code skriver det til en fil i sin egen midlertidige mappe (`claude-<dit brugernummer>` i `/tmp` eller i systemets midlertidige mappe, `…/tasks/`), og opkaldets delte skærm viser de sidste linjer, efterhånden som de kommer. Kun kommandoerne fra den session, opkaldet følger, mens de kører: læst hvert sekund, mens en af dem er på skærmen, og én gang for at se, om den stadig skriver, når ingen deler. Intet gemmes eller sendes.
 - **Dine egne figurbilleder**, hvis du lægger nogle i dets figurmappe.
 - **Listen over kørende programmer** (`ps`, på macOS og Linux), kun når du klikker på en session, der har brug for dig, for at finde den editor, terminal eller Claude-app, den kører i. Den app bringes så frem, eller et lokalt link som `vscode://…` åbnes, som et klik på det ville gøre; intet sendes.
+- **Hvilken version af Claude Code-pluginnet du har installeret**, fra Claude Codes liste over installerede plugins (`~/.claude/plugins/installed_plugins.json`, kun Agent Standups linje bruges), og **hvilke reviewer-kommandoer der er installeret** (`agy`, `codex`, `vibe`, `claude`, `llm`: om hver findes på din computer), til lederens kort "Second opinion" og for at sige det én gang, når pluginnet er for gammelt til det.
 
 ## Hvad det gemmer på din computer
 

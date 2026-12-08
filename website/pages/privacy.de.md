@@ -3,7 +3,7 @@ description: Was Agent Standup liest, was es auf deinem Computer speichert und w
 
 Diese Seite ist eine Übersetzung. Weicht sie von der englischen Fassung ab, gilt die englische Fassung: https://agent-standup.com/privacy/
 
-Zuletzt aktualisiert: 15. November 2026.
+Zuletzt aktualisiert: 8. Dezember 2026.
 
 Diese Seite gilt für Agent Standup in allen seinen Formen (die VS Code-Erweiterung, der Befehl `agent-standup`, die Desktop-App, das Claude Code-Plugin) und für seine Website. Agent Standup wird von Double Geste herausgegeben, einem einzelnen Entwickler. Es ist ein inoffizielles Community-Projekt, das nicht mit Anthropic, OpenAI oder Mistral AI verbunden ist.
 
@@ -18,6 +18,7 @@ Agent Standup läuft auf deinem eigenen Computer. Es liest Dateien, die dort ber
 - **Die Ausgabe eines Befehls, den eine Sitzung im Hintergrund ausführt**, solange er läuft: Claude Code schreibt sie in eine Datei in seinem eigenen temporären Ordner (`claude-<deine Benutzernummer>` in `/tmp` oder im temporären Ordner des Systems, `…/tasks/`), und der geteilte Bildschirm des Videoanrufs zeigt ihre letzten Zeilen, sobald sie kommen. Nur die Befehle der Sitzung, der der Videoanruf folgt, solange sie laufen: jede Sekunde gelesen, solange einer auf dem Bildschirm ist, und einmal, um zu sehen, ob er noch schreibt, wenn niemand teilt. Nichts wird gespeichert oder gesendet.
 - **Deine eigenen Figurenbilder**, wenn du welche in seinen Figurenordner legst.
 - **Die Liste der laufenden Programme** (`ps`, unter macOS und Linux), nur wenn du auf eine Sitzung klickst, die dich braucht, um den Editor, das Terminal oder die Claude-App zu finden, in der sie läuft. Diese App wird dann in den Vordergrund geholt, oder ein lokaler Link wie `vscode://…` wird geöffnet, wie es ein Klick darauf täte; nichts wird gesendet.
+- **Welche Version des Claude-Code-Plugins du installiert hast**, aus Claude Codes Liste der installierten Plugins (`~/.claude/plugins/installed_plugins.json`, nur der Eintrag von Agent Standup wird verwendet), und **welche Prüfer-Befehle installiert sind** (`agy`, `codex`, `vibe`, `claude`, `llm`: ob es jeden auf deinem Computer gibt), für die Karte „Zweite Meinung“ des Leads und um dir einmal zu sagen, wenn das Plugin dafür zu alt ist.
 
 ## Was es auf deinem Computer speichert
 

@@ -356,6 +356,7 @@
   #detail { position:absolute; top:0; right:0; bottom:0; width:min(420px,100%); z-index:7; background:var(--panel); border-left:1px solid var(--line); box-shadow:-8px 0 24px rgba(0,0,0,.4); display:none; flex-direction:column }
   #detail.on { display:flex } #detail .hd { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line) }
   #dbody { overflow:auto; padding:6px 14px 14px } #dbody h3 { margin:14px 0 4px; font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim) }
+  #dbody .revs { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 } #dbody .revs .btn.on { border-color:var(--accent); color:var(--text) } #dbody .revs .btn:disabled { opacity:.45; cursor:default } #dbody .revcmd { display:block; margin:4px 0; padding:5px 7px; border-radius:6px; background:var(--bg); font:11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap:anywhere; user-select:all }   /* the lead's "Second opinion" card */
   #dbody pre { white-space:pre-wrap; word-break:break-word; background:var(--bg); padding:8px; border-radius:6px; margin:0; font:11.5px/1.4 ui-monospace,Menlo,monospace }
   #prefs { position:fixed; inset:0; z-index:16; display:none; align-items:flex-start; justify-content:center; padding:7vh 14px 14px; background:rgba(5,6,12,.72) } #prefs.on { display:flex }   /* ⚙ → All settings: what is not changed every day */
   #prefs .pbox { width:min(780px,100%); max-height:86vh; overflow:auto; overscroll-behavior:contain; background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,.6); padding:14px 12px 16px }
@@ -2540,7 +2541,7 @@ $('#tree').onclick = (e) => {
 
 // ---------- agent detail ----------
 function openDetail(id) { const p = S.agents[id]; if (!p) return; S.detail = id; S.detailOpen = (S.detailOpen || 0) + 1;   // detailOpen: the human's made-up day is drawn again at each opening, and stays put while the panel refreshes
-  $('#dname').textContent = `${p.name} · ${p.role}`; $('#dren').style.display = id === 'user' ? 'none' : ''; renderDetail(); $('#detail').classList.add('on'); }
+  $('#dname').textContent = `${p.name} · ${p.role}`; $('#dren').style.display = id === 'user' ? 'none' : ''; renderDetail(); $('#detail').classList.add('on'); if (id === 'main' && revShows()) revLoad(); }
 $('#dren').onclick = () => { const p = S.agents[S.detail]; if (!p || p.id === 'user') return; openPrefs(p.id !== 'main' && !p.twinN ? $('#subNamesBox') : projectLeadKey() && !cleanLead(APP.lead) ? $('#projectLeadBox') : $('#leadBox')); };   // ✎ beside an agent's name: where its name is chosen (the lead and its forks: the lead's name, for this project when there is one)
 // ---------- the human's panel: nothing to do any more, and proud of it. Drawn at random each time it opens; English and French, the other languages get the English ----------
 const IDLE = {
@@ -2571,12 +2572,39 @@ function renderDetail() {
   const order = evs.find((e) => e.kind === 'order' && e.to === id), tools = evs.filter((e) => e.agent === id && e.kind === 'tools').flatMap((e) => e.tools);
   const counts = {}; tools.forEach((t) => (counts[t.name] = (counts[t.name] || 0) + 1));
   const u = S.usage[id], tokHtml = u && tokTotal(u) ? `<h3>${L('Jetons', 'Tokens')} · ⚡ ${fmtTok(tokTotal(u))}</h3><div class="dim">${L('entrée', 'input')} ${fmtTok(u.i)} · ${L('sortie', 'output')} ${fmtTok(u.o)} · ${L('écriture cache', 'cache write')} ${fmtTok(u.w)} · ${L('lecture cache', 'cache read')} ${fmtTok(u.r)}${modelShort(S.model[id]) ? ` · ${L('Modèle', 'Model')} ${esc(S.model[id])}${esc(effortOf(id))}${advisorOf(id) ? ' · ' + esc(advisorOf(id)) : ''}` : ''}</div>` : '';
-  $('#dbody').innerHTML = tokHtml + (order ? `<h3>${L('Consigne de', 'Prompt from')} ${esc(nameOf(order.agent))}</h3><pre>${esc(order.text)}</pre>` : '') +
+  $('#dbody').innerHTML = tokHtml + (id === 'main' ? revHtml() : '') + (order ? `<h3>${L('Consigne de', 'Prompt from')} ${esc(nameOf(order.agent))}</h3><pre>${esc(order.text)}</pre>` : '') +
     (id === 'user' ? costumeHtml() + (S.idleHtml = (S.idleFor === S.detailOpen && S.idleHtml) || idleHtml(), S.idleFor = S.detailOpen, S.idleHtml) : `<h3>${L('Outils', 'Tools')} (${tools.length})</h3><div>${Object.entries(counts).map(([n, c]) => `${esc(n)} ×${c}`).join(' · ') || '—'}</div>` +
     `<h3>${L('Activité récente', 'Recent activity')}</h3>` + (S.term[id] || []).slice(-30).reverse().map((e) => `<details><summary>${e.end == null ? '⠋' : e.err ? '✗' : '✓'} ${esc(e.tool.name)} <span class="dim">${e.end != null ? fmtDur(e.end - e.ts) : L('en cours', 'running')}</span> — ${esc((e.tool.arg || '').slice(-60))}</summary><pre>${esc((e.tool.d && e.tool.d.kind === 'cmd' ? '$ ' + e.tool.d.text + '\n' : '') + (e.out || ''))}</pre>${e.img && S.cur ? `<img class="dimg" src="${esc(mediaUrl(id, e.id, 0))}" alt="" loading="lazy">` : ''}</details>`).join('')) +
     evs.filter((e) => e.agent === id && (e.kind === 'say' || e.kind === 'report')).map((e) => `<h3>${e.kind === 'report' ? L('Rapport final', 'Final report') : L('A dit', 'Said')}</h3><pre>${esc(e.text)}</pre>`).join('');
   const hw = $('#dbody [data-hwpack]'); if (hw) hw.onclick = () => { CHPICK.more = 'halloween'; openChars(); };
+  if (id === 'main') revBind();
 }
+// ---------- the lead's "Second opinion" card: another model's view of a plan or a diff (agent-standup ask, through the Claude Code plugin's second-opinion skill). The call starts
+// nothing itself: it says which reviewers this computer has, saves the ones to ask (ask.js's own settings, through /api/reviewers), and gives a sentence to copy into the session.
+// The reviewer then joins the call as a sub-agent. Only for a live Claude Code session: the skill is Claude Code's.
+const revShows = () => S.live && !S.demo && !Q.get('demo') && !!S.cur && !TOOL[S.cur.proj];
+function revLoad() { if (Date.now() - (revLoad.at || 0) < 20000) return; revLoad.at = Date.now(); fetch('/api/reviewers').then((r) => r.json()).then((j) => { if (j && Array.isArray(j.reviewers)) { S.revs = j; if (S.detail === 'main') renderDetail(); } }).catch(() => {}); }
+const revNames = (j) => { const have = j.reviewers.filter((r) => r.installed), d = j.default.filter((n) => have.some((r) => r.name === n)); return d.length ? d : have.length === 1 ? [have[0].name] : []; };
+const andList = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + L('et', 'and') + ' ' + a[a.length - 1]);
+const revSentence = (j) => { const lab = revNames(j).map((n) => j.reviewers.find((r) => r.name === n).label); return L('Demande un deuxième avis à {0} sur ton plan.', 'Get a second opinion from {0} on your plan.').replace('{0}', () => (lab.length ? andList(lab) : L('un autre modèle', 'another model'))); };
+function revHtml() {
+  const j = S.revs; if (!revShows() || !j) return ''; const pl = j.plugin || {}, have = j.reviewers.filter((r) => r.installed), pick = new Set(revNames(j));
+  const step = !pl.installed ? `<div>${esc(L('Il faut le plugin Agent Standup dans Claude Code. Dans un terminal :', 'This needs the Agent Standup plugin in Claude Code. In a terminal:'))}</div><code class="revcmd">${esc(pl.install || '')}</code>`
+    : !pl.skill ? `<div>${esc(L('Votre plugin Agent Standup ({0}) n’a pas encore le deuxième avis. Mettez-le à jour dans un terminal, puis redémarrez Claude Code :', 'Your Agent Standup plugin ({0}) does not have second opinions yet. Update it in a terminal, then restart Claude Code:').replace('{0}', () => pl.version || '?'))}</div><code class="revcmd">${esc(pl.update || '')}</code>` : '';
+  return `<h3>${esc(L('Deuxième avis', 'Second opinion'))}</h3><div class="dim">${esc(L('Demandez à un autre modèle ce qu’il pense d’un plan ou d’un diff. Il lit sans rien modifier et rejoint l’appel comme sous-agent.', 'Ask another model what it thinks of a plan or a diff. It reads without changing anything and joins the call as a sub-agent.'))}</div>`
+    + (have.length ? `<div style="margin-top:6px">${esc(L('Qui demander (plusieurs : en même temps) :', 'Who to ask (several: at once):'))}</div><div class="revs">${j.reviewers.map((r) => `<button class="btn${pick.has(r.name) ? ' on' : ''}" data-rev="${esc(r.name)}"${r.installed ? '' : ` disabled title="${esc(L('non installé', 'not installed'))}"`}>${pick.has(r.name) ? '✓ ' : ''}${esc(r.label)}${r.installed ? '' : ' · ' + esc(L('non installé', 'not installed'))}</button>`).join('')}</div>`
+      : `<div style="margin-top:6px">${esc(L('Aucun relecteur installé. Agent Standup sait demander à Antigravity, Codex, Mistral Vibe, Claude et llm.', 'No reviewer is installed. Agent Standup can ask Antigravity, Codex, Mistral Vibe, Claude and llm.'))}</div>`)
+    + step + (have.length ? `<div style="margin-top:6px">${esc(L('Puis dites-le à {0}, par exemple :', 'Then tell {0}, for example:').replace('{0}', () => nameOf('main')))}</div><code class="revcmd" id="revSay">${esc(revSentence(j))}</code><button class="btn" id="revCopy">${Date.now() - (S.revCopied || 0) < 2000 ? '✓ ' + esc(L('Copié', 'Copied')) : '📋 ' + esc(L('Copier', 'Copy'))}</button>` : '');
+}
+function revBind() {
+  const j = S.revs; if (!j) return;
+  document.querySelectorAll('#dbody [data-rev]').forEach((b) => (b.onclick = () => {
+    const cur = revNames(j), n = b.dataset.rev, next = cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n].slice(-(j.max || 4));
+    j.default = next; renderDetail(); fetch('/api/reviewers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ default: next }) }).then((r) => r.json()).then((k) => { if (k && Array.isArray(k.reviewers)) { S.revs = k; if (S.detail === 'main') renderDetail(); } }).catch(() => {});
+  }));
+  const c = $('#revCopy'); if (c) c.onclick = async () => { const ok = await copyText(revSentence(j)); if (ok) { S.revCopied = Date.now(); renderDetail(); setTimeout(() => S.detail === 'main' && renderDetail(), 2100); } else c.textContent = L('Copie impossible', 'Copy failed'); };
+}
+async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch { return false; } } }
 $('#dclose').onclick = () => { S.detail = null; $('#detail').classList.remove('on'); };
 
 // ---------- timeline (replay only) ----------
@@ -2764,13 +2792,31 @@ function openNews() {
 }
 const updEnd = () => { if (updStart.u) prefs.updSeen = updStart.u.latest; savePrefs(); $('#updTip').style.display = 'none'; };
 const updAnswer = (yes) => { prefs.updateNotice = yes; prefs.updateAsked = true; savePrefs(); $('#updTip').style.display = 'none'; syncSwitches(); document.querySelectorAll('.mi[data-t="updateNotice"] .sw').forEach((x) => x.classList.toggle('on', yes)); if (yes) { updStart.at = 0; setTimeout(updStart, 600); } };   /* yes: asked once the settings file says so (savePrefs waits 400 ms) */
-$('#updLater').onclick = () => (updTip.mode === 'ask' ? updAnswer(false) : updTip.mode === 'news' ? newsEnd() : updEnd()); $('#updNotes').onclick = () => (updTip.mode === 'ask' ? openExternal('https://agent-standup.com/privacy/') : updTip.mode === 'news' ? openNews() : updStart.u && openExternal(updStart.u.notes));
+$('#updLater').onclick = () => (updTip.mode === 'plugin' ? plugEnd() : updTip.mode === 'ask' ? updAnswer(false) : updTip.mode === 'news' ? newsEnd() : updEnd()); $('#updNotes').onclick = () => (updTip.mode === 'ask' ? openExternal('https://agent-standup.com/privacy/') : updTip.mode === 'news' ? openNews() : updStart.u && openExternal(updStart.u.notes));
 $('#updGo').onclick = async () => {
+  if (updTip.mode === 'plugin') { const ok = plugStart.p && await copyText(plugStart.p.update); $('#updGo').textContent = ok ? L('Copié', 'Copied') : L('Sélectionnez la commande', 'Select the command'); if (ok) setTimeout(plugEnd, 1500); return; }
   if (updTip.mode === 'ask') return updAnswer(true);
   const u = updStart.u; if (!u) return; if (u.how === 'download') { openExternal(u.url); return updEnd(); }
   let ok = false; try { await navigator.clipboard.writeText(u.cmd); ok = true; } catch { try { const ta = document.createElement('textarea'); ta.value = u.cmd; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch {} }
   $('#updGo').textContent = ok ? L('Copié', 'Copied') : L('Sélectionnez la commande', 'Select the command'); if (ok) setTimeout(updEnd, 1500);
 };
+// The Claude Code plugin is updated by hand (Claude Code does not update it by itself), and an old one lacks the newer skills: the second opinion came in 1.54. When the plugin Claude Code
+// has installed is a minor version or more behind this app, the call says so once per installed version, by the menu, with the command to copy. Read from Claude Code's list of installed
+// plugins (/api/reviewers): nothing is sent. Not on the first day, not in a demo or a page embedding the call (the editor's view, an iframe too, does tell it), after the other tips by the menu.
+function plugStart() {
+  if (Q.get('embed') === '1' || Q.get('demo') || firstDay()) return; if (plugStart.p) return plugTip(0);   /* known already: told again in the language just chosen */
+  if (plugStart.asked) return; plugStart.asked = true;
+  setTimeout(() => fetch('/api/reviewers').then((r) => r.json()).then((j) => { const p = j && j.plugin; if (p && p.installed && p.behind && p.version && p.update && prefs.plugSeen !== p.version) { plugStart.p = p; plugTip(0); } }).catch(() => {}), 9000);
+}
+function plugTip(n) {
+  const t = $('#updTip'), p = plugStart.p; clearTimeout(plugTip.t); if (!p || prefs.plugSeen === p.version || S.demo) return;
+  if (tipsBusy() || (t.style.display !== 'none' && updTip.mode !== 'plugin')) { if (n < 40) plugTip.t = setTimeout(() => plugTip(n + 1), 15000); return; }
+  const r = $('#bMenu').getBoundingClientRect(); if (!r.width) { if (n < 40) plugTip.t = setTimeout(() => plugTip(n + 1), 15000); return; } updTip.mode = 'plugin';
+  $('#updTipT').textContent = L('Votre plugin Agent Standup pour Claude Code est en version {0}, l’app en {1} : mettez-le à jour pour avoir ses nouvelles compétences, dont le deuxième avis d’un autre modèle. Dans un terminal, puis redémarrez Claude Code :', 'Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:').replace('{0}', () => p.version).replace('{1}', () => p.app);
+  $('#updCmd').textContent = p.update; $('#updCmd').style.display = ''; $('#updNotes').style.display = 'none'; $('#updLater').textContent = L('Plus tard', 'Later'); $('#updGo').style.display = ''; $('#updGo').textContent = L('Copier', 'Copy');
+  updPlace(t, r);
+}
+const plugEnd = () => { if (plugStart.p) prefs.plugSeen = plugStart.p.version; savePrefs(); $('#updTip').style.display = 'none'; $('#updNotes').style.display = ''; };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && UPD_SHOWS && !updStart.u) updStart(); }); setInterval(() => { if (UPD_SHOWS && !updStart.u) updStart(); }, 6 * 3600e3);   // the desktop window can stay open for days
 
 // =====================================================================
@@ -3750,7 +3796,7 @@ async function exportVideo(from = 0, to = 0, clip = 0) {   // clip: length in ms
 //  UI wiring
 // =====================================================================
 function applyLang() {
-  renderCharInfo(); packNote(); menuTip(); rateDay(); coffeeDay(); usageStart(); updStart(); newsStart();
+  renderCharInfo(); packNote(); menuTip(); rateDay(); coffeeDay(); usageStart(); updStart(); newsStart(); plugStart();
   try { for (const id in S.act) { const b = S.term[id], t = b && b[b.length - 1]; if (t && t.tool) S.act[id] = activityLabel(t.tool); } if (S.live) fillProjects(); } catch {}   // what each agent is doing, and the list of projects, were written in the language before
   document.documentElement.lang = (LANGS.find((l) => l[0] === prefs.lang) || LANGS[0])[2];
   document.querySelectorAll('[data-fr]').forEach((el) => (el.textContent = FR() ? el.dataset.fr : tr(el.dataset.en)));

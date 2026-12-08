@@ -103,6 +103,8 @@ const RECIPES = {
   },
 };
 const ORDER = ['agy', 'codex', 'vibe', 'claude', 'llm'];   // the order in which installed reviewers are offered
+const MAX_AT_ONCE = 4;   // reviewers asked the same question at once (--with codex,agy)
+const splitNames = (v) => [...new Set(String(v || '').split(/[,\s]+/).map((x) => x.trim()).filter(Boolean))];
 
 const ARGV_MAX = 100000;   // a brief on a command line: Linux takes 128 KB in one argument
 const lastLines = (s, n) => String(s || '').trim().split('\n').filter((l) => l.trim()).slice(-n).join('\n').slice(0, 800);
@@ -197,6 +199,8 @@ const ownFile = (id) => (SAFE.test(String(id)) ? file(path.join('sessions', id +
 const ownHistory = (id) => { const f = ownFile(id); let out = ''; try { for (const l of fs.readFileSync(f, 'utf8').split('\n')) { let j; try { j = JSON.parse(l); } catch { continue; } const c = j && j.message && j.message.content; const text = typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => x.text || '').join('') : ''; if (text) out += (j.type === 'user' ? '\n\n## Asked before\n' : '\n\n## Your answer then\n') + clipTo(text, 8000); } } catch {} return out; };
 
 // ---- running a reviewer
+const KIDS = new Set();   // how to stop each reviewer running now: several when one ask goes to several reviewers at once
+const QUIT = ['SIGINT', 'SIGTERM', 'SIGHUP'].map((g) => [g, () => { const all = [...KIDS]; for (const stop of all) stop('SIGTERM'); setTimeout(() => { for (const stop of all) stop('SIGKILL'); }, 1500).unref(); process.exit(g === 'SIGINT' ? 130 : 143); }]);
 function run(r, o) {
   return new Promise((resolve) => {
     if (!r.stdin && Buffer.byteLength(o.prompt) > ARGV_MAX) o.prompt = Buffer.from(o.prompt).subarray(0, ARGV_MAX - 200).toString('utf8').replace(/\uFFFD$/, '') + '\n… (cut: too long for a command line)';   // in bytes: that is what the limit counts   // given on the command line (agy, codex): a system's limit on one argument
@@ -206,10 +210,9 @@ function run(r, o) {
     let child; try { child = spawn(r.path, args, { cwd: o.cwd, env: childEnv(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, shell: viaShell, detached: process.platform !== 'win32' }); } catch (e) { return resolve({ out: '', err: e.message, code: -1, ms: 0 }); }   // detached: a group of its own, so that the time limit stops what it started too
     let out = '', err = '', done = false; const t0 = Date.now();
     const stop = (sig) => { try { if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, sig); else child.kill(sig); } catch { try { child.kill(sig); } catch {} } };
-    const off = () => { for (const [g, h] of quit) process.removeListener(g, h); };
+    const off = () => { KIDS.delete(stop); if (!KIDS.size) for (const [g, h] of QUIT) process.removeListener(g, h); };
     const kill = setTimeout(() => { if (done) return; err += `\n(stopped after ${o.seconds} s)`; stop('SIGTERM'); setTimeout(() => { stop('SIGKILL'); if (!done) { done = true; off(); try { child.stdout.destroy(); child.stderr.destroy(); } catch {} resolve({ out, err, code: -1, ms: Date.now() - t0 }); } }, 3000); }, o.seconds * 1000);   // a process that keeps the pipes open is not waited for
-    const quit = ['SIGINT', 'SIGTERM', 'SIGHUP'].map((g) => [g, () => { stop('SIGTERM'); setTimeout(() => stop('SIGKILL'), 1500).unref(); off(); process.exit(g === 'SIGINT' ? 130 : 143); }]);   // Ctrl-C on ask stops the reviewer too (it runs in a group of its own)
-    for (const [g, h] of quit) process.on(g, h);
+    if (!KIDS.size) for (const [g, h] of QUIT) process.on(g, h); KIDS.add(stop);   // Ctrl-C on ask stops every reviewer it runs (each in a group of its own)
     child.stdout.on('data', (d) => { out += d; if (out.length > 16 * 1024 * 1024) out = out.slice(-8 * 1024 * 1024); if (o.onOut) o.onOut(out); });
     child.stderr.on('data', (d) => { err += d; if (err.length > 1024 * 1024) err = err.slice(-512 * 1024); });
     child.on('error', (e) => { if (done) return; done = true; clearTimeout(kill); off(); resolve({ out, err: err + '\n' + e.message, code: -1, ms: Date.now() - t0 }); });
@@ -224,12 +227,13 @@ const HELP = `agent-standup ask: a second opinion from another model, for the ag
 Usage
   agent-standup ask [QUESTION] [options]     the question as words, or on stdin
   agent-standup ask --list                   the reviewers this computer has, and which one is the default
-  agent-standup ask --default NAME           choose the reviewer used when none is named
+  agent-standup ask --default NAME[,NAME]    choose the reviewer (or reviewers, asked together) used when none is named
 
 Options
-  --with NAME          the reviewer: ${ORDER.join(', ')}, or one of your own (see below)
+  --with NAME[,NAME]   the reviewer: ${ORDER.join(', ')}, or one of your own (see below). Several (up to ${MAX_AT_ONCE}),
+                       comma-separated, get the same question at once, each on its own: their answers come together
   --model M            the reviewer's model (default: the tool's own; for claude, sonnet)
-  --continue           go on with the last conversation with this reviewer in this folder
+  --continue           go on with the last conversation with this reviewer (each of them) in this folder
   --conversation ID    go on with that conversation
   --diff [RANGE]       add the working tree's git diff (against HEAD), or that of RANGE (e.g. main...HEAD)
   --file PATH          add a file (repeatable)
@@ -287,20 +291,27 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
     return 0;
   }
   if (o.setDefault) {
-    if (!all[o.setDefault]) { io.err(`No reviewer named "${o.setDefault}". Known: ${Object.keys(all).join(', ')}\n`); return 2; }
-    writeJson(file('config.json'), { ...c, default: o.setDefault }); io.out(`Default reviewer: ${o.setDefault} (${all[o.setDefault].label})${all[o.setDefault].path ? '' : ' — not installed yet'}\n`); return 0;
+    const want = splitNames(o.setDefault), bad = want.filter((n) => !all[n]);
+    if (!want.length || bad.length) { io.err(`No reviewer named "${bad[0] || o.setDefault}". Known: ${Object.keys(all).join(', ')}\n`); return 2; }
+    if (want.length > MAX_AT_ONCE) { io.err(`At most ${MAX_AT_ONCE} reviewers at once.\n`); return 2; }
+    setDefault(want); io.out(`Default reviewer${want.length > 1 ? 's (asked together)' : ''}: ${want.map((n) => `${n} (${all[n].label})${all[n].path ? '' : ' — not installed yet'}`).join(', ')}\n`); return 0;
   }
 
-  // which reviewer
-  let name = o.with || c.default || '';
-  if (!name) {
-    if (there.length === 1) name = there[0].name;
-    else { io.err(there.length ? `Which reviewer? Installed here: ${there.map((r) => `${r.name} (${r.label})`).join(', ')}.\nAsk the person once, then run: agent-standup ask --default NAME (or pass --with NAME).\n` : `No reviewer is installed. Agent Standup can ask: ${ORDER.map((n) => RECIPES[n].label + ' (' + RECIPES[n].bin + ')').join(', ')}, or a command of your own (agent-standup ask --help).\n`); return 3; }
+  // which reviewers: one, or several asked the same question at once (--with codex,agy, or a default of several)
+  let names = splitNames(o.with || c.default || '');
+  if (!names.length) {
+    if (there.length === 1) names = [there[0].name];
+    else { io.err(there.length ? `Which reviewer? Installed here: ${there.map((r) => `${r.name} (${r.label})`).join(', ')}.\nAsk the person once, then run: agent-standup ask --default NAME (or pass --with NAME; several, comma-separated, are asked at once).\n` : `No reviewer is installed. Agent Standup can ask: ${ORDER.map((n) => RECIPES[n].label + ' (' + RECIPES[n].bin + ')').join(', ')}, or a command of your own (agent-standup ask --help).\n`); return 3; }
   }
-  const r = all[name];
-  if (!r) { io.err(`No reviewer named "${name}". Known: ${Object.keys(all).join(', ')}\n`); return 2; }
-  if (!r.path) { io.err(`${r.label} is not installed on this computer (no "${r.bin}" command found).\n`); return 3; }
-  if (r.own && !r.own.readOnly) { io.err(`"${name}" is a command of your own that is not marked read-only. Make sure it cannot change your files, then set "readOnly": true for it in ${file('config.json')}.\n`); return 3; }
+  if (names.length > MAX_AT_ONCE) { io.err(`At most ${MAX_AT_ONCE} reviewers at once.\n`); return 2; }
+  for (const name of names) {
+    const r = all[name];
+    if (!r) { io.err(`No reviewer named "${name}". Known: ${Object.keys(all).join(', ')}\n`); return 2; }
+    if (!r.path) { io.err(`${r.label} is not installed on this computer (no "${r.bin}" command found).\n`); return 3; }
+    if (r.own && !r.own.readOnly) { io.err(`"${name}" is a command of your own that is not marked read-only. Make sure it cannot change your files, then set "readOnly": true for it in ${file('config.json')}.\n`); return 3; }
+  }
+  if (o.model && names.length > 1) { io.err(`--model goes with one reviewer. For several, set each one's model in ${file('config.json')} ("models": { "claude": "opus" }).\n`); return 2; }
+  if (o.conversation && names.length > 1) { io.err('--conversation goes on with one reviewer\'s conversation: name that reviewer alone with --with.\n'); return 2; }
 
   // the question and what goes with it
   const stdin = await readStdin(), cwd = process.cwd();
@@ -312,23 +323,42 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
   const diff = o.diff ? gitDiff(cwd, o.diff) : '';
   if (o.diff && !diff.trim()) io.err('(no diff to add: git diff is empty here)\n');
 
-  // limits: asks per session that asked
+  // limits: asks per session that asked (each reviewer asked counts as one ask)
   const lead = SAFE.test(String(process.env.CLAUDE_CODE_SESSION_ID || '')) ? process.env.CLAUDE_CODE_SESSION_ID : '';
   const max = Number.isFinite(+c.maxPerSession) && +c.maxPerSession > 0 ? +c.maxPerSession : 10;
-  if (lead && !o.force) { const n = (links().byLead.get(lead) || []).reduce((s, l) => s + (l.asks || 1), 0); if (n >= max) { io.err(`This session already asked ${n} times (the limit is ${max}, "maxPerSession" in ${file('config.json')}). Ask the person before asking again; --force goes past it.\n`); return 4; } }
+  if (lead && !o.force) { const n = (links().byLead.get(lead) || []).reduce((s, l) => s + (l.asks || 1), 0); if (n + names.length > max) { io.err(`This session already asked ${n} times${names.length > 1 ? ` and this ask would add ${names.length}` : ''} (the limit is ${max}, "maxPerSession" in ${file('config.json')}). Ask the person before asking again; --force goes past it.\n`); return 4; } }
 
-  // which conversation
-  const state = readJson(file('state.json'), {}), skey = dirKey(cwd) + '|' + name;
-  let resume = o.conversation || (o.cont && state[skey] && state[skey].id) || '';
-  if (o.cont && !resume) io.err('(no earlier conversation with this reviewer in this folder: starting one)\n');
-  if (resume && !SAFE.test(resume)) { io.err('That conversation id is not one.\n'); return 2; }
-  if (o.conversation && !knownConversation(r, o.conversation, state)) { io.err(`"${o.conversation}" is not a conversation agent-standup ask had with ${r.label} (ask --continue goes on with the last one in this folder).\n`); return 2; }   // so that ask never takes over a session of the person's own
-  const kind = r.kind;
-  let prompt = brief({ lead: process.env.CLAUDECODE ? 'Claude Code' : '', cwd, kind, question, context, diff, files });
-  if (resume && r.own) prompt += ownHistory(resume);
-  prompt = prompt.replace(/\u0000/g, '');   // a binary file sent along: a command line cannot carry it   // a command of the person's keeps no conversation: what was said is sent again
+  if (o.conversation) { const r = all[names[0]], state = readJson(file('state.json'), {}); if (!SAFE.test(o.conversation)) { io.err('That conversation id is not one.\n'); return 2; } if (!knownConversation(r, o.conversation, state)) { io.err(`"${o.conversation}" is not a conversation agent-standup ask had with ${r.label} (ask --continue goes on with the last one in this folder).\n`); return 2; } }   // so that ask never takes over a session of the person's own
   const seconds = Number.isFinite(o.timeout) && o.timeout > 0 ? Math.min(o.timeout, 3600) : (+c.timeoutSeconds > 0 ? +c.timeoutSeconds : 600);
   const budget = Number.isFinite(o.budget) && o.budget > 0 ? o.budget : (+c.budgetUsd > 0 ? +c.budgetUsd : 0.5);
+  const job = { o, c, cwd, lead, question, context, diff, files, seconds, budget, io };
+  const results = await Promise.all(names.map((n) => askOne(all[n], job)));
+
+  if (results.length === 1) {   // one reviewer: what ask always printed
+    const x = results[0];
+    if (!x.ok) { io.err(`${x.label} could not answer: ${x.error}\n`); if (o.json) io.out(JSON.stringify({ reviewer: x.reviewer, label: x.label, ok: false, error: x.error, conversation: x.conversation }, null, 2) + '\n'); return 1; }
+    if (o.json) { const { ok, error, ...rest } = x; io.out(JSON.stringify(rest, null, 2) + '\n'); return 0; }
+    io.out(heading(x) + `\n\n${x.answer}\n`); return 0;
+  }
+  const good = results.filter((x) => x.ok);
+  for (const x of results) if (!x.ok) io.err(`${x.label} could not answer: ${x.error}\n`);
+  if (o.json) { io.out(JSON.stringify({ ok: good.length > 0, reviewers: results.map((x) => (x.ok ? (({ ok, error, ...rest }) => rest)(x) : { reviewer: x.reviewer, label: x.label, ok: false, error: x.error, conversation: x.conversation })) }, null, 2) + '\n'); return good.length ? 0 : 1; }
+  if (!good.length) return 1;
+  io.out(`${good.length} second opinions on the same question, asked separately (none saw the others' answers). Where they disagree is what to weigh.\n\n` + good.map((x) => heading(x) + `\n\n${x.answer}\n`).join('\n'));
+  return 0;
+}
+const heading = (x) => `── Second opinion from ${x.label}${x.model ? ' (' + x.model + ')' : ''} · ${x.seconds} s · read-only${x.conversation ? ` · conversation ${x.conversation} (follow up with --with ${x.reviewer} --continue)` : ''}`;
+
+// One reviewer asked: { reviewer, label, ok, answer, error, model, conversation, continueWith, readOnly, seconds }. Several run side by side, each in its own conversation.
+async function askOne(r, { o, c, cwd, lead, question, context, diff, files, seconds, budget, io }) {
+  const name = r.name;
+  const state0 = readJson(file('state.json'), {}), skey = dirKey(cwd) + '|' + name;
+  const resume = o.conversation || (o.cont && state0[skey] && state0[skey].id) || '';
+  if (o.cont && !resume) io.err(`(no earlier conversation with ${r.label} in this folder: starting one)\n`);
+  const kind = r.kind;
+  let prompt = brief({ lead: process.env.CLAUDECODE ? 'Claude Code' : '', cwd, kind, question, context, diff, files });
+  if (resume && r.own) prompt += ownHistory(resume);   // a command of the person's keeps no conversation: what was said is sent again
+  prompt = prompt.replace(/\u0000/g, '');   // a binary file sent along: a command line cannot carry it
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-standup-ask-')), promptFile = path.join(tmp, 'brief.md'), lastFile = path.join(tmp, 'last.txt');
   fs.writeFileSync(promptFile, prompt);
   const model = o.model || (c.models && typeof c.models[name] === 'string' ? c.models[name] : '') || (resume ? '' : r.model || '');
@@ -347,14 +377,16 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
   let id = p.id || noted || '';
   if (p.answer && (r.tool === 'own')) { id = r.name === 'llm' && p.id ? 'llm-' + p.id.replace(/[^\w.\-]/g, '_') : (resume && r.own ? resume : (id || r.name + '-' + crypto.randomUUID().slice(0, 8))); writeOwn(id, cwd, prompt, p.answer, p.model || model || r.label); }
   if (id && SAFE.test(id) && (p.answer || noted === id)) { early(id); note({ ...base, id, done: Date.now(), ok: !!p.answer, model: p.model || model || '', ...(r.name === 'llm' && (p.model || model) ? { label: prettyModel(p.model || model) } : {}) }); }   // through llm, the reviewer is the model it reached: the call names it so
-  if (p.answer && id) { state[skey] = { id: r.name === 'llm' && p.id ? p.id : id, at: Date.now() }; try { writeJson(file('state.json'), state); } catch {} }
-  if (!p.answer) { io.err(`${r.label} could not answer: ${p.error || 'no answer'}\n`); if (o.json) io.out(JSON.stringify({ reviewer: name, label: r.label, ok: false, error: p.error || 'no answer', conversation: id || null }, null, 2) + '\n'); return 1; }
-  const secs = Math.round(res.ms / 1000);
-  if (o.json) { io.out(JSON.stringify({ reviewer: name, label: r.label, model: p.model || model || null, conversation: id || null, continueWith: id ? `agent-standup ask --with ${name} --continue "..."` : null, readOnly: r.readOnly, seconds: secs, answer: p.answer }, null, 2) + '\n'); return 0; }
-  io.out(`── Second opinion from ${r.label}${p.model || model ? ' (' + (p.model || model) + ')' : ''} · ${secs} s · read-only${id ? ` · conversation ${id} (follow up with --continue)` : ''}\n\n${p.answer}\n`);
-  return 0;
+  if (p.answer && id) { const state = readJson(file('state.json'), {}); state[skey] = { id: r.name === 'llm' && p.id ? p.id : id, at: Date.now() }; try { writeJson(file('state.json'), state); } catch {} }   // read again: another reviewer of the same ask may have written it meanwhile
+  if (!p.answer) return { reviewer: name, label: r.label, ok: false, error: p.error || 'no answer', conversation: id || null };
+  return { reviewer: name, label: r.label, ok: true, model: p.model || model || null, conversation: id || null, continueWith: id ? `agent-standup ask --with ${name} --continue "..."` : null, readOnly: r.readOnly, seconds: Math.round(res.ms / 1000), answer: p.answer };
 }
 const prettyModel = (m) => String(m).split('/').pop().replace(/[-_:]+/g, ' ').replace(/\b([a-z])/g, (c) => c.toUpperCase()).replace(/\bGpt\b/g, 'GPT').slice(0, 30);   // gemini-3-pro → Gemini 3 Pro, gpt-5 → GPT 5
 const realCwd = (d) => { try { return fs.realpathSync(d); } catch { return d; } };
 
-module.exports = { main, links, isReviewer, ownFile, reviewers, brief, DIR, RECIPES, _parseArgs: parseArgs, _childEnv: childEnv };
+// The default reviewers (config.json "default": one name, or several separated by commas): written by --default and by the call's "Second opinion" card
+function setDefault(names) { const c = config(); writeJson(file('config.json'), { ...c, default: names.join(',') }); }
+// What the call's card shows: every reviewer known, whether it is installed, and the default ones (server.js, /api/reviewers)
+function overview() { const c = config(), all = reviewers(c), def = splitNames(c.default).filter((n) => all[n]); return { default: def, max: MAX_AT_ONCE, reviewers: Object.values(all).map((r) => ({ name: r.name, label: r.label, installed: !!r.path, own: !!r.own, readOnly: !!r.readOnly })) }; }
+
+module.exports = { main, links, setDefault, overview, MAX_AT_ONCE, isReviewer, ownFile, reviewers, brief, DIR, RECIPES, _parseArgs: parseArgs, _childEnv: childEnv };

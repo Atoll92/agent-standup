@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated: 15 November 2026.
+Last updated: 8 December 2026.
 
 This page covers Agent Standup in all its forms (the VS Code extension, the `agent-standup` command, the desktop app, the Claude Code plugin) and its website. Agent Standup is published by Double Geste, an individual developer. It is an unofficial community project, not affiliated with Anthropic, OpenAI or Mistral AI.
 
@@ -15,6 +15,7 @@ Agent Standup runs on your own computer. It reads files that are already there, 
 - **The output of a command a session runs in the background**, while it runs: Claude Code writes it to a file in its own temporary folder (`claude-<your user number>` in `/tmp` or in the system's temporary folder, `…/tasks/`), and the call's shared screen shows its last lines as they come. Only the commands of the session the call follows, while they run: read every second while one is on screen, and once to see whether it still writes when nobody is sharing. Nothing is kept or sent.
 - **Your own character images**, if you put some in its characters folder.
 - **The list of running programs** (`ps`, on macOS and Linux), only when you click on a session that needs you, to find the editor, terminal or Claude app it runs in. That app is then brought to the front, or a local link such as `vscode://…` is opened, as a click on it would; nothing is sent.
+- **Which version of its Claude Code plugin you installed**, from Claude Code's list of installed plugins (`~/.claude/plugins/installed_plugins.json`, only the Agent Standup entry is used), and **which reviewer commands are installed** (`agy`, `codex`, `vibe`, `claude`, `llm`: whether each is on your computer), for the lead's "Second opinion" card and to tell you once when the plugin is too old for it.
 
 ## What it keeps on your computer
 

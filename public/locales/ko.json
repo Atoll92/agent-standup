@@ -502,5 +502,17 @@
  "is sharing the answer": "님이 답변 공유 중",
  "Agent Standup was updated to {0}.": "Agent Standup이 {0}(으)로 업데이트되었습니다.",
  "Full changelog": "전체 변경 내역",
- "The release notes are in English.": "릴리스 노트는 영어로 되어 있습니다."
+ "The release notes are in English.": "릴리스 노트는 영어로 되어 있습니다.",
+ "and": "와",
+ "another model": "다른 모델",
+ "Ask another model what it thinks of a plan or a diff. It reads without changing anything and joins the call as a sub-agent.": "계획이나 diff에 대해 다른 모델의 의견을 물어보세요. 아무것도 바꾸지 않고 읽기만 하며, 서브 에이전트로 통화에 참여합니다.",
+ "Get a second opinion from {0} on your plan.": "{0}에게 내 계획에 대한 세컨드 오피니언을 받아 줘.",
+ "No reviewer is installed. Agent Standup can ask Antigravity, Codex, Mistral Vibe, Claude and llm.": "설치된 리뷰어가 없습니다. Agent Standup은 Antigravity, Codex, Mistral Vibe, Claude, llm에 물어볼 수 있습니다.",
+ "not installed": "설치 안 됨",
+ "Second opinion": "세컨드 오피니언",
+ "Then tell {0}, for example:": "그다음 {0}에게 이렇게 말하세요:",
+ "This needs the Agent Standup plugin in Claude Code. In a terminal:": "Claude Code에 Agent Standup 플러그인이 필요합니다. 터미널에서:",
+ "Who to ask (several: at once):": "누구에게 물을지 (여러 개: 동시에):",
+ "Your Agent Standup plugin ({0}) does not have second opinions yet. Update it in a terminal, then restart Claude Code:": "Agent Standup 플러그인({0})에는 아직 세컨드 오피니언이 없습니다. 터미널에서 업데이트한 뒤 Claude Code를 다시 시작하세요:",
+ "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Claude Code용 Agent Standup 플러그인은 {0}, 앱은 {1}입니다. 업데이트하면 다른 모델의 세컨드 오피니언 같은 새 스킬을 쓸 수 있습니다. 터미널에서 실행한 뒤 Claude Code를 다시 시작하세요:"
 }

@@ -502,5 +502,17 @@
  "is sharing the answer": "está compartilhando a resposta",
  "Agent Standup was updated to {0}.": "O Agent Standup foi atualizado para a {0}.",
  "Full changelog": "Histórico completo",
- "The release notes are in English.": "As notas da versão estão em inglês."
+ "The release notes are in English.": "As notas da versão estão em inglês.",
+ "and": "e",
+ "another model": "outro modelo",
+ "Ask another model what it thinks of a plan or a diff. It reads without changing anything and joins the call as a sub-agent.": "Pergunte a outro modelo o que ele acha de um plano ou de um diff. Ele lê sem mudar nada e entra na chamada como subagente.",
+ "Get a second opinion from {0} on your plan.": "Peça uma segunda opinião a {0} sobre o seu plano.",
+ "No reviewer is installed. Agent Standup can ask Antigravity, Codex, Mistral Vibe, Claude and llm.": "Nenhum revisor instalado. O Agent Standup pode perguntar ao Antigravity, Codex, Mistral Vibe, Claude e llm.",
+ "not installed": "não instalado",
+ "Second opinion": "Segunda opinião",
+ "Then tell {0}, for example:": "Depois diga a {0}, por exemplo:",
+ "This needs the Agent Standup plugin in Claude Code. In a terminal:": "É preciso o plugin do Agent Standup no Claude Code. Em um terminal:",
+ "Who to ask (several: at once):": "A quem perguntar (vários: ao mesmo tempo):",
+ "Your Agent Standup plugin ({0}) does not have second opinions yet. Update it in a terminal, then restart Claude Code:": "Seu plugin do Agent Standup ({0}) ainda não tem a segunda opinião. Atualize-o em um terminal e reinicie o Claude Code:",
+ "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Seu plugin do Agent Standup para o Claude Code está na {0} e o app na {1}: atualize-o para ter as novas skills, como uma segunda opinião de outro modelo. Rode isto em um terminal e reinicie o Claude Code:"
 }

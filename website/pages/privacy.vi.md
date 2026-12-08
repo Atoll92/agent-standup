@@ -3,7 +3,7 @@ description: Agent Standup đọc những gì, lưu gì trên máy tính của b
 
 Trang này là một bản dịch. Nếu có điểm nào khác với bản tiếng Anh, bản tiếng Anh được áp dụng: https://agent-standup.com/privacy/
 
-Cập nhật lần cuối: ngày 15 tháng 11 năm 2026.
+Cập nhật lần cuối: ngày 8 tháng 12 năm 2026.
 
 Trang này áp dụng cho Agent Standup ở mọi hình thức (tiện ích mở rộng VS Code, lệnh `agent-standup`, ứng dụng máy tính, plugin Claude Code) và cho trang web của nó. Agent Standup được phát hành bởi Double Geste, một nhà phát triển cá nhân. Đây là một dự án cộng đồng không chính thức, không liên kết với Anthropic, OpenAI hay Mistral AI.
 
@@ -18,6 +18,7 @@ Agent Standup chạy trên chính máy tính của bạn. Nó đọc các tệp 
 - **Đầu ra của một lệnh mà một phiên chạy nền**, trong lúc lệnh đó chạy: Claude Code ghi nó vào một tệp trong thư mục tạm của riêng nó (`claude-<your user number>` trong `/tmp` hoặc trong thư mục tạm của hệ thống, `…/tasks/`), và màn hình chia sẻ của cuộc gọi hiển thị những dòng cuối cùng của nó khi chúng xuất hiện. Chỉ các lệnh của phiên mà cuộc gọi đang theo dõi, trong lúc chúng chạy: được đọc mỗi giây khi một lệnh đang hiện trên màn hình, và một lần để xem nó có còn ghi hay không khi không ai đang chia sẻ. Không có gì được lưu lại hay gửi đi.
 - **Hình ảnh nhân vật của riêng bạn**, nếu bạn đặt chúng vào thư mục nhân vật của ứng dụng.
 - **Danh sách các chương trình đang chạy** (`ps`, trên macOS và Linux), chỉ khi bạn bấm vào một phiên đang cần bạn, để tìm trình soạn thảo, terminal hoặc ứng dụng Claude mà phiên đó chạy trong. Ứng dụng đó sau đó được đưa lên phía trước, hoặc một liên kết cục bộ như `vscode://…` được mở, như khi bạn bấm vào nó; không có gì được gửi đi.
+- **Phiên bản plugin Claude Code mà bạn đã cài**, từ danh sách plugin đã cài của Claude Code (`~/.claude/plugins/installed_plugins.json`, chỉ dùng mục của Agent Standup), và **những lệnh người đánh giá nào đã được cài** (`agy`, `codex`, `vibe`, `claude`, `llm`: mỗi lệnh có trên máy bạn hay không), cho thẻ "Ý kiến thứ hai" của trưởng nhóm và để báo bạn một lần khi plugin quá cũ cho nó.
 
 ## Ứng dụng lưu gì trên máy tính của bạn
 

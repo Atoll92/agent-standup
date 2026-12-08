@@ -3,7 +3,7 @@ description: Qué lee Agent Standup, qué guarda en tu ordenador y qué puede sa
 
 Esta página es una traducción. Si difiere de la versión en inglés, se aplica la versión en inglés: https://agent-standup.com/privacy/
 
-Última actualización: 15 de noviembre de 2026.
+Última actualización: 8 de diciembre de 2026.
 
 Esta página cubre Agent Standup en todas sus formas (la extensión de VS Code, el comando `agent-standup`, la aplicación de escritorio, el plugin de Claude Code) y su sitio web. Agent Standup lo publica Double Geste, un desarrollador individual. Es un proyecto comunitario no oficial, sin vinculación con Anthropic, OpenAI ni Mistral AI.
 
@@ -18,6 +18,7 @@ Agent Standup se ejecuta en tu propio ordenador. Lee archivos que ya están ahí
 - **La salida de un comando que una sesión ejecuta en segundo plano**, mientras se ejecuta: Claude Code la escribe en un archivo de su propia carpeta temporal (`claude-<your user number>` en `/tmp` o en la carpeta temporal del sistema, `…/tasks/`), y la pantalla compartida de la llamada muestra sus últimas líneas a medida que llegan. Solo los comandos de la sesión que sigue la llamada, mientras se ejecutan: se lee cada segundo mientras uno está en pantalla, y una vez para ver si sigue escribiendo cuando nadie comparte pantalla. No se guarda ni se envía nada.
 - **Tus propias imágenes de personajes**, si pones algunas en su carpeta de personajes.
 - **La lista de programas en ejecución** (`ps`, en macOS y Linux), solo cuando haces clic en una sesión que te necesita, para encontrar el editor, la terminal o la aplicación de Claude en la que se ejecuta. Esa aplicación pasa entonces al primer plano, o se abre un enlace local como `vscode://…`, igual que si hicieras clic en él; no se envía nada.
+- **Qué versión de su plugin de Claude Code tienes instalada**, de la lista de plugins instalados de Claude Code (`~/.claude/plugins/installed_plugins.json`, solo se usa la entrada de Agent Standup), y **qué comandos de revisores están instalados** (`agy`, `codex`, `vibe`, `claude`, `llm`: si cada uno está en tu ordenador), para la tarjeta «Segunda opinión» del líder y para avisarte una vez cuando el plugin es demasiado antiguo para ella.
 
 ## Qué guarda en tu ordenador
 

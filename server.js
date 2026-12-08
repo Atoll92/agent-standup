@@ -985,6 +985,20 @@ function updateInfo() {   // what /api/update and the command line tell: { on, c
   }).finally(() => { updateAsking = null; });
   return updateAsking.then(tell);
 }
+// The second opinion (ask.js) is used from Claude Code, through the plugin's second-opinion skill: the call's card says which reviewers this computer has, and whether the
+// plugin installed in Claude Code has the skill (it came in SKILL_SINCE). Read from Claude Code's own list of installed plugins; nothing is sent, nothing is changed there.
+const SKILL_SINCE = '1.54.0';
+function pluginInstalled() {   // { version } of the agent-standup plugin Claude Code has installed (the newest, when several scopes have it), or null
+  let j = null; try { j = JSON.parse(fs.readFileSync(path.join(CLAUDE_HOME, 'plugins', 'installed_plugins.json'), 'utf8')); } catch { return null; }
+  const all = j && j.plugins && typeof j.plugins === 'object' ? j.plugins : {}; let best = '';
+  for (const [k, v] of Object.entries(all)) if (/^agent-standup@/.test(k)) for (const x of Array.isArray(v) ? v : [v]) { const ver = String((x && x.version) || ''); if (VER_RE.test(ver) && (!best || newerThan(ver, best))) best = ver; }
+  return Object.keys(all).some((k) => /^agent-standup@/.test(k)) ? { version: best } : null;
+}
+function reviewersInfo() {
+  const p = guard(pluginInstalled, null), o = guard(() => ask.overview(), { default: [], max: 4, reviewers: [] });
+  const minor = (v) => verParts(v).slice(0, 2).join('.'), behind = !!(p && p.version && newerThan(minor(VERSION) + '.0', minor(p.version) + '.0'));   // a release older by a minor version or more: patches alone are not told
+  return { ...o, plugin: { installed: !!p, version: (p && p.version) || '', app: VERSION, skill: !!(p && (!p.version || !newerThan(SKILL_SINCE, p.version))), behind, update: updateHow('plugin').cmd, install: 'claude plugin marketplace add Atoll92/agent-standup && claude plugin install agent-standup@double-geste' } };
+}
 function errorReport() {   // what ⚙ › Report a problem shows: the app, the system and the last errors of the log
   let errors = []; try { errors = fs.readFileSync(ERRLOG, 'utf8').split('\n').filter(Boolean).slice(-40).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((x) => x && typeof x === 'object'); } catch {}
   return { version: VERSION, host: String(process.env.AGENT_STANDUP_HOST || '').slice(0, 80), platform: `${process.platform} ${os.release()} ${process.arch}`, node: process.version, electron: process.versions.electron || '', file: tidy(ERRLOG, 300), errors };
@@ -1576,7 +1590,7 @@ function start(port = PORT) {
   const sendFile = (fp) => { const s = fs.createReadStream(fp); s.on('error', () => res.destroy()); s.pipe(res); };   // a file that vanished between the check and the read ends this answer, not the server
   // Endpoints with side effects (they spawn programs or claim the sound), and the one that serves pictures from a session, refuse requests that a browser marks as coming from another site, e.g. an <img> on a web page.
   const sfs = req.headers['sec-fetch-site'];
-  if (sfs && sfs !== 'same-origin' && sfs !== 'none' && (req.method !== 'GET' || ['/api/translate', '/api/quips', '/api/warm', '/api/audio', '/api/tts', '/api/prefs', '/api/prefs.js', '/api/voices', '/api/kokoro', '/api/kokoro/install', '/api/media', '/api/taskout', '/api/artifact', '/api/errors', '/api/packs', '/api/update', '/api/reply'].includes(url.pathname))) { res.writeHead(403); return res.end('forbidden'); }
+  if (sfs && sfs !== 'same-origin' && sfs !== 'none' && (req.method !== 'GET' || ['/api/translate', '/api/quips', '/api/warm', '/api/audio', '/api/tts', '/api/prefs', '/api/prefs.js', '/api/voices', '/api/kokoro', '/api/kokoro/install', '/api/media', '/api/taskout', '/api/artifact', '/api/errors', '/api/packs', '/api/update', '/api/reply', '/api/reviewers'].includes(url.pathname))) { res.writeHead(403); return res.end('forbidden'); }
   const readBody = (cb, max = 262144) => {   // request bodies are small JSON: stop reading beyond 256 KB (or max) and give up after 10 s
     const chunks = []; let size = 0, over = false; req.setTimeout(10000, () => req.destroy());
     if (+req.headers['content-length'] > max) { res.writeHead(413); res.end('too large'); return req.destroy(); }
@@ -1608,6 +1622,8 @@ function start(port = PORT) {
       return loadVoices().then((v) => json(v));
     }
     if (url.pathname === '/api/kokoro/install' && req.method === 'POST') return json(kokoro.install({ st: url.searchParams.get('st') === '1', zh: url.searchParams.get('zh') === '1' }));   /* st=1: the voices of German, Danish, Japanese and Korean as well; zh=1: the Chinese ones */ if (url.pathname === '/api/usage' && req.method === 'POST') return json(usageWeek());
+    if (url.pathname === '/api/reviewers' && req.method === 'GET') return json(reviewersInfo());   /* the call's "Second opinion" card and its plugin notice: local files only */
+    if (url.pathname === '/api/reviewers' && req.method === 'POST') return readBody((body) => { try { const v = JSON.parse(body), known = new Set(ask.overview().reviewers.map((r) => r.name)), want = Array.isArray(v && v.default) ? [...new Set(v.default.map(String))] : null; if (!want || want.length > ask.MAX_AT_ONCE || want.some((n) => !known.has(n))) throw new Error('default: up to ' + ask.MAX_AT_ONCE + ' known reviewers'); ask.setDefault(want); json(reviewersInfo()); } catch (e) { json({ error: String(e.message || e) }, 400); } });
     if (url.pathname === '/api/update') return updateInfo().then(json, () => json({ on: false, current: VERSION }));   /* a newer version, at most one request to npm a day (updateInfo) */
     if (url.pathname === '/api/kokoro') return json(kokoro.status());
     if (url.pathname === '/api/tts') {
@@ -1708,7 +1724,7 @@ function start(port = PORT) {
   } catch (e) { logError(req.method + ' ' + url.pathname, e); if (res.headersSent) return res.destroy(); json({ error: String(e.message || e) }, 500); }
   }).listen(port, '127.0.0.1', function () { console.log(`Agent Standup → http://localhost:${this.address().port}`); });
 }
-module.exports = { saveLimits: (statusJson) => guard(() => limits.save(path.dirname(PREFS), statusJson), false), answerIn, missingTranscripts, noteEditor, forgetEditor, _winArg: winArg, start, currentSession, shutdown, findClaude, bundledClaude, boardRows, timeline: (proj, id) => timelineEntry(proj, id).tl, transcriptFile: (proj, id) => path.join(projDir(proj, id), id + '.jsonl'), sessionRows: listSessions, sessionsSince: (t) => listSessions0(+t || 0), codexPending: () => guard(() => !!(codex.zPending && codex.zPending()), false), charactersDir, listCharacters, packsDir, installPack, logError, updateInfo, _reveal: reveal, _scrub: { tidy, homeRe }, _artifact: { page: artifactPage, csp: artifactCsp }, readPrefs, leadKey: (proj, id) => guard(() => (leadProject(proj, id) || {}).key || '', '') };
+module.exports = { _reviewersInfo: () => reviewersInfo(), saveLimits: (statusJson) => guard(() => limits.save(path.dirname(PREFS), statusJson), false), answerIn, missingTranscripts, noteEditor, forgetEditor, _winArg: winArg, start, currentSession, shutdown, findClaude, bundledClaude, boardRows, timeline: (proj, id) => timelineEntry(proj, id).tl, transcriptFile: (proj, id) => path.join(projDir(proj, id), id + '.jsonl'), sessionRows: listSessions, sessionsSince: (t) => listSessions0(+t || 0), codexPending: () => guard(() => !!(codex.zPending && codex.zPending()), false), charactersDir, listCharacters, packsDir, installPack, logError, updateInfo, _reveal: reveal, _scrub: { tidy, homeRe }, _artifact: { page: artifactPage, csp: artifactCsp }, readPrefs, leadKey: (proj, id) => guard(() => (leadProject(proj, id) || {}).key || '', '') };
 if (require.main === module && process.env.AGENT_STANDUP_CHILD === '1' && typeof process.send === 'function') {   // started by the VS Code extension in a process of its own (see extension.js): reading a large session no longer stops the editor's extensions. Asked for by name: pm2 and others give any app a channel too
   const srv = start(+process.env.PORT || 0), tell = (m) => { try { process.send(m); } catch {} };
   srv.on('listening', () => tell({ port: srv.address().port })).on('error', (e) => { tell({ error: e.code || String(e) }); process.exit(1); });

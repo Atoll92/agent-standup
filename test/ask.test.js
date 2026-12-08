@@ -99,6 +99,8 @@ test('in the call: the reviewer is a sub-agent of the session that asked, named 
     { type: 'assistant', sessionId: LEAD, timestamp: t(1), uuid: 'l2', message: { id: 'msg_l2', role: 'assistant', model: 'claude-opus-x', content: [{ type: 'text', text: 'Asking another model.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } } },
   ].map((x) => JSON.stringify(x)).join('\n') + '\n');
   process.env.AGENT_STANDUP_PROJECTS = PROJ; process.env.AGENT_STANDUP_ASK_DIR = ASK; process.env.AGENT_STANDUP_PREFS = path.join(tmp, 'prefs.json'); process.env.AGENT_STANDUP_CC_SESSIONS = path.join(tmp, 'sessions');
+  const CH = path.join(tmp, 'claude-home'); fs.mkdirSync(path.join(CH, 'plugins'), { recursive: true }); process.env.CLAUDE_CONFIG_DIR = CH;   // the plugin Claude Code has installed: an old one
+  fs.writeFileSync(path.join(CH, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'agent-standup@double-geste': [{ scope: 'user', version: '1.42.0' }], 'other@x': [{ version: '9.0.0' }] } }));
   process.env.AGENT_STANDUP_CODEX = '0'; process.env.AGENT_STANDUP_VIBE = '0'; process.env.AGENT_STANDUP_COWORK = 'off'; process.env.AGENT_STANDUP_ANTIGRAVITY = 'off';
   const server = require('../server.js'), reviewer = links().find((l) => l.tool === 'claude' && l.lead === LEAD).id;
   const tl = server.timeline('-work', LEAD), a = tl.agents.find((x) => x.id === 'rv-claude-' + reviewer);
@@ -125,4 +127,28 @@ test('a follow-up from a second session keeps the reviewer in the first one\'s c
   r = ask(['Second?', '--with', 'claude', '--continue', '--force'], { CLAUDE_CODE_SESSION_ID: B }); assert.strictEqual(r.status, 0, r.stderr);
   delete require.cache[require.resolve('../ask.js')]; process.env.AGENT_STANDUP_ASK_DIR = ASK; const l = require('../ask.js').links();
   assert.ok((l.byLead.get(A) || []).some((x) => x.id === id)); assert.ok((l.byLead.get(B) || []).some((x) => x.id === id));
+});
+
+test('several reviewers at once: the same question to each, side by side, each joins the call; a default of several; the cap counts each one', () => {
+  const L2 = 'bbbb1111-2222-4333-8444-555566667777', more = { CLAUDE_CODE_SESSION_ID: L2 };
+  const j = ask(['Is add right?', '--with', 'codex,vibe', '--json'], more); assert.strictEqual(j.status, 0, j.stderr);
+  assert.deepStrictEqual(j.calls.map((c) => c.name).sort(), ['codex', 'vibe']);
+  const out = JSON.parse(j.stdout); assert.strictEqual(out.ok, true); assert.deepStrictEqual(out.reviewers.map((r) => [r.reviewer, !!r.answer]), [['codex', true], ['vibe', true]]);
+  const mine = links().filter((l) => l.lead === L2); assert.ok(mine.some((l) => l.tool === 'codex' && l.done) && mine.some((l) => l.tool === 'vibe' && l.done));
+  setCfg({ default: 'codex,llm' }); const t = ask(['Is add right?'], more); assert.strictEqual(t.status, 0, t.stderr);
+  assert.match(t.stdout, /2 second opinions/); assert.match(t.stdout, /Second opinion from Codex/); assert.match(t.stdout, /llm says/);
+  assert.strictEqual(ask(['x', '--with', 'codex,nope'], more).status, 2); assert.strictEqual(ask(['x', '--with', 'codex,vibe', '--model', 'm'], more).status, 2);
+  assert.strictEqual(ask(['--default', 'claude,agy']).status, 0); assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ASK, 'config.json'), 'utf8')).default, 'claude,agy');
+  setCfg({ maxPerSession: 5 }); const cap = ask(['x', '--with', 'codex,vibe'], more); assert.strictEqual(cap.status, 4); assert.match(cap.stderr, /would add 2/); assert.strictEqual(cap.calls.length, 0);
+  setCfg({});
+});
+
+test('the call\'s Second opinion card: the reviewers installed, the default ones, and whether the plugin Claude Code installed has the skill', () => {
+  const server = require('../server.js'), was = process.env.PATH; process.env.PATH = BIN + path.delimiter + was; setCfg({ default: 'codex,nope' });
+  const j = server._reviewersInfo(); assert.deepStrictEqual(j.default, ['codex']); assert.ok(j.reviewers.find((r) => r.name === 'codex').installed);
+  assert.deepStrictEqual([j.plugin.installed, j.plugin.version, j.plugin.skill, j.plugin.behind], [true, '1.42.0', false, true]); assert.match(j.plugin.update, /claude plugin update agent-standup@double-geste/);
+  const f = path.join(tmp, 'claude-home', 'plugins', 'installed_plugins.json'); fs.writeFileSync(f, JSON.stringify({ version: 2, plugins: { 'agent-standup@double-geste': [{ version: '1.42.0' }, { scope: 'project', version: require('../package.json').version }] } }));
+  const k = server._reviewersInfo(); assert.deepStrictEqual([k.plugin.skill, k.plugin.behind], [true, false]);   // the newest of its installs
+  fs.writeFileSync(f, JSON.stringify({ version: 2, plugins: {} })); assert.strictEqual(server._reviewersInfo().plugin.installed, false);
+  setCfg({}); process.env.PATH = was;
 });
