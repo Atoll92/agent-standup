@@ -1,6 +1,6 @@
 // test/stops.test.js: a session stopped by your usage limit or by a login that is gone, said as such and not as "gave up"; a lead waiting on a background workflow, which is not your turn;
 // the live Claude Code sessions whose transcript is not where the call reads (/api/missing); the title of a Cowork session in the desktop app's newer folder layout; what the command line says of all that; an option of the command line given without its value.
-const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { spawnSync } = require('child_process');
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { spawn, spawnSync } = require('child_process');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'as-stops-')), PROJECTS = path.join(tmp, 'projects'), SESSIONS = path.join(tmp, 'sessions'), CW = path.join(tmp, 'cowork');
 Object.assign(process.env, { AGENT_STANDUP_ANSWER: 'dry', AGENT_STANDUP_PREFS: path.join(tmp, 'prefs.json'), AGENT_STANDUP_KOKORO_DIR: path.join(tmp, 'kokoro'), AGENT_STANDUP_PROJECTS: PROJECTS, AGENT_STANDUP_CC_SESSIONS: SESSIONS, AGENT_STANDUP_COWORK: CW, AGENT_STANDUP_CODEX: 'off', AGENT_STANDUP_VIBE: 'off' });
 fs.mkdirSync(SESSIONS, { recursive: true });
@@ -133,6 +133,71 @@ test('statusline keeps showing a session after it moves into a subfolder: the fo
   write(path.join(P, '-work-app-sub', id(7) + '.jsonl'), [user('Test it', 60e3), call('toolu_sub', 'Bash', { command: 'npm test' }, 20e3)], 20e3);
   assert.equal(cli({ cwd: '/work/app/sub', workspace: { current_dir: '/work/app/sub', project_dir: '/work/app' } }).stdout.trim(), '✋1 ⚙1');
   assert.equal(cli({ cwd: '/work/app', workspace: { current_dir: '/work/app', project_dir: '/work/app' } }).stdout.trim(), '✋1');
+});
+
+test('statusline waits for a JSON payload split across its fallback timer and prints only that folder once', async () => {
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'as-stops-statusline-partial-')), P = path.join(T, 'projects');
+  write(path.join(P, '-work-app', id(8) + '.jsonl'), [user('Test it', 60e3), call('toolu_app', 'Bash', { command: 'npm test' }, 20e3)], 20e3);
+  write(path.join(P, '-work-other', id(9) + '.jsonl'), [user('Ship it', 120e3), fail("You've hit your limit · resets 7:20pm", 40e3, 'rate_limit')], 40e3);
+  const env = { ...process.env, HOME: T, USERPROFILE: T, AGENT_STANDUP_PREFS: path.join(T, 'prefs.json'), AGENT_STANDUP_COWORK: 'off' }; for (const k of ['AGENT_STANDUP_CC_SESSIONS', 'AGENT_STANDUP_PROJECTS', 'AGENT_STANDUP_HOST']) delete env[k];
+  const child = spawn(process.execPath, [path.join(__dirname, '..', 'bin', 'agent-standup.js'), 'statusline', '--projects', P, '--codex', 'off', '--vibe', 'off', '--antigravity', 'off'], { env, stdio: ['pipe', 'pipe', 'pipe'] });
+  let stdout = '', stderr = '', timedOut = false; child.stdout.on('data', (d) => (stdout += d)); child.stderr.on('data', (d) => (stderr += d)); child.stdin.on('error', () => {});
+  const input = JSON.stringify({ cwd: '/work/app', workspace: { project_dir: '/work/app', current_dir: '/work/app' } }); child.stdin.write(input.slice(0, 8));
+  const sent = new Promise((resolve) => setTimeout(() => { child.stdin.end(input.slice(8)); resolve(); }, 1500));
+  const guard = setTimeout(() => { timedOut = true; child.kill(); }, 8000);
+  const closed = new Promise((resolve, reject) => child.on('error', reject).on('close', (code) => { clearTimeout(guard); try { assert.equal(timedOut, false); assert.equal(code, 0); assert.equal(stderr, ''); assert.deepEqual(stdout.trim().split('\n'), ['⚙1']); resolve(); } catch (e) { reject(e); } }));
+  await Promise.all([sent, closed]);
+});
+
+test('statusline prints the empty fallback at its timer when stdin stays open without data', async () => {
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'as-stops-statusline-no-data-')), P = path.join(T, 'projects');
+  const env = { ...process.env, HOME: T, USERPROFILE: T, AGENT_STANDUP_PREFS: path.join(T, 'prefs.json'), AGENT_STANDUP_COWORK: 'off' }; for (const k of ['AGENT_STANDUP_CC_SESSIONS', 'AGENT_STANDUP_PROJECTS', 'AGENT_STANDUP_HOST']) delete env[k];
+  const started = Date.now(), child = spawn(process.execPath, [path.join(__dirname, '..', 'bin', 'agent-standup.js'), 'statusline', '--projects', P, '--codex', 'off', '--vibe', 'off', '--antigravity', 'off'], { env, stdio: ['pipe', 'pipe', 'pipe'] });
+  let stdout = '', stderr = '', timedOut = false; child.stdout.on('data', (d) => (stdout += d)); child.stderr.on('data', (d) => (stderr += d)); child.stdin.on('error', () => {});
+  const guard = setTimeout(() => { timedOut = true; child.kill(); }, 2500);
+  await new Promise((resolve, reject) => child.on('error', reject).on('close', (code) => { clearTimeout(guard); try { assert.equal(timedOut, false); assert.equal(code, 0); assert.equal(stderr, ''); assert.equal(stdout.trim(), ''); assert.ok(Date.now() - started >= 700); resolve(); } catch (e) { reject(e); } }));
+});
+
+test('statusline falls back by its deadline when a partial payload never ends', async () => {
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'as-stops-statusline-deadline-')), P = path.join(T, 'projects');
+  write(path.join(P, '-work-app', id(8) + '.jsonl'), [user('Test it', 60e3), call('toolu_app', 'Bash', { command: 'npm test' }, 20e3)], 20e3);
+  const env = { ...process.env, HOME: T, USERPROFILE: T, AGENT_STANDUP_PREFS: path.join(T, 'prefs.json'), AGENT_STANDUP_COWORK: 'off' }; for (const k of ['AGENT_STANDUP_CC_SESSIONS', 'AGENT_STANDUP_PROJECTS', 'AGENT_STANDUP_HOST']) delete env[k];
+  const started = Date.now(), child = spawn(process.execPath, [path.join(__dirname, '..', 'bin', 'agent-standup.js'), 'statusline', '--projects', P, '--codex', 'off', '--vibe', 'off', '--antigravity', 'off'], { env, stdio: ['pipe', 'pipe', 'pipe'] });
+  let stdout = '', stderr = '', timedOut = false; child.stdout.on('data', (d) => (stdout += d)); child.stderr.on('data', (d) => (stderr += d)); child.stdin.on('error', () => {}); child.stdin.write('{"work');
+  const guard = setTimeout(() => { timedOut = true; child.kill(); }, 8000);
+  await new Promise((resolve, reject) => child.on('error', reject).on('close', (code) => { clearTimeout(guard); try { assert.equal(timedOut, false); assert.equal(code, 0); assert.equal(stderr, ''); assert.equal(stdout.trim(), '⚙1'); assert.ok(Date.now() - started >= 2500); resolve(); } catch (e) { reject(e); } }));
+});
+
+test('statusline prints immediately for whitespace-only and parsed non-object stdin', async () => {
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'as-stops-statusline-empty-')), P = path.join(T, 'projects');
+  const env = { ...process.env, HOME: T, USERPROFILE: T, AGENT_STANDUP_PREFS: path.join(T, 'prefs.json'), AGENT_STANDUP_COWORK: 'off' }; for (const k of ['AGENT_STANDUP_CC_SESSIONS', 'AGENT_STANDUP_PROJECTS', 'AGENT_STANDUP_HOST']) delete env[k];
+  const run = (input) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(__dirname, '..', 'bin', 'agent-standup.js'), 'statusline', '--projects', P, '--codex', 'off', '--vibe', 'off', '--antigravity', 'off'], { env, stdio: ['pipe', 'pipe', 'pipe'] });
+    let stdout = '', stderr = '', timedOut = false; child.stdout.on('data', (d) => (stdout += d)); child.stderr.on('data', (d) => (stderr += d)); child.stdin.on('error', () => {}); child.stdin.write(input);
+    const guard = setTimeout(() => { timedOut = true; child.kill(); }, 1500);
+    child.on('error', reject).on('close', (code) => { clearTimeout(guard); try { assert.equal(timedOut, false); assert.equal(code, 0); assert.equal(stderr, ''); assert.equal(stdout.trim(), ''); resolve(); } catch (e) { reject(e); } });
+  });
+  await Promise.all([run('   \n\t'), run('null')]);
+});
+
+test('statusline prints a complete project payload while stdin stays open', async () => {
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'as-stops-statusline-complete-')), P = path.join(T, 'projects');
+  write(path.join(P, '-work-app', id(8) + '.jsonl'), [user('Test it', 60e3), call('toolu_app', 'Bash', { command: 'npm test' }, 20e3)], 20e3);
+  const env = { ...process.env, HOME: T, USERPROFILE: T, AGENT_STANDUP_PREFS: path.join(T, 'prefs.json'), AGENT_STANDUP_COWORK: 'off' }; for (const k of ['AGENT_STANDUP_CC_SESSIONS', 'AGENT_STANDUP_PROJECTS', 'AGENT_STANDUP_HOST']) delete env[k];
+  const child = spawn(process.execPath, [path.join(__dirname, '..', 'bin', 'agent-standup.js'), 'statusline', '--projects', P, '--codex', 'off', '--vibe', 'off', '--antigravity', 'off'], { env, stdio: ['pipe', 'pipe', 'pipe'] });
+  let stdout = '', stderr = '', timedOut = false; child.stdout.on('data', (d) => (stdout += d)); child.stderr.on('data', (d) => (stderr += d)); child.stdin.on('error', () => {});
+  child.stdin.write(JSON.stringify({ cwd: '/work/app', workspace: { project_dir: '/work/app', current_dir: '/work/app' } }));
+  const guard = setTimeout(() => { timedOut = true; child.kill(); }, 2500);
+  await new Promise((resolve, reject) => child.on('error', reject).on('close', (code) => { clearTimeout(guard); try { assert.equal(timedOut, false); assert.equal(code, 0); assert.equal(stderr, ''); assert.equal(stdout.trim(), '⚙1'); resolve(); } catch (e) { reject(e); } }));
+});
+
+test('statusline prints the empty fallback for an array while stdin stays open', async () => {
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'as-stops-statusline-array-')), P = path.join(T, 'projects');
+  const env = { ...process.env, HOME: T, USERPROFILE: T, AGENT_STANDUP_PREFS: path.join(T, 'prefs.json'), AGENT_STANDUP_COWORK: 'off' }; for (const k of ['AGENT_STANDUP_CC_SESSIONS', 'AGENT_STANDUP_PROJECTS', 'AGENT_STANDUP_HOST']) delete env[k];
+  const child = spawn(process.execPath, [path.join(__dirname, '..', 'bin', 'agent-standup.js'), 'statusline', '--projects', P, '--codex', 'off', '--vibe', 'off', '--antigravity', 'off'], { env, stdio: ['pipe', 'pipe', 'pipe'] });
+  let stdout = '', stderr = '', timedOut = false; child.stdout.on('data', (d) => (stdout += d)); child.stderr.on('data', (d) => (stderr += d)); child.stdin.on('error', () => {}); child.stdin.write('[]');
+  const guard = setTimeout(() => { timedOut = true; child.kill(); }, 2500);
+  await new Promise((resolve, reject) => child.on('error', reject).on('close', (code) => { clearTimeout(guard); try { assert.equal(timedOut, false); assert.equal(code, 0); assert.equal(stderr, ''); assert.equal(stdout.trim(), ''); resolve(); } catch (e) { reject(e); } }));
 });
 
 test('an option given without its value says so and stops, instead of taking the next option as its value or reading your real sessions', () => {
