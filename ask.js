@@ -183,7 +183,7 @@ function links() {   // { byLead: Map(lead id → [link]), ids: Set('tool:id') }
 }
 const isReviewer = (tool, id) => links().ids.has(tool + ':' + id);
 function knownConversation(r, id, state) {   // a conversation ask itself had with this reviewer: in its links, or the last one of a folder
-  for (const v of Object.values(state || {})) if (v && v.id === id) return true;
+  for (const [k, v] of Object.entries(state || {})) if (v && v.id === id && k.slice(k.lastIndexOf('|') + 1) === r.name) return true;
   try { const f = file('links.jsonl'); return fs.readFileSync(f, 'utf8').split('\n').some((l) => { try { const j = JSON.parse(l); return j && (j.id === id || j.id === 'llm-' + id) && j.reviewer === r.name; } catch { return false; } }); } catch { return false; }
 }
 

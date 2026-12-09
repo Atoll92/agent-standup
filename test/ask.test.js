@@ -113,6 +113,9 @@ test('in the call: the reviewer is a sub-agent of the session that asked, named 
 test('a conversation ask did not start cannot be taken over; a failed start or a process tree past its time ends the ask; an ask outside Claude Code hides nothing', () => {
   setCfg({ default: 'claude', reviewers: { tree: { label: 'Tree', command: ['sh', '-c', 'sleep 30 & sleep 30; echo late'], readOnly: true } } });
   let r = ask(['Q?', '--conversation', 'deadbeef-0000-4000-8000-000000000000', '--force']); assert.strictEqual(r.status, 2); assert.match(r.stderr, /not a conversation agent-standup ask had/); assert.strictEqual(r.calls.length, 0);
+  r = ask(['First?', '--with', 'claude', '--force']); assert.strictEqual(r.status, 0, r.stderr); const own = r.call.argv[r.call.argv.indexOf('--session-id') + 1];
+  r = ask(['Wrong reviewer?', '--with', 'codex', '--conversation', own, '--force']); assert.strictEqual(r.status, 2); assert.match(r.stderr, /not a conversation agent-standup ask had/); assert.strictEqual(r.calls.length, 0);
+  r = ask(['Same reviewer?', '--with', 'claude', '--conversation', own, '--force']); assert.strictEqual(r.status, 0, r.stderr); assert.strictEqual(r.call.argv[r.call.argv.indexOf('--resume') + 1], own);
   const t0 = Date.now(); r = ask(['Q?', '--with', 'tree', '--timeout', '1', '--force']); assert.strictEqual(r.status, 1); assert.ok(Date.now() - t0 < 12000, 'stopped with what it started');
   fs.writeFileSync(path.join(WORK, 'bin.dat'), 'a\0b'); const t1 = Date.now(); r = ask(['Q?', '--with', 'agy', '--file', 'bin.dat', '--force']); assert.ok(Date.now() - t1 < 15000); assert.strictEqual(r.status, 0, r.stderr);   // the NUL byte is left out
   const before = links().length; r = ask(['Q?', '--with', 'claude', '--force'], { CLAUDE_CODE_SESSION_ID: '', CLAUDECODE: '' }); assert.strictEqual(r.status, 0, r.stderr);
