@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.55.0
+- **Second opinions, easier to find and to use.** Click the lead in the call: its panel has a **Second opinion** card that lists the reviewers your computer has (Antigravity, Codex, Mistral Vibe, Claude, `llm`), lets you pick one or several, and gives a sentence to copy into your Claude Code session ("Get a second opinion from Codex and Antigravity on your plan."). The call starts nothing itself: your agent runs the reviewer, read-only, and it joins the call as a sub-agent.
+- **Several reviewers at once.** `agent-standup ask --with codex,agy` (up to four, or the ones you picked in the card) asks each the same question separately and in parallel: none sees the others' answers, they come back together, and each joins the call as its own sub-agent. Each one counts as an ask toward the limit per session. The `second-opinion` skill then tells you where they agree and where they do not.
+- **Told when your Claude Code plugin is too old.** Claude Code does not update plugins by itself, and an old Agent Standup plugin lacks the newer skills (the second opinion came in 1.54.0). When the plugin you installed is a version or more behind the app, the call says so once, by the menu, with the command to update it. It reads Claude Code's list of installed plugins on your computer; nothing is sent.
+- **`ask --conversation` goes on only with the reviewer that had that conversation.** By leninworld (#41).
+- **An `xargs` command after a shortened long option** (`xargs --max-a 1 rm`, `xargs --delim , rm`) gets the step of the command it runs. By leninworld (#39).
+- **The status line waits for the rest of Claude Code's input when it arrives in pieces**, instead of showing the sessions of every folder. By leninworld (#40).
+
 ## 1.54.1
 - **`status`, `report` and `credits --here`, and the status line, keep finding a Claude Code session after it moves into a subfolder** of the folder it was launched in: they count that launch folder as well as the current one. By leninworld (#36, #37).
 - **A command run through `xargs` gets its own step** after options that take a value (`-J %`, `-R`, `-S`, `-a file`, `--max-args 1`, `-0I {}`): `ls | xargs -J % rm %` shows as a delete, not a search. By leninworld (#38).
