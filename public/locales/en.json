@@ -495,7 +495,7 @@
  "you went there": "you went there",
  "You: like the cast": "You: like the cast",
  "You: the vampire": "You: the vampire",
- "Your Agent Standup plugin ({0}) does not have second opinions yet. Update it in a terminal, then restart Claude Code:": "Your Agent Standup plugin ({0}) does not have second opinions yet. Update it in a terminal, then restart Claude Code:",
+ "Your Agent Standup plugin ({0}) is older than the app ({1}), and second opinions need its latest skills. Update it in a terminal, then restart Claude Code:": "Your Agent Standup plugin ({0}) is older than the app ({1}), and second opinions need its latest skills. Update it in a terminal, then restart Claude Code:",
  "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:",
  "Your agents are done 🎉": "Your agents are done 🎉",
  "Your agents can speak with real voices.": "Your agents can speak with real voices.",

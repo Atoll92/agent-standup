@@ -513,6 +513,6 @@
  "Then tell {0}, for example:": "然后告诉 {0}，例如：",
  "This needs the Agent Standup plugin in Claude Code. In a terminal:": "需要在 Claude Code 中安装 Agent Standup 插件。在终端中：",
  "Who to ask (several: at once):": "问谁（多个：同时）：",
- "Your Agent Standup plugin ({0}) does not have second opinions yet. Update it in a terminal, then restart Claude Code:": "你的 Agent Standup 插件（{0}）还没有第二意见功能。请在终端中更新，然后重启 Claude Code：",
+ "Your Agent Standup plugin ({0}) is older than the app ({1}), and second opinions need its latest skills. Update it in a terminal, then restart Claude Code:": "你的 Agent Standup 插件（{0}）比应用（{1}）旧，而第二意见需要它的最新技能。请在终端中更新，然后重启 Claude Code：",
  "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "你的 Claude Code 版 Agent Standup 插件是 {0}，应用是 {1}：更新后可使用新技能，例如来自另一个模型的第二意见。在终端中运行以下命令，然后重启 Claude Code："
 }

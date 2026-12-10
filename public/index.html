@@ -2590,7 +2590,7 @@ const revSentence = (j) => { const lab = revNames(j).map((n) => j.reviewers.find
 function revHtml() {
   const j = S.revs; if (!revShows() || !j) return ''; const pl = j.plugin || {}, have = j.reviewers.filter((r) => r.installed), pick = new Set(revNames(j));
   const step = !pl.installed ? `<div>${esc(L('Il faut le plugin Agent Standup dans Claude Code. Dans un terminal :', 'This needs the Agent Standup plugin in Claude Code. In a terminal:'))}</div><code class="revcmd">${esc(pl.install || '')}</code>`
-    : !pl.skill ? `<div>${esc(L('Votre plugin Agent Standup ({0}) n’a pas encore le deuxième avis. Mettez-le à jour dans un terminal, puis redémarrez Claude Code :', 'Your Agent Standup plugin ({0}) does not have second opinions yet. Update it in a terminal, then restart Claude Code:').replace('{0}', () => pl.version || '?'))}</div><code class="revcmd">${esc(pl.update || '')}</code>` : '';
+    : !pl.skill || pl.behind ? `<div>${esc(L('Votre plugin Agent Standup ({0}) est plus ancien que l’app ({1}) : le deuxième avis demande ses dernières compétences. Mettez-le à jour dans un terminal, puis redémarrez Claude Code :', 'Your Agent Standup plugin ({0}) is older than the app ({1}), and second opinions need its latest skills. Update it in a terminal, then restart Claude Code:').replace('{0}', () => pl.version || '?').replace('{1}', () => pl.app || ''))}</div><code class="revcmd">${esc(pl.update || '')}</code>` : '';
   return `<h3>${esc(L('Deuxième avis', 'Second opinion'))}</h3><div class="dim">${esc(L('Demandez à un autre modèle ce qu’il pense d’un plan ou d’un diff. Il lit sans rien modifier et rejoint l’appel comme sous-agent.', 'Ask another model what it thinks of a plan or a diff. It reads without changing anything and joins the call as a sub-agent.'))}</div>`
     + (have.length ? `<div style="margin-top:6px">${esc(L('Qui demander (plusieurs : en même temps) :', 'Who to ask (several: at once):'))}</div><div class="revs">${j.reviewers.map((r) => `<button class="btn${pick.has(r.name) ? ' on' : ''}" data-rev="${esc(r.name)}"${r.installed ? '' : ` disabled title="${esc(L('non installé', 'not installed'))}"`}>${pick.has(r.name) ? '✓ ' : ''}${esc(r.label)}${r.installed ? '' : ' · ' + esc(L('non installé', 'not installed'))}</button>`).join('')}</div>`
       : `<div style="margin-top:6px">${esc(L('Aucun relecteur installé. Agent Standup sait demander à Antigravity, Codex, Mistral Vibe, Claude et llm.', 'No reviewer is installed. Agent Standup can ask Antigravity, Codex, Mistral Vibe, Claude and llm.'))}</div>`)
@@ -2599,8 +2599,8 @@ function revHtml() {
 function revBind() {
   const j = S.revs; if (!j) return;
   document.querySelectorAll('#dbody [data-rev]').forEach((b) => (b.onclick = () => {
-    const cur = revNames(j), n = b.dataset.rev, next = cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n].slice(-(j.max || 4));
-    j.default = next; renderDetail(); fetch('/api/reviewers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ default: next }) }).then((r) => r.json()).then((k) => { if (k && Array.isArray(k.reviewers)) { S.revs = k; if (S.detail === 'main') renderDetail(); } }).catch(() => {});
+    const cur = revNames(j), n = b.dataset.rev, one = !!(j.plugin && j.plugin.behind), next = cur.includes(n) ? cur.filter((x) => x !== n) : one ? [n] : [...cur, n].slice(-(j.max || 4));   /* an older plugin asks one reviewer: a click then picks that one */
+    j.default = next; renderDetail(); fetch('/api/reviewers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ default: next }) }).then((r) => r.json()).then((k) => { if (k && Array.isArray(k.reviewers)) S.revs = k; else { revLoad.at = 0; revLoad(); } if (S.detail === 'main') renderDetail(); }).catch(() => {});   /* refused (a config.json that does not parse is never written over): what is really saved */
   }));
   const c = $('#revCopy'); if (c) c.onclick = async () => { const ok = await copyText(revSentence(j)); if (ok) { S.revCopied = Date.now(); renderDetail(); setTimeout(() => S.detail === 'main' && renderDetail(), 2100); } else c.textContent = L('Copie impossible', 'Copy failed'); };
 }
@@ -2746,7 +2746,7 @@ function updAsk() {
   const r = $('#bMenu').getBoundingClientRect(); if (!r.width) return;
   noteAsk('update'); updTip.mode = 'ask';
   $('#updTipT').textContent = L('Être prévenu quand une nouvelle version d’Agent Standup sort ? Au plus une fois par jour, l’app demanderait à npm le numéro de la dernière version : rien sur vous ni sur vos sessions. npm voit votre adresse IP, comme pour tout téléchargement. Vous pouvez l’arrêter quand vous voulez dans ⚙ › Tous les réglages.', 'Get told when a new version of Agent Standup is out? At most once a day, the app would ask npm for the number of the latest version: nothing about you or your sessions. npm sees your IP address, as with any download. You can turn it off any time in ⚙ › All settings.');
-  $('#updCmd').style.display = 'none'; $('#updGo').style.display = ''; $('#updNotes').textContent = L('Confidentialité', 'Privacy policy'); $('#updLater').textContent = L('Non merci', 'No thanks'); $('#updGo').textContent = L('Oui, prévenez-moi', 'Yes, tell me');
+  $('#updCmd').style.display = 'none'; $('#updGo').style.display = ''; $('#updNotes').style.display = ''; $('#updNotes').textContent = L('Confidentialité', 'Privacy policy'); $('#updLater').textContent = L('Non merci', 'No thanks'); $('#updGo').textContent = L('Oui, prévenez-moi', 'Yes, tell me');
   updPlace(t, r);
 }
 const updPlace = (t, r) => { t.style.display = ''; t.style.top = Math.round(r.bottom + 10) + 'px'; t.style.right = Math.max(8, Math.round(innerWidth - r.right - 6)) + 'px'; t.style.setProperty('--ax', Math.max(8, Math.round(r.width / 2 - 2)) + 'px'); };
@@ -2757,7 +2757,7 @@ function updTip(n) {
   const step = u.how === 'download' ? L('Téléchargez la nouvelle app sur GitHub.', 'Download the new app from GitHub.') : u.how === 'plugin' ? L('Mettez le plugin à jour dans un terminal, puis redémarrez Claude Code :', 'Update the plugin in a terminal, then restart Claude Code:') : u.how === 'npx' ? L('La prochaine fois, lancez-le avec :', 'Next time, start it with:') : L('Mettez-le à jour avec :', 'Update it with:');
   $('#updTipT').textContent = L('Agent Standup {0} est sorti (vous avez la {1}).', 'Agent Standup {0} is out (you have {1}).').replace('{0}', () => u.latest).replace('{1}', () => u.current) + ' ' + step;
   $('#updCmd').textContent = u.cmd || ''; $('#updCmd').style.display = u.cmd ? '' : 'none'; $('#updGo').style.display = '';
-  $('#updNotes').textContent = L('Nouveautés', 'What’s new'); $('#updLater').textContent = L('Plus tard', 'Later'); $('#updGo').textContent = u.how === 'download' ? L('Télécharger', 'Download') : L('Copier', 'Copy');
+  $('#updNotes').style.display = ''; $('#updNotes').textContent = L('Nouveautés', 'What’s new'); $('#updLater').textContent = L('Plus tard', 'Later'); $('#updGo').textContent = u.how === 'download' ? L('Télécharger', 'Download') : L('Copier', 'Copy');
   updPlace(t, r);
 }
 // What's new, once after an update, in every form of the app (the editor included): the app's own changelog (/api/changes), nothing fetched from elsewhere. A first install says nothing (its first day
@@ -2778,7 +2778,7 @@ function newsTip(n) {
   const r = $('#bMenu').getBoundingClientRect(); if (!r.width) { if (n < 40) newsTip.t = setTimeout(() => newsTip(n + 1), 15000); return; } updTip.mode = 'news';
   const head = (/\*\*(.+?)\*\*/.exec(e[0].md) || [])[1] || '';
   $('#updTipT').textContent = L('Agent Standup est passé à la version {0}.', 'Agent Standup was updated to {0}.').replace('{0}', () => v) + (head && (prefs.lang || 'en') === 'en' ? ' ' + head.replace(/[`*]/g, '') : '');   /* the changelog's headline is in English: told only in English */
-  $('#updCmd').style.display = 'none'; $('#updNotes').textContent = L('Nouveautés', 'What’s new'); $('#updLater').textContent = 'OK'; $('#updGo').style.display = 'none';
+  $('#updCmd').style.display = 'none'; $('#updNotes').style.display = ''; $('#updNotes').textContent = L('Nouveautés', 'What’s new'); $('#updLater').textContent = 'OK'; $('#updGo').style.display = 'none';
   updPlace(t, r);
 }
 const newsEnd = () => { if (newsStart.v) prefs.seenVersion = newsStart.v; savePrefs(); $('#updTip').style.display = 'none'; };
@@ -2802,9 +2802,9 @@ $('#updGo').onclick = async () => {
 };
 // The Claude Code plugin is updated by hand (Claude Code does not update it by itself), and an old one lacks the newer skills: the second opinion came in 1.54. When the plugin Claude Code
 // has installed is a minor version or more behind this app, the call says so once per installed version, by the menu, with the command to copy. Read from Claude Code's list of installed
-// plugins (/api/reviewers): nothing is sent. Not on the first day, not in a demo or a page embedding the call (the editor's view, an iframe too, does tell it), after the other tips by the menu.
+// plugins (/api/reviewers): nothing is sent. Not on the first day or in a demo; in VS Code too (embed=1), where the plugin is as old as anywhere. After the other tips by the menu.
 function plugStart() {
-  if (Q.get('embed') === '1' || Q.get('demo') || firstDay()) return; if (plugStart.p) return plugTip(0);   /* known already: told again in the language just chosen */
+  if (Q.get('demo') || firstDay()) return; if (plugStart.p) return plugTip(0);   /* known already: told again in the language just chosen */
   if (plugStart.asked) return; plugStart.asked = true;
   setTimeout(() => fetch('/api/reviewers').then((r) => r.json()).then((j) => { const p = j && j.plugin; if (p && p.installed && p.behind && p.version && p.update && prefs.plugSeen !== p.version) { plugStart.p = p; plugTip(0); } }).catch(() => {}), 9000);
 }

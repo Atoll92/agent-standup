@@ -513,6 +513,6 @@
  "Then tell {0}, for example:": "Luego díselo a {0}, por ejemplo:",
  "This needs the Agent Standup plugin in Claude Code. In a terminal:": "Hace falta el plugin de Agent Standup en Claude Code. En un terminal:",
  "Who to ask (several: at once):": "A quién preguntar (varios: a la vez):",
- "Your Agent Standup plugin ({0}) does not have second opinions yet. Update it in a terminal, then restart Claude Code:": "Tu plugin de Agent Standup ({0}) aún no tiene la segunda opinión. Actualízalo en un terminal y reinicia Claude Code:",
+ "Your Agent Standup plugin ({0}) is older than the app ({1}), and second opinions need its latest skills. Update it in a terminal, then restart Claude Code:": "Tu plugin de Agent Standup ({0}) es más antiguo que la app ({1}), y la segunda opinión necesita sus últimas skills. Actualízalo en un terminal y reinicia Claude Code:",
  "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Tu plugin de Agent Standup para Claude Code está en {0} y la app en {1}: actualízalo para tener sus nuevas skills, como una segunda opinión de otro modelo. Ejecuta esto en un terminal y reinicia Claude Code:"
 }

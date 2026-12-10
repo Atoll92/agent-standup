@@ -286,19 +286,19 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
   if (o.help) { io.out(HELP); return 0; }
   const c = config(), all = reviewers(c), there = Object.values(all).filter((r) => r.path);
   if (o.list) {
-    if (o.json) { io.out(JSON.stringify({ default: c.default || '', config: file('config.json'), reviewers: Object.values(all).map((r) => ({ name: r.name, label: r.label, installed: !!r.path, kind: r.kind, readOnly: r.readOnly || '' })) }, null, 2) + '\n'); return 0; }
-    io.out(`Reviewers on this computer (default: ${c.default || 'none chosen yet'}):\n` + Object.values(all).map((r) => `  ${r.path ? '✓' : '·'} ${r.name.padEnd(8)} ${r.label}${r.path ? '' : ' (not installed)'} · ${r.kind === 'repo' ? 'reads the project' : 'gets a brief'}${r.readOnly ? ' · read-only: ' + r.readOnly : ' · NOT marked read-only'}`).join('\n') + `\nSettings: ${file('config.json')}\n`);
+    if (o.json) { io.out(JSON.stringify({ default: defaultNames(c).join(',') || '', config: file('config.json'), reviewers: Object.values(all).map((r) => ({ name: r.name, label: r.label, installed: !!r.path, kind: r.kind, readOnly: r.readOnly || '' })) }, null, 2) + '\n'); return 0; }
+    io.out(`Reviewers on this computer (default: ${defaultNames(c).join(', ') || 'none chosen yet'}):\n` + Object.values(all).map((r) => `  ${r.path ? '✓' : '·'} ${r.name.padEnd(8)} ${r.label}${r.path ? '' : ' (not installed)'} · ${r.kind === 'repo' ? 'reads the project' : 'gets a brief'}${r.readOnly ? ' · read-only: ' + r.readOnly : ' · NOT marked read-only'}`).join('\n') + `\nSettings: ${file('config.json')}\n`);
     return 0;
   }
   if (o.setDefault) {
     const want = splitNames(o.setDefault), bad = want.filter((n) => !all[n]);
     if (!want.length || bad.length) { io.err(`No reviewer named "${bad[0] || o.setDefault}". Known: ${Object.keys(all).join(', ')}\n`); return 2; }
     if (want.length > MAX_AT_ONCE) { io.err(`At most ${MAX_AT_ONCE} reviewers at once.\n`); return 2; }
-    setDefault(want); io.out(`Default reviewer${want.length > 1 ? 's (asked together)' : ''}: ${want.map((n) => `${n} (${all[n].label})${all[n].path ? '' : ' — not installed yet'}`).join(', ')}\n`); return 0;
+    try { setDefault(want); } catch (e) { io.err(e.message + '\n'); return 2; } io.out(`Default reviewer${want.length > 1 ? 's (asked together)' : ''}: ${want.map((n) => `${n} (${all[n].label})${all[n].path ? '' : ' — not installed yet'}`).join(', ')}\n`); return 0;
   }
 
   // which reviewers: one, or several asked the same question at once (--with codex,agy, or a default of several)
-  let names = splitNames(o.with || c.default || '');
+  let names = splitNames(o.with || defaultNames(c).join(',') || '');
   if (!names.length) {
     if (there.length === 1) names = [there[0].name];
     else { io.err(there.length ? `Which reviewer? Installed here: ${there.map((r) => `${r.name} (${r.label})`).join(', ')}.\nAsk the person once, then run: agent-standup ask --default NAME (or pass --with NAME; several, comma-separated, are asked at once).\n` : `No reviewer is installed. Agent Standup can ask: ${ORDER.map((n) => RECIPES[n].label + ' (' + RECIPES[n].bin + ')').join(', ')}, or a command of your own (agent-standup ask --help).\n`); return 3; }
@@ -331,7 +331,7 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
   if (o.conversation) { const r = all[names[0]], state = readJson(file('state.json'), {}); if (!SAFE.test(o.conversation)) { io.err('That conversation id is not one.\n'); return 2; } if (!knownConversation(r, o.conversation, state)) { io.err(`"${o.conversation}" is not a conversation agent-standup ask had with ${r.label} (ask --continue goes on with the last one in this folder).\n`); return 2; } }   // so that ask never takes over a session of the person's own
   const seconds = Number.isFinite(o.timeout) && o.timeout > 0 ? Math.min(o.timeout, 3600) : (+c.timeoutSeconds > 0 ? +c.timeoutSeconds : 600);
   const budget = Number.isFinite(o.budget) && o.budget > 0 ? o.budget : (+c.budgetUsd > 0 ? +c.budgetUsd : 0.5);
-  const job = { o, c, cwd, lead, question, context, diff, files, seconds, budget, io };
+  const job = { o, c, cwd, lead, question, context, diff, files, seconds, budget, io, several: names.length > 1 };
   const results = await Promise.all(names.map((n) => askOne(all[n], job)));
 
   if (results.length === 1) {   // one reviewer: what ask always printed
@@ -342,19 +342,19 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
   }
   const good = results.filter((x) => x.ok);
   for (const x of results) if (!x.ok) io.err(`${x.label} could not answer: ${x.error}\n`);
-  if (o.json) { io.out(JSON.stringify({ ok: good.length > 0, reviewers: results.map((x) => (x.ok ? (({ ok, error, ...rest }) => rest)(x) : { reviewer: x.reviewer, label: x.label, ok: false, error: x.error, conversation: x.conversation })) }, null, 2) + '\n'); return good.length ? 0 : 1; }
+  if (o.json) { io.out(JSON.stringify({ ok: good.length > 0, reviewers: results.map((x) => (x.ok ? (({ error, ...rest }) => rest)(x) : { reviewer: x.reviewer, label: x.label, ok: false, error: x.error, conversation: x.conversation })) }, null, 2) + '\n'); return good.length ? 0 : 1; }
   if (!good.length) return 1;
-  io.out(`${good.length} second opinions on the same question, asked separately (none saw the others' answers). Where they disagree is what to weigh.\n\n` + good.map((x) => heading(x) + `\n\n${x.answer}\n`).join('\n'));
+  io.out((good.length > 1 ? `${good.length} second opinions on the same question, asked separately (none saw the others' answers). Where they disagree is what to weigh.` : `1 of ${results.length} reviewers answered (the others could not: see above).`) + '\n\n' + good.map((x) => heading(x, true) + `\n\n${x.answer}\n`).join('\n'));
   return 0;
 }
-const heading = (x) => `── Second opinion from ${x.label}${x.model ? ' (' + x.model + ')' : ''} · ${x.seconds} s · read-only${x.conversation ? ` · conversation ${x.conversation} (follow up with --with ${x.reviewer} --continue)` : ''}`;
+const heading = (x, several) => `── Second opinion from ${x.label}${x.model ? ' (' + x.model + ')' : ''} · ${x.seconds} s · read-only${x.conversation ? ` · conversation ${x.conversation} (follow up with ${several ? `--with ${x.reviewer} ` : ''}--continue)` : ''}`;   // one reviewer: the heading 1.54 printed
 
 // One reviewer asked: { reviewer, label, ok, answer, error, model, conversation, continueWith, readOnly, seconds }. Several run side by side, each in its own conversation.
-async function askOne(r, { o, c, cwd, lead, question, context, diff, files, seconds, budget, io }) {
+async function askOne(r, { o, c, cwd, lead, question, context, diff, files, seconds, budget, io, several }) {
   const name = r.name;
   const state0 = readJson(file('state.json'), {}), skey = dirKey(cwd) + '|' + name;
   const resume = o.conversation || (o.cont && state0[skey] && state0[skey].id) || '';
-  if (o.cont && !resume) io.err(`(no earlier conversation with ${r.label} in this folder: starting one)\n`);
+  if (o.cont && !resume) io.err(several ? `(no earlier conversation with ${r.label} in this folder: starting one)\n` : '(no earlier conversation with this reviewer in this folder: starting one)\n');
   const kind = r.kind;
   let prompt = brief({ lead: process.env.CLAUDECODE ? 'Claude Code' : '', cwd, kind, question, context, diff, files });
   if (resume && r.own) prompt += ownHistory(resume);   // a command of the person's keeps no conversation: what was said is sent again
@@ -385,8 +385,15 @@ const prettyModel = (m) => String(m).split('/').pop().replace(/[-_:]+/g, ' ').re
 const realCwd = (d) => { try { return fs.realpathSync(d); } catch { return d; } };
 
 // The default reviewers (config.json "default": one name, or several separated by commas): written by --default and by the call's "Second opinion" card
-function setDefault(names) { const c = config(); writeJson(file('config.json'), { ...c, default: names.join(',') }); }
+// Several are kept in "defaults" ([names]), and "default" stays one name: an older ask (a Claude Code plugin pinned to 1.54) reads "default" as a single reviewer
+function setDefault(names) {
+  const f = file('config.json'); let c = {};
+  if (fs.existsSync(f)) { try { c = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw new Error(`${f} does not parse (${e.message}): fix it by hand first, so that your own reviewers and models in it are not lost`); } if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error(`${f} is not a JSON object: fix it by hand first`); }
+  const v = { ...c }; delete v.defaults; delete v.default; if (names.length) v.default = names[0]; if (names.length > 1) v.defaults = names.slice();
+  writeJson(f, v);
+}
+function defaultNames(c) { const d = Array.isArray(c.defaults) && c.defaults.every((x) => typeof x === 'string') ? c.defaults : null; return splitNames(d ? d.join(',') : c.default); }
 // What the call's card shows: every reviewer known, whether it is installed, and the default ones (server.js, /api/reviewers)
-function overview() { const c = config(), all = reviewers(c), def = splitNames(c.default).filter((n) => all[n]); return { default: def, max: MAX_AT_ONCE, reviewers: Object.values(all).map((r) => ({ name: r.name, label: r.label, installed: !!r.path, own: !!r.own, readOnly: !!r.readOnly })) }; }
+function overview() { const c = config(), all = reviewers(c), def = defaultNames(c).filter((n) => all[n]); return { default: def, max: MAX_AT_ONCE, reviewers: Object.values(all).map((r) => ({ name: r.name, label: r.label, installed: !!r.path, own: !!r.own, readOnly: !!r.readOnly })) }; }
 
 module.exports = { main, links, setDefault, overview, MAX_AT_ONCE, isReviewer, ownFile, reviewers, brief, DIR, RECIPES, _parseArgs: parseArgs, _childEnv: childEnv };

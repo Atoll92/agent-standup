@@ -141,7 +141,12 @@ test('several reviewers at once: the same question to each, side by side, each j
   setCfg({ default: 'codex,llm' }); const t = ask(['Is add right?'], more); assert.strictEqual(t.status, 0, t.stderr);
   assert.match(t.stdout, /2 second opinions/); assert.match(t.stdout, /Second opinion from Codex/); assert.match(t.stdout, /llm says/);
   assert.strictEqual(ask(['x', '--with', 'codex,nope'], more).status, 2); assert.strictEqual(ask(['x', '--with', 'codex,vibe', '--model', 'm'], more).status, 2);
-  assert.strictEqual(ask(['--default', 'claude,agy']).status, 0); assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ASK, 'config.json'), 'utf8')).default, 'claude,agy');
+  setCfg({ models: { claude: 'opus' } }); assert.strictEqual(ask(['--default', 'claude,agy']).status, 0);
+  const cfg = JSON.parse(fs.readFileSync(path.join(ASK, 'config.json'), 'utf8')); assert.deepStrictEqual([cfg.default, cfg.defaults, cfg.models], ['claude', ['claude', 'agy'], { claude: 'opus' }]);   // "default" stays one name: a plugin pinned to 1.54 reads it so
+  const both = ask(['Is add right?', '--json'], more); assert.deepStrictEqual(JSON.parse(both.stdout).reviewers.map((r) => [r.reviewer, r.ok]), [['claude', true], ['agy', true]]);
+  fs.writeFileSync(path.join(ASK, 'config.json'), '{ "models": { "claude": "opus" }, }'); const bad = ask(['--default', 'codex']); assert.strictEqual(bad.status, 2); assert.match(bad.stderr, /does not parse/);
+  assert.strictEqual(fs.readFileSync(path.join(ASK, 'config.json'), 'utf8'), '{ "models": { "claude": "opus" }, }', 'a hand-written file that does not parse is never written over');
+  setCfg({}); const one = ask(['Is add right?', '--with', 'codex'], more); assert.match(one.stdout, /\(follow up with --continue\)\n/, 'one reviewer: the heading 1.54 printed');
   setCfg({ maxPerSession: 5 }); const cap = ask(['x', '--with', 'codex,vibe'], more); assert.strictEqual(cap.status, 4); assert.match(cap.stderr, /would add 2/); assert.strictEqual(cap.calls.length, 0);
   setCfg({});
 });

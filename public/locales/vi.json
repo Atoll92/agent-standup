@@ -513,6 +513,6 @@
  "Then tell {0}, for example:": "Rồi nói với {0}, ví dụ:",
  "This needs the Agent Standup plugin in Claude Code. In a terminal:": "Cần plugin Agent Standup trong Claude Code. Trong terminal:",
  "Who to ask (several: at once):": "Hỏi ai (nhiều: cùng lúc):",
- "Your Agent Standup plugin ({0}) does not have second opinions yet. Update it in a terminal, then restart Claude Code:": "Plugin Agent Standup của bạn ({0}) chưa có ý kiến thứ hai. Cập nhật nó trong terminal rồi khởi động lại Claude Code:",
+ "Your Agent Standup plugin ({0}) is older than the app ({1}), and second opinions need its latest skills. Update it in a terminal, then restart Claude Code:": "Plugin Agent Standup của bạn ({0}) cũ hơn ứng dụng ({1}), mà ý kiến thứ hai cần các kỹ năng mới nhất của nó. Cập nhật nó trong terminal rồi khởi động lại Claude Code:",
  "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Plugin Agent Standup cho Claude Code của bạn là {0}, ứng dụng là {1}: cập nhật để có các kỹ năng mới, như ý kiến thứ hai từ một mô hình khác. Chạy lệnh này trong terminal rồi khởi động lại Claude Code:"
 }
