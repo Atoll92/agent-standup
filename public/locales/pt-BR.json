@@ -514,5 +514,7 @@
  "This needs the Agent Standup plugin in Claude Code. In a terminal:": "É preciso o plugin do Agent Standup no Claude Code. Em um terminal:",
  "Who to ask (several: at once):": "A quem perguntar (vários: ao mesmo tempo):",
  "Your Agent Standup plugin ({0}) is older than the app ({1}), and second opinions need its latest skills. Update it in a terminal, then restart Claude Code:": "Seu plugin do Agent Standup ({0}) é mais antigo que o app ({1}), e a segunda opinião precisa das skills mais recentes. Atualize-o em um terminal e reinicie o Claude Code:",
- "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Seu plugin do Agent Standup para o Claude Code está na {0} e o app na {1}: atualize-o para ter as novas skills, como uma segunda opinião de outro modelo. Rode isto em um terminal e reinicie o Claude Code:"
+ "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Seu plugin do Agent Standup para o Claude Code está na {0} e o app na {1}: atualize-o para ter as novas skills, como uma segunda opinião de outro modelo. Rode isto em um terminal e reinicie o Claude Code:",
+ "Who to ask:": "A quem perguntar:",
+ "Choice not saved: {0}": "Escolha não salva: {0}"
 }

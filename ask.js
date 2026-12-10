@@ -344,7 +344,7 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
   for (const x of results) if (!x.ok) io.err(`${x.label} could not answer: ${x.error}\n`);
   if (o.json) { io.out(JSON.stringify({ ok: good.length > 0, reviewers: results.map((x) => (x.ok ? (({ error, ...rest }) => rest)(x) : { reviewer: x.reviewer, label: x.label, ok: false, error: x.error, conversation: x.conversation })) }, null, 2) + '\n'); return good.length ? 0 : 1; }
   if (!good.length) return 1;
-  io.out((good.length > 1 ? `${good.length} second opinions on the same question, asked separately (none saw the others' answers). Where they disagree is what to weigh.` : `1 of ${results.length} reviewers answered (the others could not: see above).`) + '\n\n' + good.map((x) => heading(x, true) + `\n\n${x.answer}\n`).join('\n'));
+  io.out((good.length > 1 ? `${good.length} second opinions on the same question, asked separately (none saw the others' answers). Where they disagree is what to weigh.` : `1 of ${results.length} reviewers answered (see above for ${results.length > 2 ? 'the ones that' : 'the one that'} could not).`) + '\n\n' + good.map((x) => heading(x, true) + `\n\n${x.answer}\n`).join('\n'));
   return 0;
 }
 const heading = (x, several) => `── Second opinion from ${x.label}${x.model ? ' (' + x.model + ')' : ''} · ${x.seconds} s · read-only${x.conversation ? ` · conversation ${x.conversation} (follow up with ${several ? `--with ${x.reviewer} ` : ''}--continue)` : ''}`;   // one reviewer: the heading 1.54 printed
@@ -388,12 +388,12 @@ const realCwd = (d) => { try { return fs.realpathSync(d); } catch { return d; } 
 // Several are kept in "defaults" ([names]), and "default" stays one name: an older ask (a Claude Code plugin pinned to 1.54) reads "default" as a single reviewer
 function setDefault(names) {
   const f = file('config.json'); let c = {};
-  if (fs.existsSync(f)) { try { c = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw new Error(`${f} does not parse (${e.message}): fix it by hand first, so that your own reviewers and models in it are not lost`); } if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error(`${f} is not a JSON object: fix it by hand first`); }
+  if (fs.existsSync(f) && fs.readFileSync(f, 'utf8').trim()) { try { c = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw new Error(`${f} does not parse (${e.message}): fix it by hand first, so that your own reviewers and models in it are not lost`); } if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error(`${f} is not a JSON object: fix it by hand first`); }
   const v = { ...c }; delete v.defaults; delete v.default; if (names.length) v.default = names[0]; if (names.length > 1) v.defaults = names.slice();
   writeJson(f, v);
 }
-function defaultNames(c) { const d = Array.isArray(c.defaults) && c.defaults.every((x) => typeof x === 'string') ? c.defaults : null; return splitNames(d ? d.join(',') : c.default); }
+function defaultNames(c) { const d = Array.isArray(c.defaults) && c.defaults.length && c.defaults.every((x) => typeof x === 'string') && c.defaults[0] === c.default ? c.defaults : null; return splitNames(d ? d.join(',') : c.default); }   // "defaults" only while it agrees with "default": an older ask --default changes "default" alone, and then wins
 // What the call's card shows: every reviewer known, whether it is installed, and the default ones (server.js, /api/reviewers)
-function overview() { const c = config(), all = reviewers(c), def = defaultNames(c).filter((n) => all[n]); return { default: def, max: MAX_AT_ONCE, reviewers: Object.values(all).map((r) => ({ name: r.name, label: r.label, installed: !!r.path, own: !!r.own, readOnly: !!r.readOnly })) }; }
+function overview() { const c = config(), all = reviewers(c), def = defaultNames(c).filter((n) => all[n]).slice(0, MAX_AT_ONCE); return { default: def, max: MAX_AT_ONCE, reviewers: Object.values(all).map((r) => ({ name: r.name, label: r.label, installed: !!r.path, own: !!r.own, readOnly: !!r.readOnly })) }; }
 
 module.exports = { main, links, setDefault, overview, MAX_AT_ONCE, isReviewer, ownFile, reviewers, brief, DIR, RECIPES, _parseArgs: parseArgs, _childEnv: childEnv };

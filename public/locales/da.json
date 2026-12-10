@@ -513,5 +513,7 @@
  "This needs the Agent Standup plugin in Claude Code. In a terminal:": "Det kræver Agent Standup-pluginnet i Claude Code. I en terminal:",
  "Who to ask (several: at once):": "Hvem skal spørges (flere: på én gang):",
  "Your Agent Standup plugin ({0}) is older than the app ({1}), and second opinions need its latest skills. Update it in a terminal, then restart Claude Code:": "Dit Agent Standup-plugin ({0}) er ældre end appen ({1}), og second opinion kræver dets nyeste skills. Opdater det i en terminal, og genstart Claude Code:",
- "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Dit Agent Standup-plugin til Claude Code er {0}, appen er {1}: opdater det for at få de nye skills, fx en second opinion fra en anden model. Kør dette i en terminal, og genstart Claude Code:"
+ "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Dit Agent Standup-plugin til Claude Code er {0}, appen er {1}: opdater det for at få de nye skills, fx en second opinion fra en anden model. Kør dette i en terminal, og genstart Claude Code:",
+ "Who to ask:": "Hvem skal spørges:",
+ "Choice not saved: {0}": "Valget blev ikke gemt: {0}"
 }

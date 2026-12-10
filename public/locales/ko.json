@@ -514,5 +514,7 @@
  "This needs the Agent Standup plugin in Claude Code. In a terminal:": "Claude Code에 Agent Standup 플러그인이 필요합니다. 터미널에서:",
  "Who to ask (several: at once):": "누구에게 물을지 (여러 개: 동시에):",
  "Your Agent Standup plugin ({0}) is older than the app ({1}), and second opinions need its latest skills. Update it in a terminal, then restart Claude Code:": "Agent Standup 플러그인({0})이 앱({1})보다 오래되어, 세컨드 오피니언에 필요한 최신 스킬이 없습니다. 터미널에서 업데이트한 뒤 Claude Code를 다시 시작하세요:",
- "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Claude Code용 Agent Standup 플러그인은 {0}, 앱은 {1}입니다. 업데이트하면 다른 모델의 세컨드 오피니언 같은 새 스킬을 쓸 수 있습니다. 터미널에서 실행한 뒤 Claude Code를 다시 시작하세요:"
+ "Your Agent Standup plugin for Claude Code is {0}, the app is {1}: update it to get its new skills, such as a second opinion from another model. Run this in a terminal, then restart Claude Code:": "Claude Code용 Agent Standup 플러그인은 {0}, 앱은 {1}입니다. 업데이트하면 다른 모델의 세컨드 오피니언 같은 새 스킬을 쓸 수 있습니다. 터미널에서 실행한 뒤 Claude Code를 다시 시작하세요:",
+ "Who to ask:": "누구에게 물을지:",
+ "Choice not saved: {0}": "선택이 저장되지 않았습니다: {0}"
 }

@@ -987,7 +987,7 @@ function updateInfo() {   // what /api/update and the command line tell: { on, c
 }
 // The second opinion (ask.js) is used from Claude Code, through the plugin's second-opinion skill: the call's card says which reviewers this computer has, and whether the
 // plugin installed in Claude Code has the skill (it came in SKILL_SINCE). Read from Claude Code's own list of installed plugins; nothing is sent, nothing is changed there.
-const SKILL_SINCE = '1.54.0';
+const SKILL_SINCE = '1.54.0', SEVERAL_SINCE = '1.55.0';   // several: the plugin's pinned ask reads several reviewers ("defaults"); before, one
 function pluginInstalled() {   // { version } of the agent-standup plugin Claude Code has installed (the newest, when several scopes have it), or null
   let j = null; try { j = JSON.parse(fs.readFileSync(path.join(CLAUDE_HOME, 'plugins', 'installed_plugins.json'), 'utf8')); } catch { return null; }
   const all = j && j.plugins && typeof j.plugins === 'object' ? j.plugins : {}; let best = '';
@@ -997,7 +997,7 @@ function pluginInstalled() {   // { version } of the agent-standup plugin Claude
 function reviewersInfo() {
   const p = guard(pluginInstalled, null), o = guard(() => ask.overview(), { default: [], max: 4, reviewers: [] });
   const minor = (v) => verParts(v).slice(0, 2).join('.'), behind = !!(p && p.version && newerThan(minor(VERSION) + '.0', minor(p.version) + '.0'));   // a release older by a minor version or more: patches alone are not told
-  return { ...o, plugin: { installed: !!p, version: (p && p.version) || '', app: VERSION, skill: !!(p && (!p.version || !newerThan(SKILL_SINCE, p.version))), behind, update: updateHow('plugin').cmd, install: 'claude plugin marketplace add Atoll92/agent-standup && claude plugin install agent-standup@double-geste' } };
+  return { ...o, plugin: { installed: !!p, version: (p && p.version) || '', app: VERSION, skill: !!(p && (!p.version || !newerThan(SKILL_SINCE, p.version))), several: !!(p && (!p.version || !newerThan(SEVERAL_SINCE, p.version))), behind, update: updateHow('plugin').cmd, install: 'claude plugin marketplace add Atoll92/agent-standup && claude plugin install agent-standup@double-geste' } };
 }
 function errorReport() {   // what ⚙ › Report a problem shows: the app, the system and the last errors of the log
   let errors = []; try { errors = fs.readFileSync(ERRLOG, 'utf8').split('\n').filter(Boolean).slice(-40).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((x) => x && typeof x === 'object'); } catch {}

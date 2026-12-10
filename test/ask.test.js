@@ -146,6 +146,8 @@ test('several reviewers at once: the same question to each, side by side, each j
   const both = ask(['Is add right?', '--json'], more); assert.deepStrictEqual(JSON.parse(both.stdout).reviewers.map((r) => [r.reviewer, r.ok]), [['claude', true], ['agy', true]]);
   fs.writeFileSync(path.join(ASK, 'config.json'), '{ "models": { "claude": "opus" }, }'); const bad = ask(['--default', 'codex']); assert.strictEqual(bad.status, 2); assert.match(bad.stderr, /does not parse/);
   assert.strictEqual(fs.readFileSync(path.join(ASK, 'config.json'), 'utf8'), '{ "models": { "claude": "opus" }, }', 'a hand-written file that does not parse is never written over');
+  setCfg({ default: 'vibe', defaults: ['codex', 'agy'] }); const stale = ask(['Is add right?', '--json'], more); assert.strictEqual(JSON.parse(stale.stdout).reviewer, 'vibe', 'an older ask --default changed "default" alone: it wins over a "defaults" that disagrees');
+  fs.writeFileSync(path.join(ASK, 'config.json'), ''); assert.strictEqual(ask(['--default', 'codex']).status, 0, 'an empty file is an empty one');
   setCfg({}); const one = ask(['Is add right?', '--with', 'codex'], more); assert.match(one.stdout, /\(follow up with --continue\)\n/, 'one reviewer: the heading 1.54 printed');
   setCfg({ maxPerSession: 5 }); const cap = ask(['x', '--with', 'codex,vibe'], more); assert.strictEqual(cap.status, 4); assert.match(cap.stderr, /would add 2/); assert.strictEqual(cap.calls.length, 0);
   setCfg({});
@@ -154,9 +156,9 @@ test('several reviewers at once: the same question to each, side by side, each j
 test('the call\'s Second opinion card: the reviewers installed, the default ones, and whether the plugin Claude Code installed has the skill', () => {
   const server = require('../server.js'), was = process.env.PATH; process.env.PATH = BIN + path.delimiter + was; setCfg({ default: 'codex,nope' });
   const j = server._reviewersInfo(); assert.deepStrictEqual(j.default, ['codex']); assert.ok(j.reviewers.find((r) => r.name === 'codex').installed);
-  assert.deepStrictEqual([j.plugin.installed, j.plugin.version, j.plugin.skill, j.plugin.behind], [true, '1.42.0', false, true]); assert.match(j.plugin.update, /claude plugin update agent-standup@double-geste/);
+  assert.deepStrictEqual([j.plugin.installed, j.plugin.version, j.plugin.skill, j.plugin.several, j.plugin.behind], [true, '1.42.0', false, false, true]); assert.match(j.plugin.update, /claude plugin update agent-standup@double-geste/);
   const f = path.join(tmp, 'claude-home', 'plugins', 'installed_plugins.json'); fs.writeFileSync(f, JSON.stringify({ version: 2, plugins: { 'agent-standup@double-geste': [{ version: '1.42.0' }, { scope: 'project', version: require('../package.json').version }] } }));
-  const k = server._reviewersInfo(); assert.deepStrictEqual([k.plugin.skill, k.plugin.behind], [true, false]);   // the newest of its installs
+  const k = server._reviewersInfo(); assert.deepStrictEqual([k.plugin.skill, k.plugin.several, k.plugin.behind], [true, true, false]);   // the newest of its installs
   fs.writeFileSync(f, JSON.stringify({ version: 2, plugins: {} })); assert.strictEqual(server._reviewersInfo().plugin.installed, false);
   setCfg({}); process.env.PATH = was;
 });
