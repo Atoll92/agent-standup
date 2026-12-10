@@ -208,8 +208,9 @@ if (cmd === 'credits') {
   process.stdout.write(text + '\n', () => process.exit(0));   // the timelines leave timers behind: once written, it is done
   });
 } else if (cmd === 'statusline') {
-  let raw = ''; const go = () => { let dir = ''; try { const j = JSON.parse(raw), dirs = [j.workspace && j.workspace.project_dir, (j.workspace && j.workspace.current_dir) || j.cwd].filter(Boolean); dir = dirs.length ? dirs : ''; server.saveLimits(j); } catch {} console.log(line(snapshot(dir), true)); process.exit(0); };   // both folders: Claude Code keeps a session's file under the folder it was launched in (project_dir), and current_dir follows a cd into a subfolder, whose own sessions count too
-  if (process.stdin.isTTY) go(); else { process.stdin.setEncoding('utf8'); process.stdin.on('data', (d) => (raw += d)); process.stdin.on('end', go); setTimeout(go, 800); }
+  const deadlineMs = 3000;   // last resort for incomplete stdin
+  let raw = '', done = false; const go = (wait) => { if (done) return; let dir = '', j; try { j = JSON.parse(raw); } catch { if (wait && raw.trim()) return; } if (j && typeof j === 'object' && !Array.isArray(j)) { const dirs = [j.workspace && j.workspace.project_dir, (j.workspace && j.workspace.current_dir) || j.cwd].filter(Boolean); dir = dirs.length ? dirs : ''; server.saveLimits(j); } done = true; process.stdout.write(line(snapshot(dir), true) + '\n', () => process.exit(0)); };   // both folders: Claude Code keeps a session's file under the folder it was launched in (project_dir), and current_dir follows a cd into a subfolder, whose own sessions count too
+  if (process.stdin.isTTY) go(); else { process.stdin.setEncoding('utf8'); process.stdin.on('data', (d) => { raw += d; go(true); }); process.stdin.on('end', go); setTimeout(() => go(true), 800); setTimeout(go, deadlineMs); }
 } else if (cmd === 'serve') {
   const port = +process.env.PORT || 4747, srv = server.start(port);
   srv.on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use (Agent Standup may already be running, e.g. inside your editor). Try: agent-standup --port ${port + 1}` : String(e)); process.exit(1); });
