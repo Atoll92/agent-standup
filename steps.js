@@ -37,6 +37,9 @@ const PYTHON = /^(python[\d.]*|py)$/;
 const INSTALLERS = set('apt apt-get brew yum dnf apk pacman conda mamba gem composer');
 const INSTALL_VERBS = set('install i ci add remove uninstall rm update upgrade up rebuild link dedupe prune sync lock create require');
 const SCRIPT_PATH = /\/|\.(sh|bash|py|js|mjs|cjs|ts|rb|pl|php)$/;
+const XARGS_LONG = ['arg-file', 'delimiter', 'eof', 'exit', 'help', 'interactive', 'max-args', 'max-chars', 'max-lines', 'max-procs', 'no-run-if-empty', 'null', 'open-tty', 'process-slot-var', 'replace', 'show-limits', 'verbose', 'version'];
+const XARGS_LONG_VALUE = set('arg-file delimiter max-args max-chars max-procs process-slot-var');
+const xargsLongTakesValue = (option) => { const matches = XARGS_LONG.filter((name) => (`--${name}`).startsWith(option)); return matches.length === 1 && XARGS_LONG_VALUE.has(matches[0]); };
 
 function scriptCategory(name) {   // a package script or a make target, by its name
   if (/^(test|tests|spec|e2e|lint|typecheck|type-check|check|verify|tsc|ci|format:check|fmt:check)\b/i.test(name)) return 'test';
@@ -62,7 +65,7 @@ function programCategory(words) {   // one program with its arguments: a step, V
     if (w === 'command' && /^-[vV]$/.test(list[1] || '')) return QUIETLY;
     if (PREFIX.has(w)) { list.shift(); continue; }
     if (w === 'timeout' || w === 'gtimeout') { list.splice(0, /^\d/.test(list[1] || '') ? 2 : 1); continue; }
-    if (w === 'xargs') { list.shift(); while (list[0] && list[0].startsWith('-')) list.splice(0, /^(?:-[0oprtx]*[adEIJLnPRsS]|--(?:arg-file|delimiter|max-args|max-procs|max-chars|process-slot-var))$/.test(list[0]) ? 2 : 1); if (!list.length) return QUIETLY; continue; }   // GNU and BSD xargs options that take a separate value, also last in a group of flags (-0I {})
+    if (w === 'xargs') { list.shift(); while (list[0] && list[0].startsWith('-')) list.splice(0, /^(?:-[0oprtx]*[adEIJLnPRsS])$/.test(list[0]) || xargsLongTakesValue(list[0]) ? 2 : 1); if (!list.length) return QUIETLY; continue; }   // GNU and BSD xargs options that take a separate value, also last in a group of flags (-0I {})
     break;
   }
   if (!list.length) return QUIETLY;
