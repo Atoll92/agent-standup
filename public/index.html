@@ -2583,7 +2583,7 @@ function renderDetail() {
 // nothing itself: it says which reviewers this computer has, saves the ones to ask (ask.js's own settings, through /api/reviewers), and gives a sentence to copy into the session.
 // The reviewer then joins the call as a sub-agent. Only for a live Claude Code session: the skill is Claude Code's.
 const revShows = () => S.live && !S.demo && !Q.get('demo') && !!S.cur && !TOOL[S.cur.proj];
-function revLoad() { if (Date.now() - (revLoad.at || 0) < 20000) return; revLoad.at = Date.now(); fetch('/api/reviewers').then((r) => r.json()).then((j) => { if (j && Array.isArray(j.reviewers)) { S.revs = j; if (S.detail === 'main') renderDetail(); } }).catch(() => {}); }
+function revLoad() { if (Date.now() - (revLoad.at || 0) < 20000) return; revLoad.at = Date.now(); fetch('/api/reviewers').then((r) => r.json()).then((j) => { if (j && Array.isArray(j.reviewers)) { S.revs = j; S.revErr = ''; if (S.detail === 'main') renderDetail(); } }).catch(() => {}); }
 const revOne = (j) => !!(j.plugin && j.plugin.installed && !j.plugin.several);   /* the plugin's ask reads one reviewer (before 1.55): the card picks one */
 const revNames = (j) => { const have = j.reviewers.filter((r) => r.installed), d = j.default.filter((n) => have.some((r) => r.name === n)); return (d.length ? d : have.length === 1 ? [have[0].name] : []).slice(0, revOne(j) ? 1 : 4); };
 const andList = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + L('et', 'and') + ' ' + a[a.length - 1]);

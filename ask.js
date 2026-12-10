@@ -299,6 +299,7 @@ async function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) =
 
   // which reviewers: one, or several asked the same question at once (--with codex,agy, or a default of several)
   let names = splitNames(o.with || defaultNames(c).join(',') || '');
+  if (!o.with && names.length) { const gone = names.filter((n) => !all[n]); if (gone.length) io.err(`(left out of your saved choice: ${gone.join(', ')}, no longer a reviewer)\n`); names = names.filter((n) => all[n]).slice(0, MAX_AT_ONCE); }   // a saved choice, as the call's card shows it: a reviewer of your own you removed since costs that one only
   if (!names.length) {
     if (there.length === 1) names = [there[0].name];
     else { io.err(there.length ? `Which reviewer? Installed here: ${there.map((r) => `${r.name} (${r.label})`).join(', ')}.\nAsk the person once, then run: agent-standup ask --default NAME (or pass --with NAME; several, comma-separated, are asked at once).\n` : `No reviewer is installed. Agent Standup can ask: ${ORDER.map((n) => RECIPES[n].label + ' (' + RECIPES[n].bin + ')').join(', ')}, or a command of your own (agent-standup ask --help).\n`); return 3; }

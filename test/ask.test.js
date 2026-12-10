@@ -148,7 +148,8 @@ test('several reviewers at once: the same question to each, side by side, each j
   assert.strictEqual(fs.readFileSync(path.join(ASK, 'config.json'), 'utf8'), '{ "models": { "claude": "opus" }, }', 'a hand-written file that does not parse is never written over');
   setCfg({ default: 'vibe', defaults: ['codex', 'agy'] }); const stale = ask(['Is add right?', '--json'], more); assert.strictEqual(JSON.parse(stale.stdout).reviewer, 'vibe', 'an older ask --default changed "default" alone: it wins over a "defaults" that disagrees');
   fs.writeFileSync(path.join(ASK, 'config.json'), ''); assert.strictEqual(ask(['--default', 'codex']).status, 0, 'an empty file is an empty one');
-  setCfg({}); const one = ask(['Is add right?', '--with', 'codex'], more); assert.match(one.stdout, /\(follow up with --continue\)\n/, 'one reviewer: the heading 1.54 printed');
+  setCfg({ default: 'codex', defaults: ['codex', 'gone'] }); const left = ask(['Is add right?', '--json'], more); assert.strictEqual(left.status, 0, left.stderr); assert.strictEqual(JSON.parse(left.stdout).reviewer, 'codex'); assert.match(left.stderr, /left out of your saved choice: gone/);
+  setCfg({}); const one = ask(['Is add right?', '--with', 'codex', '--force'], more); assert.match(one.stdout, /\(follow up with --continue\)\n/, 'one reviewer: the heading 1.54 printed');
   setCfg({ maxPerSession: 5 }); const cap = ask(['x', '--with', 'codex,vibe'], more); assert.strictEqual(cap.status, 4); assert.match(cap.stderr, /would add 2/); assert.strictEqual(cap.calls.length, 0);
   setCfg({});
 });
