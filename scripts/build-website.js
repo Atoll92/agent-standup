@@ -29,7 +29,7 @@ function trackClicks() {
     if (u.origin === location.origin) {
       if (u.pathname === location.pathname && u.hash) return ['Jump', u.hash];
       const p = u.pathname.replace(/^\/[a-z]{2}(-[a-z]{2,4})?\//i, '/');
-      return /^\/shop\//.test(p) ? ['Shop', u.searchParams.get('ref') || ''] : /^\/(claude-code-subagents|codex-sessions|mistral-vibe-sessions|claude-code-session-files|claude-code-notifications|codex-notifications|claude-code-multiple-sessions|claude-code-monitoring-tools)\//.test(p) ? ['Guide', p.split('/')[1]] : null;
+      return /^\/shop\//.test(p) ? ['Shop', u.searchParams.get('ref') || ''] : /^\/(claude-code-subagents|codex-sessions|mistral-vibe-sessions|claude-code-session-files|claude-code-notifications|codex-notifications|claude-code-multiple-sessions|claude-code-monitoring-tools|claude-duet-claude-code)\//.test(p) ? ['Guide', p.split('/')[1]] : null;
     }
     if (/marketplace\.visualstudio\.com$/.test(u.hostname)) return ['Install VS Code', ''];
     if (/open-vsx\.org$/.test(u.hostname)) return ['Install Open VSX', ''];
@@ -99,7 +99,7 @@ for (const [code, name, label, htmlLang, dir] of LANGS) {
     .replace(/\ssrc="[^"]*"\sdata-en-src="([^"]*)"\sdata-fr-src="([^"]*)"/g, (m, en, fr) => ` src="${code === 'fr' ? fr : en}"`)
     .replace(/\shref="[^"]*"\sdata-en-href="([^"]*)"\sdata-fr-href="([^"]*)"/g, (m, en, fr) => ` href="${code === 'fr' ? fr : en}"`)   // a link with a French page of its own (IT-Connect's article)
     .replace(/\{\{([^{}]+)\}\}/g, (m, en) => esc(t(en)))
-    .replace(/\b(href|src|poster)=(["'])(?!https?:|#|\/|mailto:|data:|__PAGE__|\.\/["']|shop\/|privacy\/|name-and-logo\/|(?:claude-code-subagents|codex-sessions|mistral-vibe-sessions|claude-code-session-files|claude-code-notifications|codex-notifications|claude-code-multiple-sessions|claude-code-monitoring-tools)\/)/g, (m, attr, q) => (slug ? m : `${attr}=${q}${up}`))   // a language page is one folder down; its shop is beside it (/fr/shop/)
+    .replace(/\b(href|src|poster)=(["'])(?!https?:|#|\/|mailto:|data:|__PAGE__|\.\/["']|shop\/|privacy\/|name-and-logo\/|(?:claude-code-subagents|codex-sessions|mistral-vibe-sessions|claude-code-session-files|claude-code-notifications|codex-notifications|claude-code-multiple-sessions|claude-code-monitoring-tools|claude-duet-claude-code)\/)/g, (m, attr, q) => (slug ? m : `${attr}=${q}${up}`))   // a language page is one folder down; its shop is beside it (/fr/shop/)
     .replace('<html lang="en">', `<html lang="${htmlLang}">`).replace(/__PAGE__/g, site + dir + slug).replace(/__HOME__/g, '/' + dir)
     .replace('<!--LOCALPRICE-->', LOCAL_PRICE[code] ? `<span class="local">${LOCAL_PRICE[code]}</span>` : '').replace('<!--HREFLANG-->', alternates).replace('<!--REDIRECT-->\n', redirect ? redirect + '\n' : '').replace('<!--LANGS-->', menu)
     .replace('__COPY__', () => JSON.stringify(COPY.map(([en, fr]) => t(en, fr))))
@@ -128,7 +128,7 @@ function markdown(md) {
   return out.join('\n');
 }
 // The guides, each translated into every language of the site (the build fails otherwise): a language's home page and its guides link to that language's version.
-const GUIDES = ['claude-code-subagents', 'codex-sessions', 'mistral-vibe-sessions', 'claude-code-session-files', 'claude-code-notifications', 'codex-notifications', 'claude-code-multiple-sessions', 'claude-code-monitoring-tools'];
+const GUIDES = ['claude-code-subagents', 'codex-sessions', 'mistral-vibe-sessions', 'claude-code-session-files', 'claude-code-notifications', 'codex-notifications', 'claude-code-multiple-sessions', 'claude-code-monitoring-tools', 'claude-duet-claude-code'];
 // The other pages (privacy, terms, name and logo) have its translations in website/pages/<slug>.<code>.md, as their sources are files of the repository's root.
 // A guide can have translations beside it: website/guides/<slug>.<code>.md (code as in LANGS), its first line "# title", its second "description: …".
 // Each is a page of its own at /<language folder>/<slug>/, with the hreflang links and a language menu between the versions, and is in the sitemap.
@@ -166,7 +166,7 @@ ${analytics}
 ${dir ? markdown(md).replace(/\ssrc="\.\.\//g, ' src="../../').replace(new RegExp(`href="${site.replace(/[.\/]/g, '\\$&')}(${GUIDES.join('|')})/"`, 'g'), `href="${site}${dir}$1/"`) : markdown(md)}
   </main>
 </div>
-<footer><div class="wrap"><nav><a href="../">Agent Standup</a><a href="${up}${dir}privacy/">Privacy</a><a href="${up}${dir}name-and-logo/">Name and logo</a><a href="${up}${dir}claude-code-subagents/">Claude Code sub-agents</a><a href="${up}${dir}codex-sessions/">Codex sessions</a><a href="${up}${dir}mistral-vibe-sessions/">Mistral Vibe sessions</a><a href="${up}${dir}claude-code-notifications/">Claude Code notifications</a><a href="${up}${dir}codex-notifications/">Codex notifications</a><a href="${up}${dir}claude-code-multiple-sessions/">Multiple Claude Code sessions</a><a href="${up}${dir}claude-code-monitoring-tools/">Claude Code monitoring tools</a><a href="https://github.com/Atoll92/agent-standup" rel="noopener">GitHub</a></nav></div></footer>
+<footer><div class="wrap"><nav><a href="../">Agent Standup</a><a href="${up}${dir}privacy/">Privacy</a><a href="${up}${dir}name-and-logo/">Name and logo</a><a href="${up}${dir}claude-code-subagents/">Claude Code sub-agents</a><a href="${up}${dir}codex-sessions/">Codex sessions</a><a href="${up}${dir}mistral-vibe-sessions/">Mistral Vibe sessions</a><a href="${up}${dir}claude-code-notifications/">Claude Code notifications</a><a href="${up}${dir}codex-notifications/">Codex notifications</a><a href="${up}${dir}claude-code-multiple-sessions/">Multiple Claude Code sessions</a><a href="${up}${dir}claude-code-monitoring-tools/">Claude Code monitoring tools</a><a href="${up}${dir}claude-duet-claude-code/">Claude Duet and Claude Code</a><a href="https://github.com/Atoll92/agent-standup" rel="noopener">GitHub</a></nav></div></footer>
 </body>
 </html>
 `);
@@ -183,6 +183,7 @@ page('website/guides/claude-code-notifications.md', 'claude-code-notifications',
 page('website/guides/codex-notifications.md', 'codex-notifications', 'Codex notifications: know when Codex is done or needs you', 'Get notified when the Codex CLI finishes a turn or waits for your approval: tui.notifications, the notify program (with a script to copy), and a view of every Codex session.');
 page('website/guides/claude-code-multiple-sessions.md', 'claude-code-multiple-sessions', 'Run several Claude Code sessions in parallel', 'How to run several Claude Code sessions at once without them stepping on each other (worktrees, background sessions, agent teams), and how to see which one needs you.');
 page('website/guides/claude-code-monitoring-tools.md', 'claude-code-monitoring-tools', 'Tools to monitor Claude Code agents, compared', 'Claude Code agent view, Agent Standup, Claude Squad, CCManager, Conductor, Nimbalyst, Vibe Kanban, opcode, ccusage and more: which ones watch your sessions, which ones run them, which ones track cost, and which fits.');
+page('website/guides/claude-duet-claude-code.md', 'claude-duet-claude-code', 'Claude Duet and your Claude Code sessions', 'What Claude Duet, Anthropic\'s agent for work, does with your Claude Code sessions, where it runs, what it costs in usage, and how to see every session on your computer, whoever started it.');
 page('TRADEMARKS.md', 'name-and-logo', 'Name and logo', 'The code of Agent Standup is MIT licensed. What you may and may not do with its name, its logo and its characters.');
 // ---- /review/: the agents give the person their performance review, read from their Claude Code sessions in their own browser (website/src/review-stats.js); nothing is sent.
 // The cast is the app's own drawing code, cut out of public/index.html as the landing page does (scripts/build-landing.js).
@@ -196,7 +197,7 @@ page('TRADEMARKS.md', 'name-and-logo', 'Name and logo', 'The code of Agent Stand
 }
 for (const l of LANGS.slice(1)) for (const g of [...GUIDES, 'privacy', 'terms', 'name-and-logo']) if (!fs.existsSync(path.join(dist, l[4], g, 'index.html'))) throw new Error(`${['privacy', 'terms', 'name-and-logo'].includes(g) ? 'website/pages' : 'website/guides'}/${g}.${l[0]}.md is missing: the ${l[1]} home page and guides link to it`);   // see the href rule of the language pages
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}sitemap.xml\n`);
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...LANGS.map((l) => l[4]), ...LANGS.map((l) => l[4] + 'shop/'), ...LANGS.map((l) => l[4] + 'shop/grove/'), 'claude-code-subagents/', 'codex-sessions/', 'mistral-vibe-sessions/', 'claude-code-session-files/', 'claude-code-notifications/', 'codex-notifications/', 'claude-code-multiple-sessions/', 'claude-code-monitoring-tools/', 'review/', 'privacy/', 'terms/', 'name-and-logo/', ...translated].map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...LANGS.map((l) => l[4]), ...LANGS.map((l) => l[4] + 'shop/'), ...LANGS.map((l) => l[4] + 'shop/grove/'), 'claude-code-subagents/', 'codex-sessions/', 'mistral-vibe-sessions/', 'claude-code-session-files/', 'claude-code-notifications/', 'codex-notifications/', 'claude-code-multiple-sessions/', 'claude-code-monitoring-tools/', 'claude-duet-claude-code/', 'review/', 'privacy/', 'terms/', 'name-and-logo/', ...translated].map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
 // /llms.txt (llmstxt.org): the site in plain Markdown for AI assistants and their search crawlers: what the app is, how to install it, the guides, the questions of the home page.
 {
   const qa = JSON.parse(/"@type":"FAQPage"[\s\S]*?"mainEntity":(\[[\s\S]*?\])\}\]\}<\/script>/.exec(fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace(/\\u003c/g, '<'))[1]);

@@ -249,5 +249,6 @@
  "No. It is a VS Code extension, also for Cursor, Windsurf and VSCodium through Open VSX, but it runs just as well from any terminal with one npx command, as a desktop app for macOS, Windows and Linux, or as a Claude Code plugin.": "아니요. VS Code 확장 프로그램이고 Open VSX를 통해 Cursor, Windsurf, VSCodium에서도 쓸 수 있지만, 어떤 터미널에서든 npx 명령 하나로 똑같이 실행되며, macOS·Windows·Linux용 데스크톱 앱이나 Claude Code 플러그인으로도 쓸 수 있습니다.",
  "Is it free?": "무료인가요?",
  "Yes. It is free and open source (MIT), with no account and no sign-up. The only things for sale are optional character packs, 2 € each.": "네. 무료 오픈 소스(MIT)이며 계정도 가입도 필요 없습니다. 판매하는 것은 선택 사항인 캐릭터 팩(각 2 €)뿐입니다.",
- "Claude Code monitoring tools": "Claude Code 모니터링 도구"
+ "Claude Code monitoring tools": "Claude Code 모니터링 도구",
+ "Claude Duet and Claude Code": "Claude Duet와 Claude Code"
 }
