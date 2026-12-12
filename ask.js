@@ -354,7 +354,7 @@ const heading = (x, several) => `── Second opinion from ${x.label}${x.model 
 async function askOne(r, { o, c, cwd, lead, question, context, diff, files, seconds, budget, io, several }) {
   const name = r.name;
   const state0 = readJson(file('state.json'), {}), skey = dirKey(cwd) + '|' + name;
-  const resume = o.conversation || (o.cont && state0[skey] && state0[skey].id) || '';
+  const resume0 = o.conversation || (o.cont && state0[skey] && state0[skey].id) || '', resume = r.name === 'llm' && !r.own && resume0.startsWith('llm-') ? resume0.slice(4) : resume0;
   if (o.cont && !resume) io.err(several ? `(no earlier conversation with ${r.label} in this folder: starting one)\n` : '(no earlier conversation with this reviewer in this folder: starting one)\n');
   const kind = r.kind;
   let prompt = brief({ lead: process.env.CLAUDECODE ? 'Claude Code' : '', cwd, kind, question, context, diff, files });

@@ -76,9 +76,16 @@ test('llm: the brief on stdin, its conversation id from its logs, an exchange wr
   assert.match(r.stdout, /conversation llm-01hz8x/); const f = path.join(ASK, 'sessions', 'llm-01hz8x.jsonl'), lines = fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   assert.deepStrictEqual(lines.map((l) => l.type), ['user', 'assistant']); assert.strictEqual(lines[1].message.content[0].text, 'llm says: add subtracts.');
   const c = ask(['More?', '--with', 'llm', '--continue']); assert.strictEqual(c.calls[0].argv[c.calls[0].argv.indexOf('--cid') + 1], '01hz8x');
+  const follow = { CLAUDE_CODE_SESSION_ID: 'eeee1111-2222-4333-8444-555566667777' };
+  const prefixed = ask(['More?', '--with', 'llm', '--conversation', 'llm-01hz8x'], follow); assert.strictEqual(prefixed.status, 0, prefixed.stderr); assert.strictEqual(prefixed.call.argv[prefixed.call.argv.indexOf('--cid') + 1], '01hz8x');
+  const raw = ask(['More?', '--with', 'llm', '--conversation', '01hz8x'], follow); assert.strictEqual(raw.status, 0, raw.stderr); assert.strictEqual(raw.call.argv[raw.call.argv.indexOf('--cid') + 1], '01hz8x');
+  const continued = fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l)); assert.deepStrictEqual(continued.map((l) => l.type), ['user', 'assistant', 'user', 'assistant', 'user', 'assistant', 'user', 'assistant']); assert.ok(!fs.existsSync(path.join(ASK, 'sessions', 'llm-llm-01hz8x.jsonl')));
 });
 
 test('a command of your own runs only once marked read-only; a reviewer past its time is stopped; a session has a cap on asks', () => {
+  setCfg({ default: 'claude', reviewers: { llm: { label: 'Mine', command: [path.join(BIN, 'mine'), '{prompt}'], readOnly: true } } });   // a command of your own named llm keeps its llm-<id> conversation
+  const o1 = ask(['First?', '--with', 'llm', '--force']); assert.strictEqual(o1.status, 0, o1.stderr); const oid = /conversation (llm-[0-9a-f]{8})/.exec(o1.stdout)[1];
+  const o2 = ask(['Again?', '--with', 'llm', '--continue', '--force']); assert.strictEqual(o2.status, 0, o2.stderr); assert.match(o2.call.argv.join(' '), /First\?/); assert.strictEqual(fs.readFileSync(path.join(ASK, 'sessions', oid + '.jsonl'), 'utf8').trim().split('\n').length, 4);
   setCfg({ default: 'claude', reviewers: { mine: { label: 'Mine', command: [path.join(BIN, 'mine'), '{prompt}'] } } });
   let r = ask(['Q?', '--with', 'mine']); assert.strictEqual(r.status, 3); assert.match(r.stderr, /not marked read-only/); assert.strictEqual(r.calls.length, 0);
   setCfg({ default: 'claude', reviewers: { mine: { label: 'Mine', command: [path.join(BIN, 'mine'), '{prompt}'], readOnly: true }, slow: { label: 'Slow', command: [path.join(BIN, 'slow')], readOnly: true } } });
