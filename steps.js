@@ -64,7 +64,7 @@ function programCategory(words) {   // one program with its arguments: a step, V
     if (/^\w+=/.test(w)) { list.shift(); continue; }
     if (w === 'command' && /^-[vV]$/.test(list[1] || '')) return QUIETLY;
     if (PREFIX.has(w)) { list.shift(); continue; }
-    if (w === 'timeout' || w === 'gtimeout') { list.splice(0, /^\d/.test(list[1] || '') ? 2 : 1); continue; }
+    if (w === 'timeout' || w === 'gtimeout') { list.shift(); while (list[0] && list[0].startsWith('-')) { const option = list.shift(); if (option === '--') break; if (/^(?:-[fpv]*[ks]|--kill-after|--signal)$/.test(option)) list.shift(); } list.shift(); continue; }
     if (w === 'xargs') { list.shift(); while (list[0] && list[0].startsWith('-')) list.splice(0, /^(?:-[0oprtx]*[adEIJLnPRsS])$/.test(list[0]) || xargsLongTakesValue(list[0]) ? 2 : 1); if (!list.length) return QUIETLY; continue; }   // GNU and BSD xargs options that take a separate value, also last in a group of flags (-0I {})
     break;
   }
