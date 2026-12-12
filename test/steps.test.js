@@ -103,3 +103,16 @@ test('xargs options that take a value are skipped to the program xargs runs', ()
   ]) assert.equal(shellStep(c).step, want, c);
   assert.equal(shellStep('ls test/*.test.js | xargs node --test').tr, 2, 'xargs still finds the test runner after a pipe');
 });
+
+test('timeout options are skipped to the command timeout runs', () => {
+  for (const c of [
+    'timeout --signal KILL 10 rm old.log', 'timeout -k 2 10 rm old.log',
+    'timeout --signal=KILL 10 rm old.log', 'timeout -sKILL 10 rm old.log',
+    'timeout --preserve-status 10 rm old.log', 'timeout -- 10 rm old.log',
+    'gtimeout --foreground 10 rm old.log', 'timeout --kill-after 2 10 rm old.log',
+    'timeout --kill-after=2 10 rm old.log', 'timeout -k2 10 rm old.log',
+    'timeout -s KILL 10 rm old.log', 'timeout -v 10 rm old.log',
+    'timeout --verbose 10 rm old.log', 'timeout 30 rm old.log', 'gtimeout 5 rm old.log',
+    'timeout -vk 2 10 rm old.log', 'timeout -vs KILL 10 rm old.log', 'timeout -vsKILL 10 rm old.log',
+  ]) assert.equal(shellStep(c).step, 'delete', c);
+});
