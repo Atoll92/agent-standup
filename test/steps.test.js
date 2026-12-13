@@ -116,3 +116,18 @@ test('timeout options are skipped to the command timeout runs', () => {
     'timeout -vk 2 10 rm old.log', 'timeout -vs KILL 10 rm old.log', 'timeout -vsKILL 10 rm old.log',
   ]) assert.equal(shellStep(c).step, 'delete', c);
 });
+
+test('nice options are skipped to the command nice runs', () => {
+  for (const [c, want] of [
+    ['nice -n 10 rm old.log', 'delete'], ['nice -10 rm a', 'delete'],
+    ['nice -n10 rm a', 'delete'], ['nice -n+5 rm a', 'delete'], ['nice --adjustment=5 rm a', 'delete'],
+    ['nice --adjust=5 rm a', 'delete'], ['nice --adjustment 5 rm a', 'delete'],
+    ['nice --adj 5 rm a', 'delete'], ['nice -- rm a', 'delete'],
+    ['nice --help rm a', 'run'], ['nice --version rm a', 'run'],
+    ['nice --bogus rm a', 'run'], ['nice -n -5 rm a', 'delete'],
+    ['nice -n nope rm a', 'run'], ['nice --adjustment=oops rm a', 'run'],
+    ['nice --adj oops rm a', 'run'], ['nice --adjustment=-5 rm a', 'delete'],
+    ['nice rm a', 'delete'], ['nice -n 5 timeout 10 rm a', 'delete'],
+    ['nice -n 10', 'run'],
+  ]) assert.equal(shellStep(c).step, want, c);
+});
