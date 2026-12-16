@@ -256,7 +256,7 @@ Your own reviewers, in ${file('config.json')}:
 function parseArgs(argv) {
   const o = { files: [], words: [] };
   for (let i = 0; i < argv.length; i++) {
-    const a = argv[i], next = () => { const v = argv[++i]; if (v == null) throw new Error(`${a} needs a value`); return v; };
+    const a = argv[i], next = () => { const v = argv[++i]; if (v == null || v.startsWith('--') || v === '-h' || v === '-c') throw new Error(`${a} needs a value`); return v; };
     if (a === '--with' || a === '--reviewer') o.with = next();
     else if (a === '--model') o.model = next();
     else if (a === '--continue' || a === '-c') o.cont = true;

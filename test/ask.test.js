@@ -31,6 +31,13 @@ const ask = (args, more = {}) => { fs.writeFileSync(LOG, ''); const r = spawnSyn
 const links = () => fs.readFileSync(path.join(ASK, 'links.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const setCfg = (c) => fs.writeFileSync(path.join(ASK, 'config.json'), JSON.stringify(c));
 
+test('options that need a value do not swallow the next option or short flag', () => {
+  for (const opt of ['--with', '--reviewer', '--model', '--conversation', '--file', '--timeout', '--budget', '--default']) { const r = ask(['Q?', opt, '--json']); assert.strictEqual(r.status, 2, opt); assert.strictEqual(r.stderr, `${opt} needs a value\n`); assert.strictEqual(r.calls.length, 0); }
+  for (const flag of ['-h', '-c']) { const r = ask(['Q?', '--with', flag]); assert.strictEqual(r.status, 2, flag); assert.strictEqual(r.stderr, '--with needs a value\n'); assert.strictEqual(r.calls.length, 0); }
+  const missing = ask(['Q?', '--with']); assert.strictEqual(missing.status, 2); assert.strictEqual(missing.stderr, '--with needs a value\n'); assert.strictEqual(missing.calls.length, 0);
+  const normal = require('../ask.js')._parseArgs(['Q?', '--with', 'claude', '--file', 'math.js']); assert.strictEqual(normal.with, 'claude'); assert.deepStrictEqual(normal.files, ['math.js']);
+});
+
 test('the reviewers on this computer are listed; with several and none chosen, it asks which one instead of picking', () => {
   const l = ask(['--list', '--json']); assert.strictEqual(l.status, 0); const j = JSON.parse(l.stdout);
   for (const n of ['agy', 'codex', 'vibe', 'claude', 'llm']) assert.ok(j.reviewers.find((r) => r.name === n).installed, n);
