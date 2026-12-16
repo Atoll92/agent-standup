@@ -21,7 +21,7 @@ const TOOLS = {
 
 const set = (w) => new Set(w.split(' '));
 const QUIET = set('cd pushd popd export set unset source . true false : echo printf pwd date whoami id uname hostname sleep wait test [ [[ printenv which type hash alias unalias ulimit umask trap shopt local declare typeset readonly read exit return break continue clear history basename dirname realpath readlink nproc arch uptime tty seq yes getconf for case function select fi done esac } )');
-const PREFIX = set('sudo time nice nohup command exec builtin env if then elif else while until do ! { (');
+const PREFIX = set('sudo time nohup command exec builtin env if then elif else while until do ! { (');
 const READ = set('cat head tail less more bat nl wc stat file du df diff cmp md5sum sha1sum sha256sum shasum xxd hexdump od strings jq yq sort uniq cut column tr awk gawk comm paste fold zcat tac rev');
 const SEARCH = set('grep egrep fgrep zgrep rg ag ack find fd fdfind ls tree locate exa eza');
 const WRITE = set('touch mkdir ln cp rsync install dd mktemp unzip zip gzip gunzip');
@@ -64,6 +64,7 @@ function programCategory(words) {   // one program with its arguments: a step, V
     if (/^\w+=/.test(w)) { list.shift(); continue; }
     if (w === 'command' && /^-[vV]$/.test(list[1] || '')) return QUIETLY;
     if (PREFIX.has(w)) { list.shift(); continue; }
+    if (w === 'nice') { list.shift(); while (list[0] && list[0].startsWith('-')) { const option = list[0], name = option.split('=')[0]; if (option === '--') { list.shift(); break; } if (option === '-n') { if (/^[-+]?\d+$/.test(list[1] || '')) { list.splice(0, 2); continue; } break; } if (/^(?:-n[-+]?\d+|-\d+)$/.test(option)) { list.shift(); continue; } if (option.includes('=') && name.length >= 3 && '--adjustment'.startsWith(name)) { if (/^[-+]?\d+$/.test(option.slice(option.indexOf('=') + 1))) { list.shift(); continue; } break; } if (name.length >= 3 && '--adjustment'.startsWith(name)) { if (/^[-+]?\d+$/.test(list[1] || '')) { list.splice(0, 2); continue; } break; } break; } continue; }
     if (w === 'timeout' || w === 'gtimeout') { list.shift(); while (list[0] && list[0].startsWith('-')) { const option = list.shift(); if (option === '--') break; if (/^(?:-[fpv]*[ks]|--kill-after|--signal)$/.test(option)) list.shift(); } list.shift(); continue; }
     if (w === 'xargs') { list.shift(); while (list[0] && list[0].startsWith('-')) list.splice(0, /^(?:-[0oprtx]*[adEIJLnPRsS])$/.test(list[0]) || xargsLongTakesValue(list[0]) ? 2 : 1); if (!list.length) return QUIETLY; continue; }   // GNU and BSD xargs options that take a separate value, also last in a group of flags (-0I {})
     break;
