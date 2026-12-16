@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.55.1
+- **A resumed Mistral Vibe session shows up again** as the newest one, in the list, on the board and in the call, even when more than 40 other Vibe sessions are newer. By leninworld (#47).
+- **Commands run through `nice` or `timeout` with options show what they really do:** `nice -n 10 rm old.log` and `timeout --signal KILL 10 rm old.log` are deletes, and `timeout --foreground 60 pytest` is a test run. By leninworld (#43, #44).
+- **A mistyped option stops with a clear error** instead of being ignored: `agent-standup status --jsoon` says `Unknown option "--jsoon".` and exits 2. In `agent-standup ask`, an option missing its value (`--with --json`) says so instead of taking the next option as its value. By leninworld (#45, #46).
+- **`ask --with llm --conversation llm-<id>`**, with the id ask itself printed, goes on with that llm conversation. By leninworld (#42).
+
 ## 1.55.0
 - **Second opinions, easier to find and to use.** Click the lead in the call: its panel has a **Second opinion** card that lists the reviewers your computer has (Antigravity, Codex, Mistral Vibe, Claude, `llm`), lets you pick one or several, and gives a sentence to copy into your Claude Code session ("Get a second opinion from Codex and Antigravity on your plan."). The call starts nothing itself: your agent runs the reviewer, read-only, and it joins the call as a sub-agent.
 - **Several reviewers at once.** `agent-standup ask --with codex,agy` (up to four, or the ones you picked in the card) asks each the same question separately and in parallel: none sees the others' answers, they come back together, and each joins the call as its own sub-agent. Each one counts as an ask toward the limit per session. The `second-opinion` skill then tells you where they agree and where they do not.
