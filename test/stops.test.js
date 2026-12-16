@@ -208,3 +208,9 @@ test('an option given without its value says so and stops, instead of taking the
   const ver = cli('status', '--day', '-v'); assert.equal(ver.status, 2); assert.equal(ver.stderr.trim(), 'Missing value for --day.'); assert.equal(ver.stdout, '');
   const last = cli('status', '--projects'); assert.equal(last.status, 2); assert.equal(last.stderr.trim(), 'Missing value for --projects.'); assert.equal(last.stdout, '');
 });
+
+test('an unknown command-line option says so and stops instead of silently running the command', () => {
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'as-stops-unknown-')), env = { ...process.env, HOME: T, USERPROFILE: T, AGENT_STANDUP_PREFS: path.join(T, 'prefs.json'), AGENT_STANDUP_PROJECTS: path.join(T, 'projects'), AGENT_STANDUP_CC_SESSIONS: path.join(T, 'sessions'), AGENT_STANDUP_CODEX: 'off', AGENT_STANDUP_VIBE: 'off', AGENT_STANDUP_ANTIGRAVITY: 'off', AGENT_STANDUP_COWORK: 'off' };
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'agent-standup.js'), 'status', '--jsoon'], { env, encoding: 'utf8' });
+  assert.equal(r.status, 2); assert.equal(r.stderr.trim(), 'Unknown option "--jsoon".'); assert.equal(r.stdout, '');
+});
