@@ -27,8 +27,10 @@ const stat = (f) => { try { return fs.statSync(f); } catch { return null; } };
 
 // ---- finding the sessions
 let memo = { at: 0, home: undefined, rows: [], byId: new Map() };
+let journalCache = new Map(), journalHome;   /* session folder → the journal folder's mtime and its newest segment, for one Vibe home */
 function scan() {   // every session folder with the date and size of its messages, newest first; shared by all the polls of two seconds
   const h = home(), now = Date.now(); if (memo.home === h && now - memo.at < 2000) return memo;
+  if (journalHome !== h) { journalCache = new Map(); journalHome = h; }
   const rows = [], byId = new Map(), root = h ? path.join(h, 'logs', 'session') : '';
   let names = []; if (root) { try { names = fs.readdirSync(root, { withFileTypes: true }); } catch {} }
   for (const e of names) {
@@ -45,13 +47,18 @@ function scan() {   // every session folder with the date and size of its messag
     rows.push(row);
   }
   rows.sort((a, b) => b.mtime - a.mtime);
-  for (const r of rows.filter((x) => x.uni).slice(0, 40)) { const j = journalOf(r.dir); if (j) { r.journal = j.file; r.mtime = Math.max(r.mtime, j.mtime); r.size += j.size; } }   // between two snapshots only the journal is written: it is what says a session is moving
+  for (const r of rows.filter((x) => x.uni)) { const j = journalOf(r.dir); if (j) { r.journal = j.file; r.mtime = Math.max(r.mtime, j.mtime); r.size += j.size; } }   /* between two snapshots only the journal is written: every journal must be checked to know which sessions are moving */
+  const dirs = new Set([...byId.values()].map((x) => x.dir)); for (const d of journalCache.keys()) if (!dirs.has(d)) journalCache.delete(d);   /* forget the sessions that are gone */
   rows.sort((a, b) => b.mtime - a.mtime);
   memo = { at: now, home: h, rows, byId }; return memo;
 }
 function journalOf(dir) {   // the newest journal segment of a session
-  let names; try { names = fs.readdirSync(path.join(dir, 'journal')).filter((f) => f.endsWith('.jsonl')).sort(); } catch { return null; }
-  for (let i = names.length - 1; i >= 0 && i >= names.length - 2; i--) { const file = path.join(dir, 'journal', names[i]), st = stat(file); if (st) return i === names.length - 1 || st.size ? { file, mtime: st.mtimeMs, size: st.size } : null; }
+  const jd = path.join(dir, 'journal'), ds = stat(jd), dirMtime = ds ? ds.mtimeMs : null, hit = journalCache.get(dir);
+  if (hit && hit.dirMtime === dirMtime) { if (!hit.file) return null; const st = stat(hit.file); if (st) return { file: hit.file, mtime: st.mtimeMs, size: st.size }; }
+  if (!ds) { journalCache.set(dir, { dirMtime, file: '' }); return null; }
+  let names; try { names = fs.readdirSync(jd).filter((f) => f.endsWith('.jsonl')).sort(); } catch { return null; }   /* not cached: the next scan tries again */
+  journalCache.delete(dir); for (let i = names.length - 1; i >= 0 && i >= names.length - 2; i--) { const file = path.join(jd, names[i]), st = stat(file); if (st) { if (i === names.length - 1) journalCache.set(dir, { dirMtime, file }); return i === names.length - 1 || st.size ? { file, mtime: st.mtimeMs, size: st.size } : null; } }   /* a missing newest segment may fall back to the previous non-empty one; that race is not cached */
+  if (!names.length) journalCache.set(dir, { dirMtime, file: '' });
   return null;
 }
 const row = (id) => scan().byId.get(String(id)) || null;

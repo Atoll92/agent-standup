@@ -233,3 +233,19 @@ test('a Vibe session that says it waits on you needs you as long as the Vibe pro
     assert.deepEqual([at('running-long', 60e3), at('running-long', 45 * 60e3)], ['working', 'idle'], 'quiet for half an hour while at work: idle, as before');
   } finally { for (const d of [...dirs, ACTIVE]) fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+test('a resumed unified session stays newest when forty newer snapshots are idle', () => {
+  const vibe = require('../vibe.js'), keep = process.env.AGENT_STANDUP_VIBE, read = fs.readdirSync, home = path.join(tmp, 'many-vibe'), root = path.join(home, 'logs', 'session', 'unified'), target = 'resumed-target', now = Date.now(); let reads = 0, shift = 0; const clock = Date.now, later = () => { shift += 3000; }; Date.now = () => clock() + shift;   /* each later() lets the two-second scan memo run out */
+  try {
+    for (let i = 0; i < 40; i++) { const dir = path.join(root, 'idle-' + String(i).padStart(2, '0')); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'CURRENT'), '{}'); fs.utimesSync(path.join(dir, 'CURRENT'), (now - 3600e3) / 1000, (now - 3600e3) / 1000); }
+    const dir = path.join(root, target), journals = path.join(dir, 'journal'), journal = path.join(journals, '0000000000000001.jsonl'); fs.mkdirSync(journals, { recursive: true }); fs.writeFileSync(path.join(dir, 'CURRENT'), '{}'); fs.writeFileSync(journal, '{}\n'); fs.utimesSync(path.join(dir, 'CURRENT'), (now - 24 * 3600e3) / 1000, (now - 24 * 3600e3) / 1000); fs.utimesSync(journal, now / 1000, now / 1000);
+    process.env.AGENT_STANDUP_VIBE = home; assert.equal(vibe.sessions()[0].id, target); assert.equal(vibe.row(target).journal, journal);
+    later(); fs.readdirSync = (file, ...args) => { if (file === journals) reads++; return read(file, ...args); }; vibe.sessions(); assert.equal(reads, 0, 'an unchanged journal directory uses its cached newest segment');
+    later(); const newer = path.join(journals, '0000000000000002.jsonl'); fs.writeFileSync(newer, '{}\n'); fs.utimesSync(newer, (now + 1000) / 1000, (now + 1000) / 1000); fs.utimesSync(journals, (now + 2000) / 1000, (now + 2000) / 1000);
+    assert.equal(vibe.row(target).journal, newer, 'a new segment invalidates the cached newest journal'); assert.equal(reads, 1); assert.equal(vibe.sessions()[0].id, target);
+    later(); fs.utimesSync(journals, (now + 3000) / 1000, (now + 3000) / 1000); fs.readdirSync = (file, ...args) => { if (file === journals) throw Object.assign(new Error('EIO'), { code: 'EIO' }); return read(file, ...args); };
+    assert.equal(vibe.row(target).journal, undefined, 'an unreadable journal folder gives no journal'); later(); fs.readdirSync = read; assert.equal(vibe.row(target).journal, newer, 'a failed read is not cached: the next scan reads the folder again');
+    reads = 0; fs.readdirSync = (file, ...args) => { if (file === journals) reads++; return read(file, ...args); }; later(); process.env.AGENT_STANDUP_VIBE = path.join(tmp, 'other-vibe'); vibe.sessions(); later(); process.env.AGENT_STANDUP_VIBE = home; vibe.sessions(); assert.equal(reads, 1, 'another Vibe home starts a fresh cache');
+    later(); fs.rmSync(dir, { recursive: true, force: true }); assert.equal(vibe.row(target), null, 'a deleted session is gone'); assert.equal(vibe.sessions().length, 40);
+  } finally { Date.now = clock; fs.readdirSync = read; process.env.AGENT_STANDUP_VIBE = keep; fs.rmSync(home, { recursive: true, force: true }); }
+});
