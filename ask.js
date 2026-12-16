@@ -20,10 +20,11 @@ const clipTo = (s, n) => { s = String(s == null ? '' : s); return s.length > n ?
 // ---- which command lines are there
 function which(bin) {
   if (!bin) return '';
-  if (path.isAbsolute(bin)) { try { return fs.statSync(bin).isFile() ? bin : ''; } catch { return ''; } }
+  const executable = (f) => { try { if (!fs.statSync(f).isFile()) return false; if (process.platform !== 'win32') fs.accessSync(f, fs.constants.X_OK); return true; } catch { return false; } };
+  if (path.isAbsolute(bin)) return executable(bin) ? bin : '';
   const exts = process.platform === 'win32' ? (process.env.PATHEXT || '.EXE;.CMD;.BAT').split(';') : [''];
   const dirs = String(process.env.PATH || '').split(path.delimiter).concat(process.platform === 'win32' ? [] : [path.join(os.homedir(), '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin']);
-  for (const d of dirs) for (const e of exts) { if (!d) continue; const f = path.join(d, bin + e); try { if (fs.statSync(f).isFile()) return f; } catch {} }
+  for (const d of dirs) for (const e of exts) { if (!d) continue; const f = path.join(d, bin + e); if (executable(f)) return f; }
   return '';
 }
 
