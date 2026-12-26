@@ -38,6 +38,12 @@ test('options that need a value do not swallow the next option or short flag', (
   const normal = require('../ask.js')._parseArgs(['Q?', '--with', 'claude', '--file', 'math.js']); assert.strictEqual(normal.with, 'claude'); assert.deepStrictEqual(normal.files, ['math.js']);
 });
 
+test('a non-executable reviewer command is not listed as installed', { skip: process.platform === 'win32' }, () => {
+  const command = path.join(BIN, 'not-executable'); fs.writeFileSync(command, '#!/bin/sh\nexit 0\n', { mode: 0o644 });
+  const reviewer = require('../ask.js').reviewers({ reviewers: { blocked: { command: [command], readOnly: true } } }).blocked;
+  assert.strictEqual(reviewer.path, '');
+});
+
 test('the reviewers on this computer are listed; with several and none chosen, it asks which one instead of picking', () => {
   const l = ask(['--list', '--json']); assert.strictEqual(l.status, 0); const j = JSON.parse(l.stdout);
   for (const n of ['agy', 'codex', 'vibe', 'claude', 'llm']) assert.ok(j.reviewers.find((r) => r.name === n).installed, n);
