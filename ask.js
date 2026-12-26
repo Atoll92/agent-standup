@@ -264,8 +264,14 @@ function parseArgs(argv) {
     else if (a === '--conversation') o.conversation = next();
     else if (a === '--diff') { const v = argv[i + 1]; if (v != null && !v.startsWith('-') && (/\.\./.test(v) || isRev(v))) { o.diff = v; i++; } else o.diff = true; }   // --diff main, --diff main...HEAD; a question right after it is not a revision
     else if (a === '--file') o.files.push(next());
-    else if (a === '--timeout') o.timeout = +next();
-    else if (a === '--budget') o.budget = +next();
+    else if (a === '--timeout' || a === '--budget') {
+      const v = next(), n = Number(v);   /* reads the same forms as before (1e2, 0x10) */
+      if (!(Number.isFinite(n) && n > 0)) {
+        const need = a === '--timeout' ? 'a number of seconds' : 'an amount in USD';
+        throw new Error(`${a} needs ${need} above 0 (got ${JSON.stringify(v)})`);
+      }
+      if (a === '--timeout') o.timeout = n; else o.budget = n;
+    }
     else if (a === '--json') o.json = true;
     else if (a === '--force') o.force = true;
     else if (a === '--list') o.list = true;
