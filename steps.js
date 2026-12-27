@@ -21,7 +21,7 @@ const TOOLS = {
 
 const set = (w) => new Set(w.split(' '));
 const QUIET = set('cd pushd popd export set unset source . true false : echo printf pwd date whoami id uname hostname sleep wait test [ [[ printenv which type hash alias unalias ulimit umask trap shopt local declare typeset readonly read exit return break continue clear history basename dirname realpath readlink nproc arch uptime tty seq yes getconf for case function select fi done esac } )');
-const PREFIX = set('sudo time nohup command exec builtin env if then elif else while until do ! { (');
+const PREFIX = set('time nohup command exec builtin if then elif else while until do ! { (');
 const READ = set('cat head tail less more bat nl wc stat file du df diff cmp md5sum sha1sum sha256sum shasum xxd hexdump od strings jq yq sort uniq cut column tr awk gawk comm paste fold zcat tac rev');
 const SEARCH = set('grep egrep fgrep zgrep rg ag ack find fd fdfind ls tree locate exa eza');
 const WRITE = set('touch mkdir ln cp rsync install dd mktemp unzip zip gzip gunzip');
@@ -56,14 +56,63 @@ const firstPlain = (args) => args.find((a) => !a.startsWith('-') && !/^\w+=/.tes
 const afterPlain = (args) => { const i = args.findIndex((a) => !a.startsWith('-') && !/^\w+=/.test(a)); return i < 0 ? [] : args.slice(i + 1); };
 const shellWords = (t) => [...t.matchAll(/"((?:\\.|[^"\\])*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 
+const SUDO_LONG = {
+  user: 'u', group: 'g', prompt: 'p', chdir: 'D', 'close-from': 'C', role: 'r', type: 't', chroot: 'R',
+  askpass: '', bell: '', background: '', 'set-home': '', 'reset-timestamp': '', 'no-update': '', 'non-interactive': '', 'preserve-groups': '', stdin: '', shell: '', login: '',
+};
+const ENV_LONG = { unset: 'u', chdir: 'C', 'ignore-environment': '', debug: '' };
+
+function skipWrapperOptions(list, sudo) {
+  const long = sudo ? SUDO_LONG : ENV_LONG;
+  const short = sudo ? /^-[ABbEHkNnPSsi]*(?:([ugpDCrtR])(.*))?$/s : /^-[iv]*(?:([uCP])(.*))?$/s;
+  while (list[0]?.startsWith('-')) {
+    const option = list[0];
+    if (/["'\\]/.test(option)) return false;
+    if (option === '--' || (!sudo && option === '-')) {
+      if (sudo && /^\w+=/.test(list[1] ?? '')) return false;
+      list.shift();
+      break;
+    }
+    if (sudo && /^--preserve-env(?:=(?!#)[^\s,=]+(?:,[^\s,=]+)*)?$/.test(option)) { list.shift(); continue; }
+    const match = option.match(option.startsWith('--') ? /^--([^=]+)(?:=(.*))?$/s : short);
+    if (!match || option === '-') break;
+    let [, flag, attached] = match;
+    if (option.startsWith('--')) {
+      if (!Object.hasOwn(long, flag) || (!long[flag] && attached !== undefined)) break;
+      flag = long[flag];
+    } else if (attached === '') attached = undefined;
+    if (!flag) { list.shift(); continue; }
+    const value = attached ?? list[1];
+    if (value === undefined || (!value && !(sudo && flag === 'p')) || (sudo && flag !== 'p' && attached === undefined && value.startsWith('-'))) break;
+    if (value.startsWith('#') || (attached === undefined && /\\/.test(value))) return false;
+    if (sudo && flag === 'C' && (!/^\+?\d+$/.test(value) || Number(value) < 3 || Number(value) > 2147483647)) break;
+    if (flag === 'u' && !sudo && value.includes('=')) break;
+    if (sudo && 'ug'.includes(flag) && /[=\s]|^-/.test(value)) break;
+    list.splice(0, attached === undefined ? 2 : 1);
+  }
+  let commandIndex = 0;
+  while (commandIndex < list.length && /^\w+=/.test(list[commandIndex])) {
+    if (/["'\\]/.test(list[commandIndex])) return false;
+    commandIndex++;
+  }
+  const command = list[commandIndex];
+  return Boolean(command && !command.startsWith('-') && !command.includes('='));
+}
+
 function programCategory(words) {   // one program with its arguments: a step, VAGUE, QUIETLY, or what the command it wraps does (`bash -c`, `npx`, `find -exec`)
-  const list = [...words];
+  let list = [...words];
   for (let guard = 0; guard < 64; guard++) {   // past `sudo`, `FOO=bar`, `timeout 30`, `if`, `xargs -n 1` to the real program
     const w = list[0];
     if (w === undefined) return QUIETLY;
     if (/^\w+=/.test(w)) { list.shift(); continue; }
     if (w === 'command' && /^-[vV]$/.test(list[1] || '')) return QUIETLY;
     if (PREFIX.has(w)) { list.shift(); continue; }
+    if (w === 'sudo' || w === 'env') {
+      list.shift();
+      const rest = [...list];
+      if (skipWrapperOptions(rest, w === 'sudo')) list = rest;
+      continue;
+    }
     if (w === 'nice') { list.shift(); while (list[0] && list[0].startsWith('-')) { const option = list[0], name = option.split('=')[0]; if (option === '--') { list.shift(); break; } if (option === '-n') { if (/^[-+]?\d+$/.test(list[1] || '')) { list.splice(0, 2); continue; } break; } if (/^(?:-n[-+]?\d+|-\d+)$/.test(option)) { list.shift(); continue; } if (option.includes('=') && name.length >= 3 && '--adjustment'.startsWith(name)) { if (/^[-+]?\d+$/.test(option.slice(option.indexOf('=') + 1))) { list.shift(); continue; } break; } if (name.length >= 3 && '--adjustment'.startsWith(name)) { if (/^[-+]?\d+$/.test(list[1] || '')) { list.splice(0, 2); continue; } break; } break; } continue; }
     if (w === 'timeout' || w === 'gtimeout') { list.shift(); while (list[0] && list[0].startsWith('-')) { const option = list.shift(); if (option === '--') break; if (/^(?:-[fpv]*[ks]|--kill-after|--signal)$/.test(option)) list.shift(); } list.shift(); continue; }
     if (w === 'xargs') { list.shift(); while (list[0] && list[0].startsWith('-')) list.splice(0, /^(?:-[0oprtx]*[adEIJLnPRsS])$/.test(list[0]) || xargsLongTakesValue(list[0]) ? 2 : 1); if (!list.length) return QUIETLY; continue; }   // GNU and BSD xargs options that take a separate value, also last in a group of flags (-0I {})
