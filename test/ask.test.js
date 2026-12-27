@@ -38,6 +38,32 @@ test('options that need a value do not swallow the next option or short flag', (
   const normal = require('../ask.js')._parseArgs(['Q?', '--with', 'claude', '--file', 'math.js']); assert.strictEqual(normal.with, 'claude'); assert.deepStrictEqual(normal.files, ['math.js']);
 });
 
+for (const [opt, value, stderr] of [
+  ['--timeout', '30s', '--timeout needs a number of seconds above 0 (got "30s")\n'],
+  ['--timeout', 'ten', '--timeout needs a number of seconds above 0 (got "ten")\n'],
+  ['--timeout', '0', '--timeout needs a number of seconds above 0 (got "0")\n'],
+  ['--timeout', '-5', '--timeout needs a number of seconds above 0 (got "-5")\n'],
+  ['--timeout', 'Infinity', '--timeout needs a number of seconds above 0 (got "Infinity")\n'],
+  ['--timeout', '1e309', '--timeout needs a number of seconds above 0 (got "1e309")\n'],
+  ['--budget', 'free', '--budget needs an amount in USD above 0 (got "free")\n'],
+  ['--budget', '$1', '--budget needs an amount in USD above 0 (got "$1")\n'],
+  ['--budget', '0', '--budget needs an amount in USD above 0 (got "0")\n'],
+  ['--budget', '', '--budget needs an amount in USD above 0 (got "")\n'],
+]) {
+  test(`rejects invalid ${opt} value ${JSON.stringify(value)} before starting a reviewer`, () => {
+    const r = ask(['Q?', '--with', 'vibe', '--force', opt, value]);
+    assert.strictEqual(r.status, 2); assert.strictEqual(r.stderr, stderr); assert.strictEqual(r.calls.length, 0);
+  });
+}
+
+test('passes valid timeout and budget values to the reviewer', () => {
+  const more = { AGENT_STANDUP_ASK_DIR: path.join(tmp, 'valid-limits') };
+  const r = ask(['Q?', '--with', 'vibe', '--timeout', '45', '--budget', '0.25'], more); assert.strictEqual(r.status, 0, r.stderr);
+  const a = r.call.argv; assert.strictEqual(a[a.indexOf('--time-limit') + 1], '45'); assert.strictEqual(a[a.indexOf('--max-price') + 1], '0.25');
+  const scientific = ask(['Q?', '--with', 'vibe', '--timeout', '1e2'], more); assert.strictEqual(scientific.status, 0, scientific.stderr);
+  const b = scientific.call.argv; assert.strictEqual(b[b.indexOf('--time-limit') + 1], '100');
+});
+
 test('a non-executable reviewer command is not listed as installed', { skip: process.platform === 'win32' }, () => {
   const command = path.join(BIN, 'not-executable'); fs.writeFileSync(command, '#!/bin/sh\nexit 0\n', { mode: 0o644 });
   const reviewer = require('../ask.js').reviewers({ reviewers: { blocked: { command: [command], readOnly: true } } }).blocked;
