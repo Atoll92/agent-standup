@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.56.0
-- **Cursor Agent CLI sessions join the call**, next to those of Claude Code, Codex, Mistral Vibe and Antigravity: the sessions of `agent` / `cursor-agent` show in the list, on the board and in the call, each titled as Cursor titles it, with its sub-agents (Task calls) as their own characters. The app reads `~/.cursor` and never writes there. Turn it off with the `agentStandup.cursor` setting, `--cursor off` or `AGENT_STANDUP_CURSOR=off`. Started by vtsmau (#21); checked on made-up sessions only so far, so tell us if a real one looks wrong.
+- **Cursor Agent CLI sessions join the call**, next to those of Claude Code, Codex, Mistral Vibe and Antigravity: the sessions of `agent` / `cursor-agent` show in the list, on the board and in the call, each titled as Cursor titles it, with its sub-agents (Task calls) as their own characters. The app reads `~/.cursor` and never writes there. Turn it off with the `agentStandup.cursor` setting, `--cursor off` or `AGENT_STANDUP_CURSOR=off`. Started by vtsmau (#21).
 - **Commands run through `sudo` or `env` with options show what they really do:** `sudo -u www rm old.log` is a delete and `env -u CI npm test` a test run, instead of the step of whatever came after them on the line. By leninworld (#54).
 - **`agent-standup ask` leaves out a reviewer command that is not executable** on macOS and Linux, instead of offering it and failing. By leninworld (#49).
 - **`ask --timeout` and `--budget` stop with a clear error** when their value is not a number above 0. By leninworld (#52).
