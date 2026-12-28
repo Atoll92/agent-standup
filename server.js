@@ -10,11 +10,12 @@ const codex = require('./codex.js');     // Codex sessions, read as the same cal
 const vibe = require('./vibe.js');       // Mistral Vibe sessions, the same way (see vibe.js)
 const ask = require('./ask.js');   // second opinions (ask.js): a reviewer's session joins the call of the session that asked, as a sub-agent, and is not listed on its own
 const antigravity = require('./antigravity.js');   // Antigravity CLI sessions, the same way (see antigravity.js)
+const cursor = require('./cursor.js');   // Cursor Agent CLI sessions, the same way (see cursor.js)
 const limits = require('./limits.js');   // plan limits (5-hour and weekly windows), read from local files only (see limits.js)
 const steps = require('./steps.js');   // what kind of step each call was (read, test, delete…), and whether a command runs tests (see steps.js)
 const boards = require('./boards.js');   // Claude Whiteboards and Sheets, drawn again from the session's writes for the shared screen (see boards.js)
 const reply = require('./reply.js');     // the human's line, typed into the session's tmux pane (see reply.js); off unless AGENT_STANDUP_REPLY=on
-const SOURCES = [codex, vibe, antigravity], sourceOf = (proj) => SOURCES.find((m) => m.PROJ === proj) || null, guard = (fn, or) => { try { return fn(); } catch (e) { logError('reader', e); return or; } };   // guard: a session of another tool that cannot be read costs that session, never the list   // the tools other than Claude Code: each lists its sessions under one made-up project
+const SOURCES = [codex, vibe, antigravity, cursor], sourceOf = (proj) => SOURCES.find((m) => m.PROJ === proj) || null, guard = (fn, or) => { try { return fn(); } catch (e) { logError('reader', e); return or; } };   // guard: a session of another tool that cannot be read costs that session, never the list   // the tools other than Claude Code: each lists its sessions under one made-up project
 const kokoro = require('./kokoro.js');   // natural voices, installed on demand (see kokoro.js)
 const zlib = require('zlib');
 const { execFileSync, execFile } = require('child_process');
@@ -1170,7 +1171,8 @@ function parseRecord(st, r) {
 }
 const codexRecord = codex.parser({ toolLabel, clip, clipOut, testsOf, diffOf, resultMax: RESULT_MAX }), vibeRecord = vibe.parser({ toolLabel, clip: clipOut, resultMax: RESULT_MAX });   // Vibe clips only thoughts and outputs: without the codes of a terminal
 const agyRecord = antigravity.parser({ toolLabel, clip: clipOut, resultMax: RESULT_MAX });   // Antigravity hands its conversations over whole (state()): its parser only takes the helpers
-const recordOf = (sx) => (sx === codex ? codexRecord : sx === vibe ? vibeRecord : sx === antigravity ? agyRecord : parseRecord);
+const cursorRecord = cursor.parser({ toolLabel, clip: clipOut, resultMax: RESULT_MAX });   // Cursor clips only thoughts and outputs, like Vibe
+const recordOf = (sx) => (sx === codex ? codexRecord : sx === vibe ? vibeRecord : sx === antigravity ? agyRecord : sx === cursor ? cursorRecord : parseRecord);
 // A sub-agent the person named keeps that name on screen: the name given when it was launched, or else its type when that type is the person's own (.claude/agents/code-reviewer.md → "Code Reviewer").
 // The types Claude Code ships are not names: those agents get a first name from the page, as before.
 const STOCK_AGENT = /^(general-purpose|explore|plan|claude|agent|task|fork|main|default|worker|subagent|workflow-subagent|statusline-setup|output-style-setup|claude-code-guide|verification|magic-docs)$/i;

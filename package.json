@@ -108,6 +108,11 @@
           "default": true,
           "description": "%config.antigravity.description%"
         },
+        "agentStandup.cursor": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.cursor.description%"
+        },
         "agentStandup.reply": {
           "type": "boolean",
           "default": false,

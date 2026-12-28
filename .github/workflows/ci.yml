@@ -21,6 +21,7 @@ jobs:
           node --check codex.js
           node --check limits.js
           node --check vibe.js
+          node --check cursor.js
           node --check kokoro.js
           node --check kokoro-worker.js
           node --check supertonic-worker.js

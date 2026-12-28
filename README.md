@@ -126,6 +126,15 @@ Your agent can ask another model what it thinks of a decision, a plan or a diff,
 
 What leaves your computer is up to the reviewer's own tool: it sends what it is given and reads to its own provider. Checked with Claude Code 2.1.322 and Mistral Vibe 3.1.5; the Antigravity, Codex and `llm` recipes follow their documented options.
 
+## Cursor sessions too
+
+Sessions of the [Cursor Agent CLI](https://cursor.com/docs/cli/overview) (`agent` / `cursor-agent`, and Agents Window chats that share the same transcript layout) appear next to your Claude Code sessions: in the session list (project “Cursor”), on the board, and in the live call when one of them is the session you last typed in. Nothing to set up: the app reads the transcripts Cursor already writes under `~/.cursor/projects/*/agent-transcripts` (or `$CURSOR_DATA_DIR`), with titles and folders from `~/.cursor/chats/*/meta.json`, and never writes there.
+
+- **What is shown:** what you typed, what the agent says, each tool call (commands, reads, edits, searches, questions), **its sub-agents** (each joins the call under the task the lead gave it), and the end of each turn (`turn_ended`).
+- **On the board** a session that ends on an `AskQuestion` shows as “needs you”.
+- **Not shown:** tool results (Cursor does not write them back into the JSONL), pictures, and token totals.
+- **Turn it off or point it elsewhere:** in VS Code, the setting `agentStandup.cursor`; anywhere else `AGENT_STANDUP_CURSOR=off`, or `AGENT_STANDUP_CURSOR=/path/to/cursor-home` (command line: `--cursor off` or `--cursor DIR`). With `--projects DIR`, Cursor sessions are only read if you also pass `--cursor`.
+
 ## Cowork sessions too
 
 Sessions of Cowork (a tab of the Claude desktop app) appear next to your Claude Code sessions: in the session list (project “Cowork”), on the board, and in the live call when one of them is the most recent. Nothing to set up: Cowork records its sessions in the format of Claude Code, in the desktop app's own folder (`local-agent-mode-sessions`). Agent Standup reads them there and never writes there.
@@ -328,6 +337,7 @@ Browsers allow sound only after a click: the call plays from the start, silent, 
 | `agentStandup.codex` | `true` | Also show Codex sessions (read from `~/.codex/sessions`, or `$CODEX_HOME`). Turn off to show Claude Code sessions only |
 | `agentStandup.vibe` | `true` | Also show Mistral Vibe sessions (read from `~/.vibe/logs/session`, or `$VIBE_HOME`). Turn off to leave them out |
 | `agentStandup.antigravity` | `true` | Also show Antigravity CLI sessions (agy, read from `~/.gemini/antigravity-cli`). Turn off to leave them out |
+| `agentStandup.cursor` | `true` | Also show Cursor Agent CLI sessions (read from `~/.cursor/projects/*/agent-transcripts`, or `$CURSOR_DATA_DIR`). Turn off to leave them out |
 | `agentStandup.reply` | `false` | Let the call type your line into the followed Claude Code session's tmux pane ([Talk to the session from the call](#talk-to-the-session-from-the-call), Linux only for now). Anyone who can run commands as you can then type into your sessions |
 | `agentStandup.claudePath` | _(auto)_ | Full path to the Claude Code executable if it isn't found automatically (needed only for translation) |
 | `agentStandup.autoOpen` | `false` | Open the call when VS Code starts |
