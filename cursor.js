@@ -96,13 +96,34 @@ function cwdFromSlug(slug) {
   }
   return '';
 }
-const cwd = (id) => { const m = metaOf(id); if (m.cwd) return m.cwd; const r = row(id); return r ? cwdFromSlug(r.slug) : ''; };
+// Better than the slug alone: a tool call that names a file by its full path. The folder above it that gives the same slug is the cwd, whatever its name holds.
+const slugKey = (s) => dirKey(s).replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase();   /* without case: a Windows drive letter can be written both ways */
+function folderFor(file, slug) {   // the topmost match: a folder below it whose name has no a-z or 0-9 gives the same slug
+  let out = ''; for (let d = path.resolve(file), up; ; d = up) { if (slugKey(d) === slug) out = d; up = path.dirname(d); if (up === d) break; }
+  const st = out && stat(out); return st && st.isDirectory() ? out : '';
+}
+const cwdCache = new Map(), CWD_READ = 128 * 1024;   /* transcript → { size, cwd }; the first calls are enough, and a long list of chats stays quick to read */
+function cwdFromCalls(r) {
+  const size = Math.min(r.size, CWD_READ), hit = cwdCache.get(r.file); if (hit && (hit.cwd || hit.size === size)) return hit.cwd;
+  const slug = slugKey(r.slug); let cwd = '';
+  for (const l of slug ? readPart(r.file, 0, size).split('\n') : []) {
+    if (!l.includes('"tool_use"')) continue; let j; try { j = JSON.parse(l); } catch { continue; }
+    for (const b of Array.isArray((j.message || {}).content) ? j.message.content : []) {
+      const i = (b && b.type === 'tool_use' && b.input) || {};
+      for (const f of [i.path, i.file_path, i.filePath, i.target_directory, i.working_directory]) if (!cwd && typeof f === 'string' && path.isAbsolute(f)) cwd = folderFor(f, slug);
+    }
+    if (cwd) break;
+  }
+  if (cwdCache.size > 2000) cwdCache.clear(); cwdCache.set(r.file, { size, cwd }); return cwd;
+}
+const folderOf = (r) => metaOf(r.id).cwd || cwdFromCalls(r) || cwdFromSlug(r.slug);
+const cwd = (id) => { const r = row(id); return r ? folderOf(r) : metaOf(id).cwd; };
 const under = (cwd, key) => { for (let d = String(cwd || ''); d;) { if (dirKey(d) === key) return true; const up = path.dirname(d); if (up === d) return false; d = up; } return false; };
 const inProject = (id, key) => { if (!row(id) || !key) return false; if (key === PROJ) return true; const c = cwd(id), d = dirKey(c); return d === key || (d.startsWith(key + '-') && under(c, key)); };
 const projectLabel = (cwd) => { const h = os.homedir(), rel = cwd && cwd.startsWith(h + path.sep) ? cwd.slice(h.length + 1) : cwd; return 'Cursor' + (rel ? ' · ' + rel.split(path.sep).join('/') : ''); };
 
 function sessions(limit = 80) {
-  return scan().rows.slice(0, limit).map((r) => { const m = metaOf(r.id), c = m.cwd || cwdFromSlug(r.slug); return { ...r, cwd: c, dir: dirKey(c), mtime: Math.max(r.mtime, m.updated || 0) }; });
+  return scan().rows.slice(0, limit).map((r) => { const m = metaOf(r.id), c = folderOf(r); return { ...r, cwd: c, dir: dirKey(c), mtime: Math.max(r.mtime, m.updated || 0) }; });
 }
 
 // ---- names: the title in meta.json, else the first <user_query>
