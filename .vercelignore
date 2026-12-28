@@ -12,6 +12,8 @@
 !/TERMS.md
 !/TRADEMARKS.md
 !/vercel.json
+# git's history stays for the build, which dates each page from it (when its source last changed); only website/dist is served.
+!/.git
 /public/*
 !/public/favicon.svg
 !/public/index.html
