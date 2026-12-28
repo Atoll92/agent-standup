@@ -22,9 +22,10 @@ function reviewStats() {
 
   function open(path) {   // a new file; path is relative to whatever folder the visitor picked
     end();
-    const sub = /(^|\/)subagents\//.test(path) || /\/agent-[^/]*\.jsonl$/.test(path);
+    const parts = path.split('/'), subdir = parts.lastIndexOf('subagents', parts.length - 2);
+    const sub = subdir >= 0 || /\/agent-[^/]*\.jsonl$/.test(path);
     R.files++; if (sub) R.subFiles++;
-    const parts = path.split('/'), proj = parts.length > 1 ? parts[parts.length - (sub ? 4 : 2)] : '';
+    const proj = parts[subdir >= 0 ? subdir - 2 : parts.length - (sub ? 4 : 2)];
     if (proj) R.projects.add(proj);
     f = { sub, idx: R.files, prev: 0, prompt: 0, lastA: 0, run: 0, ids: new Set() };
   }
