@@ -18,6 +18,19 @@ const site = String(conf.url || '').replace(/\/?$/, '/'), waitlist = /^https:\/\
 const hwVideo = /^[\w-]{6,20}$/.test(conf.halloweenVideo || '') ? conf.halloweenVideo : '';
 const hwPin = (html) => (hwVideo ? html.replace(/<!--HWSHOP-->[\s\S]*?<!--\/HWSHOP-->\n?/g, '').replace(/<!--\/?HWVIDEO-->/g, '').replace(/__HALLOWEEN_YT__/g, hwVideo) : html.replace(/<!--HWVIDEO-->[\s\S]*?<!--\/HWVIDEO-->\n?/g, '').replace(/<!--\/?HWSHOP-->/g, ''));
 if (!/^https:\/\/[^/]+\/$/.test(site)) throw new Error('website/site.json: "url" must be the https address of the site');
+// When each page's source last changed, from git: the dateModified of a guide, its "Updated" line and the sitemap's lastmod. The host may build from a shallow clone,
+// where every file would look changed in its last few commits: the history is then fetched without the files' contents, and if that fails no date is given at all.
+const gitDates = (() => {
+  const git = (...a) => require('child_process').execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 90e3 }).trim();
+  try {
+    if (git('rev-parse', '--is-shallow-repository') === 'true') git('fetch', '--quiet', '--unshallow', '--filter=blob:none');
+    if (git('rev-parse', '--is-shallow-repository') !== 'false') return null;
+    const last = {}, first = {}; let d = '';
+    for (const l of git('log', '--format=@%cs', '--name-only', '--', 'website', 'PRIVACY.md', 'TERMS.md', 'TRADEMARKS.md').split('\n')) { if (l[0] === '@') d = l.slice(1); else if (l) { if (!last[l]) last[l] = d; first[l] = d; } }
+    return { last, first };
+  } catch { return null; }
+})();
+const changed = (...files) => (gitDates ? files.map((f) => gitDates.last[f]).filter(Boolean).sort().pop() || '' : ''), created = (f) => (gitDates && gitDates.first[f]) || '';
 // Visits are counted by the host (Vercel Web Analytics, switched on in the project's settings; no cookie, see PRIVACY.md). This is the tag Vercel gives for a plain HTML site,
 // which is all its npm package adds. Only on the site's own address, so not on a preview or a copy opened from a folder, and not for a browser that sends Do Not Track.
 // The buttons and links people click, counted by name with Vercel custom events (Pro plan): which way of installing, which download, from which part of the page.
@@ -78,16 +91,26 @@ const pick = "(ls) => { for (const l of ls) { const s = String(l).toLowerCase(),
 const LOCAL_PRICE = { en: '≈ US$2.20', es: '≈ US$2.20', 'zh-TW': '≈ NT$72', 'zh-CN': '≈ ¥15', da: '≈ 15 kr.', 'pt-BR': '≈ R$ 12', ja: '≈ 350円', ko: '≈ 2,900원', pl: '≈ 9 zł', vi: '≈ 56.000 ₫' };
 // <!--LD--> in a page: what search engines and AI assistants read about it, in the page's own language. The app (SoftwareApplication) with the page's description,
 // and its questions (FAQPage), taken from the cards of the "questions" section as the page shows them, so a question added there is in it too.
+// Who makes the app and the site, and the app itself, named once with an @id so every page's data points at the same two things.
+const ORG = { '@type': 'Organization', '@id': site + '#publisher', name: 'Double Geste', url: site, logo: site + 'brand/icon.png' }, APP_ID = site + '#app';
+const ld = (graph) => '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c') + '</script>';
 function structured(html, lang) {
   const text = (s) => decode(s.replace(/<a\b[\s\S]*?<\/a>/g, '').replace(/<[^>]+>/g, ' ')).replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const about = decode((/<meta name="description" content="([^"]*)"/.exec(html) || [])[1] || ''), part = (/<section id="questions">([\s\S]*?)<\/section>/.exec(html) || [])[1] || '';
   const faq = [...part.matchAll(/<div class="card"><h3>([\s\S]*?)<\/h3>([\s\S]*?)<\/div>/g)].map((m) => ({ '@type': 'Question', name: text(m[1]), acceptedAnswer: { '@type': 'Answer', text: text(m[2]) } }));
-  const app = { '@type': 'SoftwareApplication', name: 'Agent Standup', description: about, url: site, image: site + 'brand/icon.png', applicationCategory: 'DeveloperApplication', operatingSystem: 'macOS, Windows, Linux', softwareVersion: version, license: 'https://opensource.org/licenses/MIT', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, downloadUrl: 'https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup', sameAs: ['https://github.com/Atoll92/agent-standup', 'https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup', 'https://open-vsx.org/extension/DoubleGeste/agent-standup', 'https://www.npmjs.com/package/@double_geste/agent-standup'] };
-  const graph = [app].concat(faq.length ? [{ '@type': 'FAQPage', inLanguage: lang, mainEntity: faq }] : []);
-  return '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c') + '</script>';
+  const app = { '@type': 'SoftwareApplication', '@id': APP_ID, name: 'Agent Standup', description: about, author: { '@id': ORG['@id'] }, publisher: { '@id': ORG['@id'] }, url: site, image: site + 'brand/icon.png', applicationCategory: 'DeveloperApplication', operatingSystem: 'macOS, Windows, Linux', softwareVersion: version, license: 'https://opensource.org/licenses/MIT', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, downloadUrl: 'https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup', sameAs: ['https://github.com/Atoll92/agent-standup', 'https://marketplace.visualstudio.com/items?itemName=DoubleGeste.agent-standup', 'https://open-vsx.org/extension/DoubleGeste/agent-standup', 'https://www.npmjs.com/package/@double_geste/agent-standup'] };
+  const website = { '@type': 'WebSite', '@id': site + '#website', name: 'Agent Standup', url: site, inLanguage: lang, publisher: { '@id': ORG['@id'] } };
+  return ld([ORG, website, app].concat(faq.length ? [{ '@type': 'FAQPage', inLanguage: lang, mainEntity: faq }] : []));
 }
+// A shop page: the pack it sells (Product), at its price. "From 2 €, pay more if you like": the offer is the 2 €.
+function product(html, lang, url) {
+  const g = (r) => decode((r.exec(html) || [])[1] || '');
+  return ld([ORG, { '@type': 'Product', '@id': url + '#product', name: g(/<meta property="og:title" content="([^"]*)"/).replace(/\s*·\s*Agent Standup$/, ''), description: g(/<meta name="description" content="([^"]*)"/), image: g(/<meta property="og:image" content="([^"]*)"/), brand: { '@type': 'Brand', name: 'Agent Standup' }, url,
+    offers: { '@type': 'Offer', price: '2.00', priceCurrency: 'EUR', availability: 'https://schema.org/InStock', url, seller: { '@id': ORG['@id'] } } }]);
+}
+const lastmod = {};   // sitemap path → the date its sources last changed
 // slug: '' for the home page, whose links are relative, or 'shop/' for the shop, whose links all start with /
-function languages(source, slug) {
+function languages(source, slug, file) {   // file: the template, for the sitemap's date (with the language's own texts)
 for (const [code, name, label, htmlLang, dir] of LANGS) {
   const cat = locales[code] || {}, up = dir ? '../' : '', at = (d) => (slug ? '/' + d + slug : (up + d) || './'), t = (en, fr) => (code === 'en' ? en : code === 'fr' && fr != null ? fr : cat[en] || en);
   const menu = `<details class="langs"><summary aria-label="${esc(t('Language', 'Langue'))}">${label}</summary><div>${LANGS.map(([c, n, , hl, d]) => `<a href="${at(d)}" hreflang="${c}" lang="${hl}" data-lang="${c}"${c === code ? ' aria-current="true"' : ''}>${n}</a>`).join('')}</div></details>`;
@@ -104,12 +127,13 @@ for (const [code, name, label, htmlLang, dir] of LANGS) {
     .replace('<!--LOCALPRICE-->', LOCAL_PRICE[code] ? `<span class="local">${LOCAL_PRICE[code]}</span>` : '').replace('<!--HREFLANG-->', alternates).replace('<!--REDIRECT-->\n', redirect ? redirect + '\n' : '').replace('<!--LANGS-->', menu)
     .replace('__COPY__', () => JSON.stringify(COPY.map(([en, fr]) => t(en, fr))))
     .replace(/\{people\}/g, people).replace(/\{coffees\}/g, coffees).replace(/\{stars\}/g, stars);
-  write(dir + slug + 'index.html', html.replace('<!--LD-->', () => structured(html, htmlLang)));
+  lastmod[dir + slug] = changed(file, `website/locales/${code}.json`);
+  write(dir + slug + 'index.html', html.replace('<!--LD-->', () => structured(html, htmlLang)).replace('</head>', () => (slug.startsWith('shop/') ? product(html, htmlLang, site + dir + slug) + '\n' : '') + '</head>'));
 }
 }
-languages(home, '');
-languages(hwPin(read('website/src/shop.html')), 'shop/');   // the shop shows the Halloween video once it is online
-languages(read('website/src/shop-grove.html'), 'shop/grove/');   // the Grove pack: a shop page of its own, /shop/grove/, /fr/shop/grove/…
+languages(home, '', 'website/src/home.html');
+languages(hwPin(read('website/src/shop.html')), 'shop/', 'website/src/shop.html');   // the shop shows the Halloween video once it is online
+languages(read('website/src/shop-grove.html'), 'shop/grove/', 'website/src/shop-grove.html');   // the Grove pack: a shop page of its own, /shop/grove/, /fr/shop/grove/…
 
 // ---- the plain pages. Just enough Markdown for what those files use: titles, paragraphs, lists, tables, bold, code, fenced code blocks, links.
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" rel="noopener">$1</a>').replace(/(^|[\s(（：])(https?:\/\/[^\s<)\u0080-\uffff]+[^\s<).,\u0080-\uffff])/g, '$1<a href="$2" rel="noopener">$2</a>');
@@ -133,13 +157,22 @@ const GUIDES = ['claude-code-subagents', 'codex-sessions', 'mistral-vibe-session
 // A guide can have translations beside it: website/guides/<slug>.<code>.md (code as in LANGS), its first line "# title", its second "description: …".
 // Each is a page of its own at /<language folder>/<slug>/, with the hreflang links and a language menu between the versions, and is in the sitemap.
 const pages = [], translated = [];
+// The line under a guide's title: when it last changed, in its own language.
+const UPDATED = { en: (d) => `Updated ${d}`, fr: (d) => `Mis à jour le ${d}`, 'zh-TW': (d) => `更新於 ${d}`, 'zh-CN': (d) => `更新于 ${d}`, es: (d) => `Actualizado el ${d}`, de: (d) => `Aktualisiert am ${d}`, da: (d) => `Opdateret ${d}`, 'pt-BR': (d) => `Atualizado em ${d}`, ja: (d) => `更新日：${d}`, ko: (d) => `업데이트: ${d}`, pl: (d) => `Zaktualizowano ${d}`, vi: (d) => `Cập nhật ${d}` };
 function page(file, slug, title, about, own = {}) {   // own: { code: [title, description, markdown] }, a version the repository already holds in another form
-  const versions = [['en', title, about, read(file).replace(/^# .+\n/, ''), LANGS[0]]];
-  for (const l of LANGS.slice(1)) { if (own[l[0]]) { versions.push([l[0], ...own[l[0]], l]); continue; } const f = file.startsWith('website/guides/') ? file.replace(/\.md$/, `.${l[0]}.md`) : `website/pages/${slug}.${l[0]}.md`; if (file !== f && fs.existsSync(path.join(root, f))) { const m = /^# (.+)\ndescription: (.+)\n/.exec(read(f)); if (!m) throw new Error(f + ': the first line must be "# title", the second "description: …"'); versions.push([l[0], m[1], m[2], read(f).slice(m[0].length), l]); } }
-  pages.push({ slug, title, about });
+  const versions = [['en', title, about, read(file).replace(/^# .+\n/, ''), LANGS[0], file]], guide = file.startsWith('website/guides/');
+  for (const l of LANGS.slice(1)) { if (own[l[0]]) { versions.push([l[0], ...own[l[0]], l, file]); continue; } const f = file.startsWith('website/guides/') ? file.replace(/\.md$/, `.${l[0]}.md`) : `website/pages/${slug}.${l[0]}.md`; if (file !== f && fs.existsSync(path.join(root, f))) { const m = /^# (.+)\ndescription: (.+)\n/.exec(read(f)); if (!m) throw new Error(f + ': the first line must be "# title", the second "description: …"'); versions.push([l[0], m[1], m[2], read(f).slice(m[0].length), l, f]); } }
+  pages.push({ slug, title, about, file });
   const many = versions.length > 1, alternates = many ? versions.map(([c, , , , l]) => `<link rel="alternate" hreflang="${c}" href="${site}${l[4]}${slug}/">`).join('\n') + `\n<link rel="alternate" hreflang="x-default" href="${site}${slug}/">\n` : '';
-  for (const [code, t, ab, md, l] of versions) {
-    const dir = l[4], up = dir ? '../../' : '../';
+  for (const [code, t, ab, md, l, f] of versions) {
+    const dir = l[4], up = dir ? '../../' : '../', url = `${site}${dir}${slug}/`, d = changed(f), born = created(f);
+    lastmod[`${dir}${slug}/`] = d;
+    const crumbs = { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Agent Standup', item: site + dir }, { '@type': 'ListItem', position: 2, name: t, item: url }] };
+    const about = { '@type': 'SoftwareApplication', '@id': APP_ID, name: 'Agent Standup', url: site };
+    const data = ld([ORG, about, crumbs, guide
+      ? { '@type': 'TechArticle', '@id': url + '#article', headline: t, description: ab, inLanguage: l[3], url, mainEntityOfPage: url, image: site + 'brand/social.jpg', author: { '@id': ORG['@id'] }, publisher: { '@id': ORG['@id'] }, about: { '@id': APP_ID }, ...(d ? { dateModified: d } : {}), ...(born ? { datePublished: born } : {}) }
+      : { '@type': 'WebPage', '@id': url, name: t, description: ab, inLanguage: l[3], url, publisher: { '@id': ORG['@id'] }, about: { '@id': APP_ID } }]);
+    const when = guide && d ? `    <p class="updated">${UPDATED[code](`<time datetime="${d}">${new Intl.DateTimeFormat(l[3], { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'))}</time>`)}</p>\n` : '';
     if (dir) translated.push(dir + slug + '/');
     const menu = many ? `<details class="langs"><summary aria-label="Language">${l[2]}</summary><div>${versions.map(([c, , , , v]) => `<a href="${up}${v[4]}${slug}/" hreflang="${c}" lang="${v[3]}"${c === code ? ' aria-current="true"' : ''}>${v[1]}</a>`).join('')}</div></details>` : '';
     write(`${dir}${slug}/index.html`, `<!doctype html>
@@ -150,8 +183,10 @@ function page(file, slug, title, about, own = {}) {   // own: { code: [title, de
 <title>${esc(t)} — Agent Standup</title>
 <meta name="description" content="${esc(ab)}">
 <meta name="theme-color" content="#0e2328">
-<link rel="canonical" href="${site}${dir}${slug}/">
-${alternates}<link rel="icon" href="${up}brand/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="${url}">
+${alternates}<meta property="og:type" content="${guide ? 'article' : 'website'}"><meta property="og:site_name" content="Agent Standup"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(ab)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${site}brand/social.jpg"><meta name="twitter:card" content="summary_large_image">
+${guide && d ? `<meta property="article:modified_time" content="${d}">\n` : ''}${data}
+<link rel="icon" href="${up}brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${up}style.css">
 ${analytics}
 </head>
@@ -163,7 +198,7 @@ ${analytics}
   </header>
   <main class="doc">
     <h1>${esc(t)}</h1>
-${dir ? markdown(md).replace(/\ssrc="\.\.\//g, ' src="../../').replace(new RegExp(`href="${site.replace(/[.\/]/g, '\\$&')}(${GUIDES.join('|')})/"`, 'g'), `href="${site}${dir}$1/"`) : markdown(md)}
+${when}${dir ? markdown(md).replace(/\ssrc="\.\.\//g, ' src="../../').replace(new RegExp(`href="${site.replace(/[.\/]/g, '\\$&')}(${GUIDES.join('|')})/"`, 'g'), `href="${site}${dir}$1/"`) : markdown(md)}
   </main>
 </div>
 <footer><div class="wrap"><nav><a href="../">Agent Standup</a><a href="${up}${dir}privacy/">Privacy</a><a href="${up}${dir}name-and-logo/">Name and logo</a><a href="${up}${dir}claude-code-subagents/">Claude Code sub-agents</a><a href="${up}${dir}codex-sessions/">Codex sessions</a><a href="${up}${dir}mistral-vibe-sessions/">Mistral Vibe sessions</a><a href="${up}${dir}claude-code-notifications/">Claude Code notifications</a><a href="${up}${dir}codex-notifications/">Codex notifications</a><a href="${up}${dir}claude-code-multiple-sessions/">Multiple Claude Code sessions</a><a href="${up}${dir}claude-code-monitoring-tools/">Claude Code monitoring tools</a><a href="${up}${dir}claude-duet-claude-code/">Claude Duet and Claude Code</a><a href="https://github.com/Atoll92/agent-standup" rel="noopener">GitHub</a></nav></div></footer>
@@ -192,19 +227,22 @@ page('TRADEMARKS.md', 'name-and-logo', 'Name and logo', 'The code of Agent Stand
   const jsStart = app.indexOf(sep + '//  cast: soft mascots'), jsEnd = app.indexOf(sep + '//  state'), cssStart = app.indexOf('/* character animation'), cssLast = app.indexOf('@media (prefers-reduced-motion:reduce)', cssStart), cssEnd = app.indexOf('\n', cssLast);
   if (jsStart < 0 || jsEnd <= jsStart || cssStart < 0 || cssLast < 0 || cssEnd < 0) throw new Error('art markers not found in public/index.html');
   const strip = (f) => read(f).replace(/\nif \(typeof module[^\n]*\n?$/, '\n'), stats = strip('website/src/review-stats.js'), lines = strip('website/src/review-lines.js');   // the reader, and what the cast says (its recordings are in website/static/review/, made by scripts/review-voices.js)
+  lastmod['review/'] = changed('website/src/review.html', 'website/src/review-stats.js', 'website/src/review-lines.js');
   write('review/index.html', read('website/src/review.html').replace('/*ART_CSS*/', () => app.slice(cssStart, cssEnd)).replace('/*ART_JS*/', () => app.slice(jsStart, jsEnd)).replace('/*STATS_JS*/', () => stats).replace('/*LINES_JS*/', () => lines)
-    .replace(/__SITE__/g, site).replace('<!--ANALYTICS-->', () => analytics));
+    .replace(/__SITE__/g, site).replace('<!--ANALYTICS-->', () => analytics)
+    .replace('</head>', () => ld([ORG, { '@type': 'WebApplication', '@id': site + 'review/#app', name: 'Your performance review, by your Claude Code agents', url: site + 'review/', applicationCategory: 'DeveloperApplication', operatingSystem: 'Any (in the browser)', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, publisher: { '@id': ORG['@id'] }, isPartOf: { '@id': site + '#website' } }]) + '\n</head>'));
 }
 for (const l of LANGS.slice(1)) for (const g of [...GUIDES, 'privacy', 'terms', 'name-and-logo']) if (!fs.existsSync(path.join(dist, l[4], g, 'index.html'))) throw new Error(`${['privacy', 'terms', 'name-and-logo'].includes(g) ? 'website/pages' : 'website/guides'}/${g}.${l[0]}.md is missing: the ${l[1]} home page and guides link to it`);   // see the href rule of the language pages
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}sitemap.xml\n`);
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...LANGS.map((l) => l[4]), ...LANGS.map((l) => l[4] + 'shop/'), ...LANGS.map((l) => l[4] + 'shop/grove/'), 'claude-code-subagents/', 'codex-sessions/', 'mistral-vibe-sessions/', 'claude-code-session-files/', 'claude-code-notifications/', 'codex-notifications/', 'claude-code-multiple-sessions/', 'claude-code-monitoring-tools/', 'claude-duet-claude-code/', 'review/', 'privacy/', 'terms/', 'name-and-logo/', ...translated].map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...LANGS.map((l) => l[4]), ...LANGS.map((l) => l[4] + 'shop/'), ...LANGS.map((l) => l[4] + 'shop/grove/'), 'claude-code-subagents/', 'codex-sessions/', 'mistral-vibe-sessions/', 'claude-code-session-files/', 'claude-code-notifications/', 'codex-notifications/', 'claude-code-multiple-sessions/', 'claude-code-monitoring-tools/', 'claude-duet-claude-code/', 'review/', 'privacy/', 'terms/', 'name-and-logo/', ...translated].map((p) => `  <url><loc>${site}${p}</loc>${lastmod[p] ? `<lastmod>${lastmod[p]}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`);
 // /llms.txt (llmstxt.org): the site in plain Markdown for AI assistants and their search crawlers: what the app is, how to install it, the guides, the questions of the home page.
+// /llms-full.txt: the same, followed by the whole text of every guide in English, for an assistant that reads one file instead of following links.
 {
   const qa = JSON.parse(/"@type":"FAQPage"[\s\S]*?"mainEntity":(\[[\s\S]*?\])\}\]\}<\/script>/.exec(fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace(/\\u003c/g, '<'))[1]);
   const guides = pages.filter((p) => !['privacy', 'terms', 'name-and-logo'].includes(p.slug));
-  write('llms.txt', `# Agent Standup
+  const llms = `# Agent Standup
 
-> Agent Standup shows every AI coding agent session on your computer (Claude Code, Codex, Mistral Vibe, the Antigravity CLI and Claude Cowork) as a live team video call with drawn characters: who is working, who is stuck, who waits on another agent, and who needs you. Free and open source (MIT), runs locally, costs no tokens. Version ${version}.
+> Agent Standup shows every AI coding agent session on your computer (Claude Code, Codex, Mistral Vibe, the Antigravity CLI, the Cursor Agent CLI and Claude Cowork) as a live team video call with drawn characters: who is working, who is stuck, who waits on another agent, and who needs you. Free and open source (MIT), runs locally, costs no tokens. Version ${version}.
 
 It only reads the session files those tools already write (for Claude Code, \`~/.claude/projects\`); it never starts, stops or drives an agent and sends nothing by default. Sub-agents appear as their own characters beside their lead. A shared screen shows what each agent is doing (commands and their output, file edits, artifacts), and voices read the call aloud if you want. In VS Code, counts in the status bar turn red when a session waits for your answer; the desktop app has a menu bar indicator and a notification. There is also a board of every session, a replay of past sessions that jumps to the first error, and a one-line status for the Claude Code status line or tmux. The interface speaks 11 languages.
 
@@ -230,7 +268,11 @@ ${qa.map((q) => `**${q.name}** ${q.acceptedAnswer.text}`).join('\n\n')}
 - [Changelog](https://github.com/Atoll92/agent-standup/blob/main/CHANGELOG.md)
 - [Privacy](${site}privacy/)
 - [Character packs](${site}shop/grove/): optional, 2 € each
-`);
+- [The whole text of every guide, in one file](${site}llms-full.txt)
+`;
+  write('llms.txt', llms);
+  const full = guides.map((p) => `# ${p.title}\n\nURL: ${site}${p.slug}/${lastmod[p.slug + '/'] ? `\nUpdated: ${lastmod[p.slug + '/']}` : ''}\n\n${read(p.file).replace(/^# .+\n/, '').replace(/\]\(\.\.\//g, `](${site}`).replace(/(src|href)="\.\.\//g, `$1="${site}`).trim()}`);
+  write('llms-full.txt', llms + '\n---\n\n' + full.join('\n\n---\n\n') + '\n');
 }
 const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
 console.log(`website built for ${site} in website/dist (v${version}, ${(size(dist) / 1048576).toFixed(1)} MB${waitlist ? ', waitlist on' : ', no waitlist form yet'}, ${people} supporter(s))`);
