@@ -21,14 +21,15 @@ if (!/^https:\/\/[^/]+\/$/.test(site)) throw new Error('website/site.json: "url"
 // When each page's source last changed, from git: the dateModified of a guide, its "Updated" line and the sitemap's lastmod. The host may build from a shallow clone,
 // where every file would look changed in its last few commits: the history is then fetched without the files' contents, and if that fails no date is given at all.
 const gitDates = (() => {
-  const git = (...a) => require('child_process').execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 90e3 }).trim();
+  const git = (...a) => require('child_process').execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 90e3 }).trim();
+  const none = (why) => { console.log('no page dates: ' + String(why).split('\n').filter(Boolean).slice(0, 3).join(' / ')); return null; };
   try {
-    if (git('rev-parse', '--is-shallow-repository') === 'true') git('fetch', '--quiet', '--unshallow', '--filter=blob:none');
-    if (git('rev-parse', '--is-shallow-repository') !== 'false') return null;
+    if (git('rev-parse', '--is-shallow-repository') === 'true') { const url = git('remote').split('\n').includes('origin') ? 'origin' : 'https://github.com/Atoll92/agent-standup.git'; git('fetch', '--quiet', '--unshallow', '--filter=blob:none', url, 'HEAD'); }
+    if (git('rev-parse', '--is-shallow-repository') !== 'false') return none('the clone is still shallow');
     const last = {}, first = {}; let d = '';
     for (const l of git('log', '--format=@%cs', '--name-only', '--', 'website', 'PRIVACY.md', 'TERMS.md', 'TRADEMARKS.md').split('\n')) { if (l[0] === '@') d = l.slice(1); else if (l) { if (!last[l]) last[l] = d; first[l] = d; } }
     return { last, first };
-  } catch { return null; }
+  } catch (e) { return none(e.stderr || e.message); }
 })();
 const changed = (...files) => (gitDates ? files.map((f) => gitDates.last[f]).filter(Boolean).sort().pop() || '' : ''), created = (f) => (gitDates && gitDates.first[f]) || '';
 // Visits are counted by the host (Vercel Web Analytics, switched on in the project's settings; no cookie, see PRIVACY.md). This is the tag Vercel gives for a plain HTML site,
