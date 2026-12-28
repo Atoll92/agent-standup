@@ -43,3 +43,21 @@ test('counts prompts, phrases, interruptions and sub-agents, and skips what the 
   assert.equal(r.projects, 1); assert.equal(r.sessions, 1);
   assert.equal(r.peak, 2);   // the lead and its sub-agent in the same minute
 });
+
+test('workflow sub-agent transcripts count toward the project of their parent session', () => {
+  const workflowOnly = reviewStats();
+  workflowOnly.open('projects/-Users-me-app/s1/subagents/workflows/run-1/agent-abc.jsonl');
+  workflowOnly.add(said('a1', at(12, 1), 'm1', [{ type: 'text', text: 'Review complete.' }]));
+  assert.equal(workflowOnly.result().projects, 1);
+
+  const st = reviewStats();
+  st.open('projects/-Users-me-app/s1.jsonl');
+  st.add(user('u1', at(12), 'Review the app'));
+  st.open('projects/-Users-me-app/s1/subagents/workflows/run-1/agent-abc.jsonl');
+  st.add(said('a1', at(12, 1), 'm1', [{ type: 'text', text: 'Review complete.' }]));
+  st.open('projects/-Users-me-other/agent-legacy.jsonl');
+  st.add(said('a2', at(12, 2), 'm2', [{ type: 'text', text: 'Legacy sub-agent.' }]));
+  const r = st.result();
+  assert.equal(r.subFiles, 2);
+  assert.equal(r.projects, 1);
+});
