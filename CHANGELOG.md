@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.57.0
+- **Agent Standup in Turkish.** The interface and the VS Code extension are translated, and with Türkçe as the language the call asks once whether to be held in Turkish: after yes, what the agents say is translated by your own Claude Code and read by natural Turkish voices (Supertonic 3, added with the German, Danish, Japanese, Korean and Vietnamese ones). A Turkish line is no longer taken for German or French because of its ö, ü and ç. By Frkgkc67 (#60).
+
 ## 1.56.0
 - **Cursor Agent CLI sessions join the call**, next to those of Claude Code, Codex, Mistral Vibe and Antigravity: the sessions of `agent` / `cursor-agent` show in the list, on the board and in the call, each titled as Cursor titles it, with its sub-agents (Task calls) as their own characters. The app reads `~/.cursor` and never writes there. Turn it off with the `agentStandup.cursor` setting, `--cursor off` or `AGENT_STANDUP_CURSOR=off`. Started by vtsmau (#21).
 - **Commands run through `sudo` or `env` with options show what they really do:** `sudo -u www rm old.log` is a delete and `env -u CI npm test` a test run, instead of the step of whatever came after them on the line. By leninworld (#54).
