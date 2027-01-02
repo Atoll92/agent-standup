@@ -81,8 +81,8 @@ test('the board shows a Cursor session that asked a question as needing you', as
 
 // The points of the review of PR #21, each on a home of its own (cursor.js read directly, then through the server for the times)
 const withHome = (fn) => { const keep = process.env.AGENT_STANDUP_CURSOR, h = fs.mkdtempSync(path.join(tmp, 'h-')); process.env.AGENT_STANDUP_CURSOR = h; try { return fn(h); } finally { process.env.AGENT_STANDUP_CURSOR = keep; } };
-const putIn = (h, id, lines, mtime, sub = {}, meta = null) => {
-  const dir = path.join(h, 'projects', SLUG, 'agent-transcripts', id); fs.mkdirSync(path.join(dir, 'subagents'), { recursive: true });
+const putIn = (h, id, lines, mtime, sub = {}, meta = null, slug = SLUG) => {
+  const dir = path.join(h, 'projects', slug, 'agent-transcripts', id); fs.mkdirSync(path.join(dir, 'subagents'), { recursive: true });
   const file = path.join(dir, id + '.jsonl'); fs.writeFileSync(file, lines.map((l) => JSON.stringify(l)).join('\n') + '\n'); fs.utimesSync(file, mtime / 1000, mtime / 1000);
   for (const [aid, [rows, at]] of Object.entries(sub)) { const f = path.join(dir, 'subagents', aid + '.jsonl'); fs.writeFileSync(f, rows.map((l) => JSON.stringify(l)).join('\n') + '\n'); fs.utimesSync(f, at / 1000, at / 1000); }
   if (meta) { const cd = path.join(h, 'chats', HASH, id); fs.mkdirSync(cd, { recursive: true }); fs.writeFileSync(path.join(cd, 'meta.json'), JSON.stringify({ cwd: WORK, ...meta })); }
@@ -135,3 +135,25 @@ test('events keep their real times in order, even when the chat says it was crea
     assert.ok(Math.abs(users[0].ts - t0) < 1000, 'the first line keeps its own time (written to the second)'); const one = ev.find((e) => e.kind === 'say' && e.text === 'One.'); assert.ok(one.ts >= users[0].ts && one.ts <= users[1].ts, 'the answer to the first line comes before the second line');
   } finally { s.stop(); process.env.AGENT_STANDUP_CURSOR = keep; }
 });
+
+test('a session without meta.json takes its folder from the files its tool calls name, when that folder fits the project slug', () => withHome((h) => {
+  const cu = require('../cursor.js'), clock = later(); clock.step();
+  const base = path.join(h, 'work'), shop = path.join(base, 'my_shop.v2'), other = path.join(base, 'else'), slugOf = (d) => d.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-/, '');
+  for (const d of [path.join(shop, 'src'), path.join(shop, '文档'), other]) fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(base, 'notes.md'), 'x');
+  try {
+    const now = Date.now(), slug = slugOf(shop), put1 = (n, calls, o = {}) => putIn(h, ID(n), [user('Go', now - 60e3), ...calls.map((c) => asst([c]))], o.at || now - 5e3, {}, o.meta || null, o.slug || slug), cwd = (n) => cu.sessions().find((r) => r.id === ID(n)).cwd;
+    const read = (f) => tool('Read', { path: f });
+    put1(20, [read(path.join(other, 'a.js')), read(path.join(shop, 'src', 'cart.js'))]);
+    put1(21, [tool('Glob', { target_directory: shop + path.sep, glob_pattern: '*' })]);
+    put1(22, [tool('Shell', { command: 'ls', working_directory: shop })], { slug: slug.toLowerCase() });
+    put1(23, [read(path.join(shop, '文档', 'a.md'))]);   /* 文档 adds nothing to a slug: the folder above it is the one */
+    put1(24, [read(path.join(other, 'a.js')), read('src/cart.js'), tool('Shell', { command: 'cat ' + shop })]);   /* no call names a file in it */
+    put1(25, [read(path.join(base, 'notes.md'))], { slug: slugOf(path.join(base, 'notes.md')) });   /* a file is not a folder */
+    put1(26, [read(path.join(base, 'gone', 'a.js'))], { slug: slugOf(path.join(base, 'gone')) });   /* not on the disk */
+    put1(27, [read(path.join(shop, 'a.js'))], { meta: {} });   /* meta.json comes first */
+    assert.deepEqual([20, 21, 22, 23, 24, 25, 26, 27].map(cwd), [shop, shop, shop, shop, '', '', '', WORK]);
+    assert.equal(cu.cwd(ID(20)), shop); assert.equal(cu.inProject(ID(20), cu.dirKey(shop)), true); assert.equal(cu.inProject(ID(20), cu.dirKey(other)), false);
+    put1(24, [read('src/cart.js'), read(path.join(shop, 'src', 'cart.js'))], { at: now + 1000 }); clock.step();
+    assert.equal(cwd(24), shop, 'found once a later call names one');
+  } finally { clock.done(); }
+}));
