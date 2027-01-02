@@ -6,7 +6,7 @@
 //   agent-standup report [--day D] [--here] [--json] [--titles]  what each session did that day: time worked, time it waited for you, calls (and their kinds: read, test, delete…), test runs, files (the plugin's whiteboard and timesheet skills read it)
 //   agent-standup ask [QUESTION] [--with NAME]      a second opinion from another model, read-only (ask.js)
 //   agent-standup credits [--session ID] [--here] [--json]  a line for a pull request: who was on the call (the lead and its sub-agents, named as the call names them) and what they did (the plugin's credits skill)
-// Everything reads the local session files Claude Code already writes. Nothing is sent anywhere unless the call is in French, Spanish or Brazilian Portuguese (or German, Danish, Japanese, Korean, Vietnamese or Chinese, once you say yes) or you turn on the jokes (they use your own Claude login or ANTHROPIC_API_KEY).
+// Everything reads the local session files Claude Code already writes. Nothing is sent anywhere unless the call is in French, Spanish or Brazilian Portuguese (or German, Danish, Japanese, Korean, Vietnamese, Turkish or Chinese, once you say yes) or you turn on the jokes (they use your own Claude login or ANTHROPIC_API_KEY).
 const path = require('path'), { spawn } = require('child_process');
 const pkg = require('../package.json');
 if (process.argv[2] === 'ask') { require('../ask.js').main(process.argv.slice(3)).then((code) => { process.exitCode = code; }, (e) => { console.error(e && e.message ? e.message : String(e)); process.exitCode = 1; }); return; }   // a second opinion from another model (ask.js): its own options, read before the others
