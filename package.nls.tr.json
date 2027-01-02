@@ -1,0 +1,22 @@
+{
+  "extension.description": "Hangi Claude Code ve Codex agent’larının çalıştığını, takıldığını ya da seni beklediğini canlı bir ekip görüşmesi olarak gör: sub-agent’lar katılır, ekranlarını paylaşır ve rapor verir. Tüm oturumlar için dashboard, agent başına token kullanımı, replay ve sesler. Mistral Vibe ve Cowork da var. Yalnızca yerel dosyaları okur, token harcamaz.",
+  "command.open.title": "Agent Standup: Canlı görüşmeyi aç",
+  "command.openInBrowser.title": "Agent Standup: Tarayıcıda aç (konuşma + ses)",
+  "command.focus.title": "Agent Standup: Kenar çubuğunu göster",
+  "command.openCharacters.title": "Agent Standup: Karakter klasörünü aç (kendi pixel art’ın)",
+  "view.name": "Canlı görüşme",
+  "config.port.description": "Agent Standup sunucusunun yerel portu. 0 (varsayılan), her VS Code penceresi için otomatik olarak boş bir port seçer.",
+  "config.autoOpen.description": "VS Code başladığında canlı görüşmeyi otomatik aç.",
+  "config.onlyThisWorkspace.description": "Yalnızca şu anki workspace klasöründe başlatılan Claude Code oturumlarını takip et.",
+  "config.statusBar.description": "Bu workspace için canlı sayıları durum çubuğunda göster (çalışan agent’lar, seni bekleyenler, sıra sende olanlar); bir oturum yanıtını beklediğinde (açık bir soru ya da izin isteği) öğe kırmızıya döner.",
+  "config.shareUsage.description": "Projenin kaç kişi tarafından kullanıldığını saymasına yardım et: editör başladığında günde bir kez, görüşmeyi açtığında da haftada en fazla bir kez GitHub’daki 1 piksellik bir dosyaya boş bir istek gönderilir (kimlik bilgisi yok, içerik yok; her indirmede olduğu gibi GitHub IP adresini görür). Sen evet diyene kadar kapalıdır (görüşmeyi ilk açtığında bir kez sorulur); VS Code telemetry kapalıysa dikkate alınmaz.",
+  "config.codex.description": "Codex oturumlarını da göster (~/.codex/sessions ya da $CODEX_HOME içinden okunur). Yalnızca Claude Code oturumlarını göstermek için kapat.",
+  "config.vibe.description": "Mistral Vibe oturumlarını da göster (~/.vibe/logs/session ya da $VIBE_HOME içinden okunur). Göstermemek için kapat.",
+  "config.antigravity.description": "Antigravity CLI oturumlarını da göster (agy, ~/.gemini/antigravity-cli içinden okunur). Göstermemek için kapat.",
+  "config.cursor.description": "Cursor Agent CLI oturumlarını da göster (~/.cursor/projects içinden okunur). Göstermemek için kapat.",
+  "config.reply.description": "Görüşmenin, mesajını takip edilen Claude Code oturumunun tmux pane’ine yazmasına izin ver (yalnızca Linux, varsayılan olarak kapalı). Açıkken, senin kullanıcınla komut çalıştırabilen herkes oturumlarına yazabilir.",
+  "config.claudePath.description": "Claude Code çalıştırılabilir dosyası otomatik bulunamazsa tam yolu (çeviri için kullanılır).",
+  "config.charactersPath.description": "Kendi karakter resimlerinin bulunduğu klasör (PNG, GIF ya da WebP, her biri en fazla 300 KB). Boş bırakılırsa ~/.agent-standup/characters kullanılır. lead.png lead’dir, you.png sensin, diğer her resim bir sub-agent’tır, isim-talk.png ise isteğe bağlı ağzı açık karedir.",
+  "config.leadName.description": "Görüşmedeki lead agent’ın adı (fork’ları da onun adını alır: Ad 2, Ad 3…). Boş bırakılırsa görüşmenin ayarlarında seçilen ad ya da Margot kullanılır. En fazla 24 karakter.",
+  "config.notifyNeedsYou.description": "Bu workspace’teki bir oturum seni beklemeye başladığında (bir soru, bir onay, bir plan) oturumun adını ve ne sorduğunu yazan bir bildirim göster; her bekleyişte bir kez, hatırlatma yapılmaz. Görüşme ekrandayken ya da o oturumun Claude Code sekmesindeyken gösterilmez."
+}
