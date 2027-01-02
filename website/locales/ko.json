@@ -43,7 +43,7 @@
  "Nothing leaves your machine": "아무것도 컴퓨터 밖으로 나가지 않습니다",
  "It only reads local files and sends nothing by default.": "로컬 파일만 읽으며, 기본적으로 아무것도 보내지 않습니다.",
  "Privacy": "개인정보 보호",
- "<b>Our tip:</b> install the natural voices when the call offers them (a one-time install). The agents then sound like real people, in English, French, Spanish, Brazilian Portuguese, German, Danish, Japanese, Korean, Vietnamese and Chinese.": "<b>추천:</b> 통화에 안내가 나오면 자연스러운 목소리를 설치해 보세요(설치는 한 번만). 에이전트가 진짜 사람처럼 말합니다. 영어·프랑스어·스페인어·브라질 포르투갈어·독일어·덴마크어·일본어·한국어·베트남어·중국어를 지원합니다.",
+ "<b>Our tip:</b> install the natural voices when the call offers them (a one-time install). The agents then sound like real people, in English, French, Spanish, Brazilian Portuguese, German, Danish, Japanese, Korean, Vietnamese, Turkish and Chinese.": "<b>추천:</b> 통화에 안내가 나오면 자연스러운 목소리를 설치해 보세요(설치는 한 번만). 에이전트가 진짜 사람처럼 말합니다. 영어·프랑스어·스페인어·브라질 포르투갈어·독일어·덴마크어·일본어·한국어·베트남어·튀르키예어·중국어를 지원합니다.",
  "Use it where you work": "평소 일하는 곳에서 그대로",
  "One small local server, several ways in. You need to have used Claude Code, Codex or Mistral Vibe on this machine at least once.": "작은 로컬 서버 하나에, 들어가는 방법은 여러 가지입니다. 이 컴퓨터에서 Claude Code, Codex, Mistral Vibe 중 하나를 한 번 이상 사용한 적이 있어야 합니다.",
  "A panel and a side bar, plus live counts in the status bar that turn red when a session waits for your answer.": "패널과 사이드바, 그리고 상태 표시줄의 실시간 카운터. 세션이 당신의 답을 기다리면 빨간색으로 바뀝니다.",

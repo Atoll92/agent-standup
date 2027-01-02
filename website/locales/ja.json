@@ -43,7 +43,7 @@
  "Nothing leaves your machine": "何もマシンの外に出ません",
  "It only reads local files and sends nothing by default.": "ローカルのファイルを読むだけで、既定では何も送信しません。",
  "Privacy": "プライバシー",
- "<b>Our tip:</b> install the natural voices when the call offers them (a one-time install). The agents then sound like real people, in English, French, Spanish, Brazilian Portuguese, German, Danish, Japanese, Korean, Vietnamese and Chinese.": "<b>おすすめ：</b>通話に案内が出たら、「自然な音声」をインストールしてください（インストールは初回のみ）。エージェントが本物の人間のように話します。英語・フランス語・スペイン語・ブラジルポルトガル語・ドイツ語・デンマーク語・日本語・韓国語・ベトナム語・中国語に対応しています。",
+ "<b>Our tip:</b> install the natural voices when the call offers them (a one-time install). The agents then sound like real people, in English, French, Spanish, Brazilian Portuguese, German, Danish, Japanese, Korean, Vietnamese, Turkish and Chinese.": "<b>おすすめ：</b>通話に案内が出たら、「自然な音声」をインストールしてください（インストールは初回のみ）。エージェントが本物の人間のように話します。英語・フランス語・スペイン語・ブラジルポルトガル語・ドイツ語・デンマーク語・日本語・韓国語・ベトナム語・トルコ語・中国語に対応しています。",
  "Use it where you work": "いつもの作業環境で使う",
  "One small local server, several ways in. You need to have used Claude Code, Codex or Mistral Vibe on this machine at least once.": "小さなローカルサーバーがひとつ、入り口はいくつも。このマシンで Claude Code、Codex、Mistral Vibe のいずれかを一度は使ったことがある必要があります。",
  "A panel and a side bar, plus live counts in the status bar that turn red when a session waits for your answer.": "パネルとサイドバーに加え、ステータスバーには現在の件数をライブ表示。セッションがあなたの返答を待っているときは赤くなります。",

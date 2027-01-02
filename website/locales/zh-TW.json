@@ -43,7 +43,7 @@
  "Nothing leaves your machine": "資料不會離開你的電腦",
  "It only reads local files and sends nothing by default.": "它只讀取本機檔案，預設不傳送任何內容。",
  "Privacy": "隱私權",
- "<b>Our tip:</b> install the natural voices when the call offers them (a one-time install). The agents then sound like real people, in English, French, Spanish, Brazilian Portuguese, German, Danish, Japanese, Korean, Vietnamese and Chinese.": "<b>小建議：</b>通話中出現提示時，安裝自然語音（只需安裝一次）。這樣代理講起話來就像真人一樣，支援英語、法語、西班牙語、巴西葡萄牙語、德語、丹麥語、日語、韓語、越南語和中文。",
+ "<b>Our tip:</b> install the natural voices when the call offers them (a one-time install). The agents then sound like real people, in English, French, Spanish, Brazilian Portuguese, German, Danish, Japanese, Korean, Vietnamese, Turkish and Chinese.": "<b>小建議：</b>通話中出現提示時，安裝自然語音（只需安裝一次）。這樣代理講起話來就像真人一樣，支援英語、法語、西班牙語、巴西葡萄牙語、德語、丹麥語、日語、韓語、越南語、土耳其語和中文。",
  "Use it where you work": "你在哪裡工作，就在哪裡用",
  "One small local server, several ways in. You need to have used Claude Code, Codex or Mistral Vibe on this machine at least once.": "一個小小的本機伺服器，多種入口。前提是你在這台電腦上至少用過一次 Claude Code、Codex 或 Mistral Vibe。",
  "A panel and a side bar, plus live counts in the status bar that turn red when a session waits for your answer.": "一個面板和一個側邊欄，外加狀態列裡的即時數量：有工作階段在等你回答時會變紅。",
